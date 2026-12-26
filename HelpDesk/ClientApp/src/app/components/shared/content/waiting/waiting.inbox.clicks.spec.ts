@@ -45,11 +45,14 @@ describe('The inbox (Buzón), pressing the buttons', () => {
     it('changing each date and time sends the order', () => {
       const s = inbox();
       const changes = { fechaInicio: '2026-10-07', horaInicio: '10:15', fechaTermino: '2026-10-08', horaTermino: '16:45' };
+      const saved: Record<string, string> = {};
       Object.entries(changes).forEach(([name, value]) => {
         typeIn(s, inWindow + ' [formcontrolname=' + name + ']', value);
         const req = posted(s, 'Ticket/EDIT/EDITAR');
         expect(req.request.body).toMatchObject({ id: 1, [name]: value });
-        req.flush({ code: '1', data: order({ ...changes, idUsuario: 4 }) });
+        // The server only knows what was sent so far: answering with the later changes would hide a field that sends nothing.
+        saved[name] = value;
+        req.flush({ code: '1', data: order(saved) });
         s.settle({ 'Trace/1/1': { data: traces } });
         s.detect();
       });
@@ -64,20 +67,11 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
     });
 
-    it('writes an activity and sends it', () => {
-      const s = inbox();
-      typeIn(s, inWindow + ' input[placeholder^="Escribe una actividad"]', 'Se pidió la pieza');
-      press(s, /Colocar actividad/);
-      const req = posted(s, 'api/Trace');
-      expect(req.request.body).toMatchObject({ texto: 'Se pidió la pieza', idSolicitud: 1, idUsuario: 4 });
-      req.flush(done);
-      expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
-    });
-
     it('adds a device to an order at home with the plus and the check', () => {
       const s = inbox({ tipoSolicitud: 'Servicio a Domicilio' });
       expect(plus(s).length).toBe(1);
       plus(s)[0].click(); s.detect();
+      expect(s.component.addDevice).toBe(true);
       fillDevice(s);
       press(s, inWindow + ' .hd-devices .fa-check');
       const req = posted(s, 'Device/PostOne');
@@ -144,7 +138,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       posted(s, 'Device/Delete/5').flush(done);
     });
 
-    it('the pencil and the trash of a part change and remove it', () => {
+    it('the pencil of a part opens its window and "Editar" sends what was typed', () => {
       const s = managed({}, { 'Part/1/1': [part] });
       press(s, inWindow + ' .hd-parts span[title="editar"]');
       typeIn(s, '#modalclient3 [formcontrolname=cantidad]', '4');
@@ -152,19 +146,13 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       const req = posted(s, 'Part/Put');
       expect(String(req.request.body.cantidad)).toBe('4');
       req.flush(done);
-      s.settle({ 'Part/1/1': [part] });
-      s.detect();
+    });
+
+    it('the trash of a part opens its window and "Eliminar" removes it', () => {
+      const s = managed({}, { 'Part/1/1': [part] });
       press(s, inWindow + ' .hd-parts span[title="eliminar"]');
       press(s, /Eliminar/, '#modalclient4');
       posted(s, 'Part/Delete/7').flush(done);
-    });
-
-    it('"Aprobar" takes the order out of the hands of the technician', () => {
-      const s = managed({ ...completed, idUsuario: 4 });
-      press(s, 'Aprobar');
-      const req = posted(s, 'Ticket/EDIT/APROBAR');
-      expect(req.request.body).toMatchObject({ id: 1, aprobadoPor: 2 });
-      req.flush({ code: '1', data: order({ ...completed, aprobadoPor: 2 }) });
     });
   });
 });

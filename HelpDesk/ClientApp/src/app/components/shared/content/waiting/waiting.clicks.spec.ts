@@ -51,6 +51,7 @@ describe('WaitingComponent, pressing the buttons', () => {
       const s = opened();
       press(s, /Enviar al cliente/);
       posted(s, 'Tracking/Email/1').flush({ ...done, title: 'Enviado' });
+      expect(s.toasts().join()).toContain('Enviado');
     });
 
     it('"Copiar enlace" asks for the link and copies it', async () => {
@@ -120,8 +121,9 @@ describe('WaitingComponent, pressing the buttons', () => {
       typeIn(s, inWindow + ' input[placeholder^="Escribe una actividad"]', 'Se pidió la pieza');
       press(s, /Colocar actividad/);
       const req = posted(s, 'api/Trace');
-      expect(req.request.body).toMatchObject({ texto: 'Se pidió la pieza', idSolicitud: 1 });
+      expect(req.request.body).toMatchObject({ texto: 'Se pidió la pieza', idSolicitud: 1, idUsuario: 2 });
       req.flush(done);
+      expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
     });
 
     it('pressing Enter in the field sends it too', () => {

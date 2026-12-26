@@ -84,6 +84,8 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
 
     it('the rest can only be read: no plus, no pencil and no trash for devices or parts', () => {
       const s = finished({}, { 'Device/1': [device], 'Part/1/1': [part] });
+      expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
+      expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
       ['idCliente', 'tipoSolicitud', 'tipoServicio'].forEach(name =>
         expect((s.element.querySelector(inWindow + ' .modal-body [formcontrolname=' + name + ']') as HTMLInputElement).disabled, name).toBe(true));
       expect(s.element.querySelector<HTMLTextAreaElement>(inWindow + ' textarea[formcontrolname=descripcion]')!.disabled).toBe(true);
@@ -93,11 +95,17 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
       expect(s.element.querySelector(inWindow + ' .modal-footer .btn-primary')).toBeNull();
     });
 
-    it('"Enviar al cliente" asks the server to send the link', () => {
-      const s = finished();
-      press(s, /Enviar al cliente/);
-      posted(s, 'Tracking/Email/1').flush({ ...done, title: 'Enviado' });
-      expect(s.toasts().join()).toContain('Enviado');
+    // A completed order hides these buttons in every mode; only an order in another state shows that this mode never has them.
+    it('an order reopened in the window still has no pencil and no trash for its devices and parts', () => {
+      const s = finished({}, { 'Device/1': [device], 'Part/1/1': [part] });
+      typeIn(s, inWindow + ' [formcontrolname=estado]', 'Abierto');
+      posted(s, 'Ticket/EDIT/ESTADO').flush({ code: '1', data: order({ estado: 'Abierto' }) });
+      s.detect();
+      expect(s.component.ticket.estado).toBe('Abierto');
+      expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
+      expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
+      expect(s.element.querySelector(inWindow + ' .hd-devices span[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-parts span[title]')).toBeNull();
     });
 
     it('an activity marked as the solution is saved', () => {
