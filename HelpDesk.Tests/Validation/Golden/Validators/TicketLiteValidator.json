@@ -5,12 +5,12 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -41,12 +41,12 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -57,7 +57,7 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]

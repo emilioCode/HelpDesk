@@ -5,22 +5,22 @@
     "failures": [
       {
         "PropertyName": "Descripcion",
-        "ErrorMessage": "'Descripcion' must not be empty.",
+        "ErrorMessage": "'Descripción' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Descripcion",
-        "ErrorMessage": "'Descripcion' must not be empty.",
+        "ErrorMessage": "'Descripción' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "Cantidad",
-        "ErrorMessage": "'Cantidad' must be greater than '0'.",
+        "ErrorMessage": "'Cantidad' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "NoSerial",
-        "ErrorMessage": "'No Serial' must not be empty.",
+        "ErrorMessage": "'Número de serial' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       }
     ]
@@ -36,7 +36,7 @@
     "failures": [
       {
         "PropertyName": "NoSerial",
-        "ErrorMessage": "The length of 'No Serial' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Número de serial' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -47,7 +47,7 @@
     "failures": [
       {
         "PropertyName": "Descripcion",
-        "ErrorMessage": "'Descripcion' must not be empty.",
+        "ErrorMessage": "'Descripción' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -58,7 +58,7 @@
     "failures": [
       {
         "PropertyName": "Descripcion",
-        "ErrorMessage": "'Descripcion' must not be empty.",
+        "ErrorMessage": "'Descripción' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -69,7 +69,7 @@
     "failures": [
       {
         "PropertyName": "Cantidad",
-        "ErrorMessage": "'Cantidad' must be greater than '0'.",
+        "ErrorMessage": "'Cantidad' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -80,7 +80,7 @@
     "failures": [
       {
         "PropertyName": "Cantidad",
-        "ErrorMessage": "'Cantidad' must be greater than '0'.",
+        "ErrorMessage": "'Cantidad' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]

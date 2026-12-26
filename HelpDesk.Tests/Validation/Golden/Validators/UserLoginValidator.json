@@ -5,22 +5,22 @@
     "failures": [
       {
         "PropertyName": "CuentaUsuario",
-        "ErrorMessage": "'Cuenta Usuario' must not be empty.",
+        "ErrorMessage": "'Cuenta de usuario' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "CuentaUsuario",
-        "ErrorMessage": "'Cuenta Usuario' must not be empty.",
+        "ErrorMessage": "'Cuenta de usuario' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "Contrasena",
-        "ErrorMessage": "'Contrasena' must not be empty.",
+        "ErrorMessage": "'Contraseña' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Contrasena",
-        "ErrorMessage": "'Contrasena' must not be empty.",
+        "ErrorMessage": "'Contraseña' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       }
     ]
@@ -41,12 +41,12 @@
     "failures": [
       {
         "PropertyName": "CuentaUsuario",
-        "ErrorMessage": "'Cuenta Usuario' must not be empty.",
+        "ErrorMessage": "'Cuenta de usuario' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Contrasena",
-        "ErrorMessage": "'Contrasena' must not be empty.",
+        "ErrorMessage": "'Contraseña' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -57,12 +57,12 @@
     "failures": [
       {
         "PropertyName": "CuentaUsuario",
-        "ErrorMessage": "'Cuenta Usuario' must not be empty.",
+        "ErrorMessage": "'Cuenta de usuario' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Contrasena",
-        "ErrorMessage": "'Contrasena' must not be empty.",
+        "ErrorMessage": "'Contraseña' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]

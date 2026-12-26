@@ -45,7 +45,7 @@ namespace HelpDesk.Core.Services
 
             if (ticket.IdUsuario != 0)
             {
-                var subject = $"HelpDesk Notification - Orden No.{ticket.NoSecuencia}";
+                var subject = $"Notificación HelpDesk - Orden No.{ticket.NoSecuencia}";
 
                 var discrepancia = ticket.TipoSolicitud == RequestTypes.Workshop ? "Observaciones" : "Falla";
                 var body = $@"<div>
@@ -281,7 +281,7 @@ namespace HelpDesk.Core.Services
             EmailMessage emailMessage = null;
             if (string.IsNullOrEmpty(action))
             {
-                throw new Exception("action is required. Please select an action.");
+                throw new Exception("Debe seleccionar una acción.");
             }
             await ApplyCurrentUserRules(ticket, action);
             //ticket = await _unitOfWork.TicketRepository.GetById(ticket.Id);

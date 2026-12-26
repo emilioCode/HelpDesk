@@ -73,7 +73,7 @@ namespace HelpDesk.Core.Services
 
             if (user is null)
             {
-                throw new Exception($"the user is required");
+                throw new Exception("Debe indicar el usuario.");
             }
 
             if (_currentUser.IsAuthenticated)

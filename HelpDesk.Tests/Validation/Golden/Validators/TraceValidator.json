@@ -5,42 +5,42 @@
     "failures": [
       {
         "PropertyName": "Texto",
-        "ErrorMessage": "'Texto' must not be empty.",
+        "ErrorMessage": "'Texto' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Texto",
-        "ErrorMessage": "'Texto' must not be empty.",
+        "ErrorMessage": "'Texto' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must not be empty.",
+        "ErrorMessage": "'Orden' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must be greater than '0'.",
+        "ErrorMessage": "'Orden' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdUsuario",
-        "ErrorMessage": "'Id Usuario' must not be empty.",
+        "ErrorMessage": "'Usuario' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdUsuario",
-        "ErrorMessage": "'Id Usuario' must be greater than '0'.",
+        "ErrorMessage": "'Usuario' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -61,7 +61,7 @@
     "failures": [
       {
         "PropertyName": "Texto",
-        "ErrorMessage": "'Texto' must not be empty.",
+        "ErrorMessage": "'Texto' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -72,7 +72,7 @@
     "failures": [
       {
         "PropertyName": "Texto",
-        "ErrorMessage": "'Texto' must not be empty.",
+        "ErrorMessage": "'Texto' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -83,32 +83,32 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must not be empty.",
+        "ErrorMessage": "'Orden' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must be greater than '0'.",
+        "ErrorMessage": "'Orden' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdUsuario",
-        "ErrorMessage": "'Id Usuario' must not be empty.",
+        "ErrorMessage": "'Usuario' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdUsuario",
-        "ErrorMessage": "'Id Usuario' must be greater than '0'.",
+        "ErrorMessage": "'Usuario' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -119,17 +119,17 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must be greater than '0'.",
+        "ErrorMessage": "'Orden' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdUsuario",
-        "ErrorMessage": "'Id Usuario' must be greater than '0'.",
+        "ErrorMessage": "'Usuario' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]

@@ -5,32 +5,32 @@
     "failures": [
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must not be empty.",
+        "ErrorMessage": "'Orden' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "FallaReportada",
-        "ErrorMessage": "'Falla Reportada' must not be empty.",
+        "ErrorMessage": "'Falla reportada' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "Marca",
-        "ErrorMessage": "'Marca' must not be empty.",
+        "ErrorMessage": "'Marca' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "Modelo",
-        "ErrorMessage": "'Modelo' must not be empty.",
+        "ErrorMessage": "'Modelo' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "NoSerial",
-        "ErrorMessage": "'No Serial' must not be empty.",
+        "ErrorMessage": "'Número de serial' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       }
     ]
@@ -46,22 +46,22 @@
     "failures": [
       {
         "PropertyName": "FallaReportada",
-        "ErrorMessage": "The length of 'Falla Reportada' must be 80 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Falla reportada' debe ser menor o igual que 80 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Marca",
-        "ErrorMessage": "The length of 'Marca' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Marca' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Modelo",
-        "ErrorMessage": "The length of 'Modelo' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Modelo' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "NoSerial",
-        "ErrorMessage": "The length of 'No Serial' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Número de serial' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -82,12 +82,12 @@
     "failures": [
       {
         "PropertyName": "IdSolicitud",
-        "ErrorMessage": "'Id Solicitud' must not be empty.",
+        "ErrorMessage": "'Orden' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must not be empty.",
+        "ErrorMessage": "'Empresa' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]

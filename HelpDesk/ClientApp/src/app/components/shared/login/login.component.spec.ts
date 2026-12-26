@@ -64,6 +64,6 @@ describe('LoginComponent', () => {
     s.component.form.patchValue({ user: 'admin', pwd: 'x' });
     s.component.singIn();
     s.http.expectOne(r => r.url.endsWith('api/Login')).flush({ errors: [{ detail: 'Cuenta bloqueada' }] }, { status: 400, statusText: 'Bad Request' });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Cuenta bloqueada', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Cuenta bloqueada', 'warning');
   });
 });

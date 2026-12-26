@@ -87,7 +87,7 @@ describe('ReportComponent', () => {
       s.component.request.tipoSolicitud = 'Servicio Taller';
       s.component.toSearch();
       s.answer('Ticket/GetJsonTicket', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
     });
 
     it('clears what was chosen', () => {
