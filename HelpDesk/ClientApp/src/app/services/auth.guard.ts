@@ -19,6 +19,12 @@ export class AuthGuard {
     const level = role ? role.value : 0;
 
     if (level < minLevel) {
+      // A link to one order (?orden=) goes to the list the role does have; that screen opens it, or says it was not found.
+      if (route.data.orderFallback && route.queryParamMap.has('orden')) {
+        const fallback = this.router.parseUrl(route.data.orderFallback);
+        fallback.queryParams = route.queryParams;
+        return fallback;
+      }
       this.service.swal(this.service.messages.titleAccessDenied, this.service.messages.noPermissionToAccess, 'warning');
       // Sending the user home is the answer of the guard (a navigation started inside a guard is cancelled by the router).
       return this.router.parseUrl('/');

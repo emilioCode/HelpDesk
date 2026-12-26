@@ -5,7 +5,8 @@ export class FilterPipe implements PipeTransform {
 
   transform(array: any, args?: any): any {
     var list=[];
-    if(args===undefined || args.length ==0) return array;
+    // A search that came in the address is there before the list arrives.
+    if(!array || args===undefined || args.length ==0) return array;
     
     //START FILTER EVERYWHERE
     for (let i = 0; i < array.length; i++) {

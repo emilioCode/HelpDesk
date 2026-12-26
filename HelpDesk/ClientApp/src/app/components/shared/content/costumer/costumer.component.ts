@@ -2,7 +2,10 @@ import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -19,7 +22,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
 export class CostumerComponent implements OnInit, OnDestroy {
   search: any = "";
 
-  constructor(public service: ApiService, private formBuilder: FormBuilder) { 
+  constructor(public service: ApiService, private formBuilder: FormBuilder, private route: ActivatedRoute, private router: Router) { 
     this.initializeForm();
     this.getCostumers(this.service.getUser().id,"*")
   }
@@ -56,10 +59,14 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.address.unsubscribe();
     this.hubConnection.stop().catch(() => {});
   }
 
+  private address: Subscription;
+
   ngOnInit() {
+    this.address = followQuery(this.route, this.router, ['q'], ([q]) => this.search = q || '');
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'

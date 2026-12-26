@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ActivatedRoute } from '@angular/router';
 import { WaitingComponent } from './waiting.component';
-import { openOrders, order, orders } from '../../../../testing/orders-testing';
+import { openOrders, order, orders, routeWith } from '../../../../testing/orders-testing';
 import { openScreen, USERS } from '../../../../testing/screen-testing';
 
 describe('WaitingComponent, the lists', () => {
@@ -37,7 +36,7 @@ describe('WaitingComponent, the lists', () => {
   });
 
   it('keeps a technician out of every list but the inbox', () => {
-    const s = openScreen(WaitingComponent, USERS.technician, [{ provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'all' } } } }]);
+    const s = openScreen(WaitingComponent, USERS.technician, [routeWith({ mode: 'all' })]);
     expect(alertSpy).toHaveBeenCalledWith(s.service.messages.noPermissionToAccess);
     s.detect();
   });
@@ -49,7 +48,7 @@ describe('WaitingComponent, the lists', () => {
   });
 
   it('shows the error when the list cannot be loaded', () => {
-    const s = openScreen(WaitingComponent, USERS.admin, [{ provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'all' } } } }]);
+    const s = openScreen(WaitingComponent, USERS.admin, [routeWith({ mode: 'all' })]);
     s.detect();
     s.answer(/api\/Ticket\/2\/\*$/, { errors: [{ detail: 'Caído' }] }, { status: 400 });
     expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');

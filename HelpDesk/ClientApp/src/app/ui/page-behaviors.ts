@@ -31,6 +31,8 @@ export function hideModal(modal: HTMLElement | null): void {
   const at = openModals.indexOf(modal);
   if (at < 0) return;
   openModals.splice(at, 1);
+  // Lets the screen that owns the window know it was closed, whatever closed it.
+  modal.dispatchEvent(new CustomEvent('hdhidden'));
   modal.classList.remove('in');
   const backdrop = backdrops.get(modal);
   backdrop?.classList.remove('in');
