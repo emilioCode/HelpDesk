@@ -163,15 +163,15 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
         this.service.swal(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
@@ -191,15 +191,15 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
         this.service.swal(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;

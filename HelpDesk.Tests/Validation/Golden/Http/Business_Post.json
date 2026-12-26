@@ -3,84 +3,84 @@
     "body": "nothing_filled",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"RazonSocial\":[\"'Razon Social' must not be empty.\",\"'Razon Social' must not be empty.\"],\"Secuenciaticket\":[\"'Secuenciaticket' must not be empty.\",\"'Secuenciaticket' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"RazonSocial\":[\"'Razón social' no debe estar vacío.\",\"'Razón social' no debería estar vacío.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' no debería estar vacío.\",\"'Secuencia de órdenes' no debe estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "everything_filled",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"NoAutorizacion\":[\"The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.\"],\"Secuenciaticket\":[\"The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"NoAutorizacion\":[\"'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "long_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Rnc\":[\"The length of 'Rnc' must be 50 characters or fewer. You entered 300 characters.\"],\"Url\":[\"The length of 'Url' must be 80 characters or fewer. You entered 300 characters.\"],\"Host\":[\"The length of 'Host' must be 30 characters or fewer. You entered 300 characters.\"],\"Correo\":[\"The length of 'Correo' must be 50 characters or fewer. You entered 300 characters.\",\"'Correo' is not a valid email address.\"],\"Telefono\":[\"The length of 'Telefono' must be 50 characters or fewer. You entered 300 characters.\"],\"Direccion\":[\"The length of 'Direccion' must be 150 characters or fewer. You entered 300 characters.\"],\"Contrasena\":[\"The length of 'Contrasena' must be 30 characters or fewer. You entered 300 characters.\"],\"NoAutorizacion\":[\"The length of 'No Autorizacion' must be 12 characters or fewer. You entered 300 characters.\"],\"SectorComercial\":[\"The length of 'Sector Comercial' must be 50 characters or fewer. You entered 300 characters.\"],\"Secuenciaticket\":[\"The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 300 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Rnc\":[\"'RNC' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.\"],\"Url\":[\"'Dirección web' debe ser menor o igual que 80 caracteres. Ingresó 300 caracteres.\"],\"Host\":[\"'Servidor de correo' debe ser menor o igual que 30 caracteres. Ingresó 300 caracteres.\"],\"Correo\":[\"'Correo' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.\",\"'Correo' no es una dirección de correo electrónico válida.\"],\"Telefono\":[\"'Teléfono' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.\"],\"Direccion\":[\"'Dirección' debe ser menor o igual que 150 caracteres. Ingresó 300 caracteres.\"],\"Contrasena\":[\"'Contraseña' debe ser menor o igual que 30 caracteres. Ingresó 300 caracteres.\"],\"NoAutorizacion\":[\"'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 300 caracteres.\"],\"SectorComercial\":[\"'Sector comercial' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 300 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "blank_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Correo\":[\"'Correo' is not a valid email address.\"],\"RazonSocial\":[\"'Razon Social' must not be empty.\"],\"Secuenciaticket\":[\"'Secuenciaticket' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"],\"RazonSocial\":[\"'Razón social' no debería estar vacío.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' no debería estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "empty_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Correo\":[\"'Correo' is not a valid email address.\"],\"RazonSocial\":[\"'Razon Social' must not be empty.\"],\"Secuenciaticket\":[\"'Secuenciaticket' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"],\"RazonSocial\":[\"'Razón social' no debería estar vacío.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' no debería estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "zero_numbers",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"NoAutorizacion\":[\"The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.\"],\"Secuenciaticket\":[\"The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"NoAutorizacion\":[\"'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "negative_numbers",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"NoAutorizacion\":[\"The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.\"],\"Secuenciaticket\":[\"The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"NoAutorizacion\":[\"'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "bad_email",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Correo\":[\"'Correo' is not a valid email address.\"],\"NoAutorizacion\":[\"The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.\"],\"Secuenciaticket\":[\"The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"],\"NoAutorizacion\":[\"'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.\"],\"Secuenciaticket\":[\"'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "text_instead_of_a_number",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"id\":[\"Could not convert string to integer: x. Path 'id', line 1, position 9.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"id\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "a_list_instead_of_an_object",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"Cannot deserialize the current JSON array (e.g. [1,2,3]) into type 'HelpDesk.Core.DTOs.EmpresaDto' because the type requires a JSON object (e.g. {\\\"name\\\":\\\"value\\\"}) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON object (e.g. {\\\"name\\\":\\\"value\\\"}) or change the deserialized type to an array or a type that implements a collection interface (e.g. ICollection, IList) like List<T> that can be deserialized from a JSON array. JsonArrayAttribute can also be added to the type to force it to deserialize from a JSON array.\\nPath '', line 1, position 1.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "no_body",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"A non-empty request body is required.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se recibieron datos.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "null",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"A non-empty request body is required.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se recibieron datos.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "a_text",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"Error converting value \\\"just text\\\" to type 'HelpDesk.Core.DTOs.EmpresaDto'. Path '', line 1, position 11.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "broken_json",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"id\":[\"Unexpected end when setting id's value. Path 'id', line 1, position 6.\",\"Unexpected end when deserializing object. Path 'id', line 1, position 6.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"id\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   }
 ]

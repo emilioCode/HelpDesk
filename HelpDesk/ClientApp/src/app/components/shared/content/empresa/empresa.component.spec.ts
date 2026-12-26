@@ -35,7 +35,7 @@ describe('EmpresaComponent', () => {
     const s = openScreen(EmpresaComponent);
     s.detect();
     s.answer('Business/2', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the window of a company', () => {
@@ -123,7 +123,7 @@ describe('EmpresaComponent', () => {
       const s = ready('edit');
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('Business/Put/2')).error(new ProgressEvent('error'));
-      expect((s.swal.mock.calls[0] as any[])[1]).toContain('could not be completed');
+      expect((s.swal.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
     });
 
     it('disables a company and tells the others', () => {
@@ -138,7 +138,7 @@ describe('EmpresaComponent', () => {
       const s = ready('delete');
       s.component.delete();
       s.http.expectOne(r => r.url.endsWith('Business/Put/2')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'No', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No', 'warning');
     });
   });
 

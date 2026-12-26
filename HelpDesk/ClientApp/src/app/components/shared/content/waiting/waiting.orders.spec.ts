@@ -170,7 +170,7 @@ describe('WaitingComponent, the order', () => {
       const s = adding(); complete(s);
       s.component.add();
       s.http.expectOne(r => r.url.endsWith('api/Ticket')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
 
@@ -483,7 +483,7 @@ describe('WaitingComponent, the order', () => {
       expect(s.hub.invoke).not.toHaveBeenCalled();
       s.component.addClient();
       s.http.expectOne(r => r.url.endsWith('api/Costumer')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
     });
   });
 });

@@ -5,22 +5,22 @@
     "failures": [
       {
         "PropertyName": "RazonSocial",
-        "ErrorMessage": "'Razon Social' must not be empty.",
+        "ErrorMessage": "'Razón social' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "RazonSocial",
-        "ErrorMessage": "'Razon Social' must not be empty.",
+        "ErrorMessage": "'Razón social' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "'Secuenciaticket' must not be empty.",
+        "ErrorMessage": "'Secuencia de órdenes' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "'Secuenciaticket' must not be empty.",
+        "ErrorMessage": "'Secuencia de órdenes' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       }
     ]
@@ -31,12 +31,12 @@
     "failures": [
       {
         "PropertyName": "NoAutorizacion",
-        "ErrorMessage": "The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.",
+        "ErrorMessage": "'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.",
+        "ErrorMessage": "'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -47,57 +47,57 @@
     "failures": [
       {
         "PropertyName": "SectorComercial",
-        "ErrorMessage": "The length of 'Sector Comercial' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Sector comercial' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Rnc",
-        "ErrorMessage": "The length of 'Rnc' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'RNC' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Telefono",
-        "ErrorMessage": "The length of 'Telefono' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Teléfono' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Correo",
-        "ErrorMessage": "The length of 'Correo' must be 50 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Correo' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Correo",
-        "ErrorMessage": "'Correo' is not a valid email address.",
+        "ErrorMessage": "'Correo' no es una dirección de correo electrónico válida.",
         "ErrorCode": "EmailValidator"
       },
       {
         "PropertyName": "Contrasena",
-        "ErrorMessage": "The length of 'Contrasena' must be 30 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Contraseña' debe ser menor o igual que 30 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Url",
-        "ErrorMessage": "The length of 'Url' must be 80 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Dirección web' debe ser menor o igual que 80 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Host",
-        "ErrorMessage": "The length of 'Host' must be 30 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Servidor de correo' debe ser menor o igual que 30 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Direccion",
-        "ErrorMessage": "The length of 'Direccion' must be 150 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Dirección' debe ser menor o igual que 150 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "NoAutorizacion",
-        "ErrorMessage": "The length of 'No Autorizacion' must be 12 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -108,17 +108,17 @@
     "failures": [
       {
         "PropertyName": "RazonSocial",
-        "ErrorMessage": "'Razon Social' must not be empty.",
+        "ErrorMessage": "'Razón social' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Correo",
-        "ErrorMessage": "'Correo' is not a valid email address.",
+        "ErrorMessage": "'Correo' no es una dirección de correo electrónico válida.",
         "ErrorCode": "EmailValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "'Secuenciaticket' must not be empty.",
+        "ErrorMessage": "'Secuencia de órdenes' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -129,17 +129,17 @@
     "failures": [
       {
         "PropertyName": "RazonSocial",
-        "ErrorMessage": "'Razon Social' must not be empty.",
+        "ErrorMessage": "'Razón social' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "Correo",
-        "ErrorMessage": "'Correo' is not a valid email address.",
+        "ErrorMessage": "'Correo' no es una dirección de correo electrónico válida.",
         "ErrorCode": "EmailValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "'Secuenciaticket' must not be empty.",
+        "ErrorMessage": "'Secuencia de órdenes' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -150,12 +150,12 @@
     "failures": [
       {
         "PropertyName": "NoAutorizacion",
-        "ErrorMessage": "The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.",
+        "ErrorMessage": "'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.",
+        "ErrorMessage": "'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -166,12 +166,12 @@
     "failures": [
       {
         "PropertyName": "NoAutorizacion",
-        "ErrorMessage": "The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.",
+        "ErrorMessage": "'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.",
+        "ErrorMessage": "'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -182,17 +182,17 @@
     "failures": [
       {
         "PropertyName": "Correo",
-        "ErrorMessage": "'Correo' is not a valid email address.",
+        "ErrorMessage": "'Correo' no es una dirección de correo electrónico válida.",
         "ErrorCode": "EmailValidator"
       },
       {
         "PropertyName": "NoAutorizacion",
-        "ErrorMessage": "The length of 'No Autorizacion' must be 12 characters or fewer. You entered 19 characters.",
+        "ErrorMessage": "'Número de autorización' debe ser menor o igual que 12 caracteres. Ingresó 19 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       },
       {
         "PropertyName": "Secuenciaticket",
-        "ErrorMessage": "The length of 'Secuenciaticket' must be 12 characters or fewer. You entered 20 characters.",
+        "ErrorMessage": "'Secuencia de órdenes' debe ser menor o igual que 12 caracteres. Ingresó 20 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]

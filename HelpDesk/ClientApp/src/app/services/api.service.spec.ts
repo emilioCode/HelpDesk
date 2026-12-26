@@ -142,7 +142,7 @@ describe('ApiService', () => {
     it('shows the detail the server sent and stops the loading indicator', () => {
       service.handleHttpError({ status: 400, error: { errors: [{ detail: 'El RNC ya existe' }] } });
       expect(service.isLoading).toBe(false);
-      expect(service.swal).toHaveBeenCalledWith('Warning', 'El RNC ya existe', 'warning');
+      expect(service.swal).toHaveBeenCalledWith('Aviso', 'El RNC ya existe', 'warning');
     });
     it('joins the messages of a validation answer and uses its title', () => {
       service.handleHttpError({ status: 400, error: { title: 'Datos no válidos', errors: { nombre: ['Falta el nombre'], rnc: ['Falta el RNC'] } } });

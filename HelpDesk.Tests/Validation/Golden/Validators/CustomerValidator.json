@@ -5,12 +5,12 @@
     "failures": [
       {
         "PropertyName": "Nombre",
-        "ErrorMessage": "'Nombre' must not be empty.",
+        "ErrorMessage": "'Nombre' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -26,7 +26,7 @@
     "failures": [
       {
         "PropertyName": "Nombre",
-        "ErrorMessage": "The length of 'Nombre' must be 100 characters or fewer. You entered 300 characters.",
+        "ErrorMessage": "'Nombre' debe ser menor o igual que 100 caracteres. Ingresó 300 caracteres.",
         "ErrorCode": "MaximumLengthValidator"
       }
     ]
@@ -47,7 +47,7 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -58,7 +58,7 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]

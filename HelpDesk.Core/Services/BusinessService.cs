@@ -42,7 +42,7 @@ namespace HelpDesk.Core.Services
             var user = await _unitOfWork.UserRepository.GetById(_currentUser.ResolveUserId(userId));
             if(user.Acceso != Roles.Root)
             {
-                throw new Exception("this account isn't available to create a new business");
+                throw new Exception("Esta cuenta no puede crear empresas.");
             }
             business.Contrasena = _secretProtector.Protect(business.Contrasena);
             business.Habilitado = true;
@@ -56,7 +56,7 @@ namespace HelpDesk.Core.Services
             userId = _currentUser.ResolveUserId(userId);
             if(userId <= 0)
             {
-                throw new Exception("An userId valid is required to do the operation");
+                throw new Exception("Se requiere un usuario válido para realizar la operación.");
             }
             var user = await _unitOfWork.UserRepository.GetById(userId);
             if (user.Acceso != Roles.Root)
@@ -65,12 +65,12 @@ namespace HelpDesk.Core.Services
                 {
                     if(business.Id != user.IdEmpresa)
                     {
-                        throw new Exception("User doesn't see its scheme");
+                        throw new Exception("El usuario no tiene acceso a esta empresa.");
                     }
                 }
                 else
                 {
-                    throw new Exception("this account isn't available to modify this business");
+                    throw new Exception("Esta cuenta no puede modificar esta empresa.");
                 }
             }
 

@@ -1,4 +1,5 @@
 
+using HelpDesk.Responses;
 using HelpDesk.Infrastructure.Extensions;
 using FluentValidation;
 using HelpDesk.Infrastructure.Filters;
@@ -56,18 +57,22 @@ namespace HelpDesk
                 })
                 .AddNewtonsoftJson(options =>
                 {
+                    // The messages of the JSON reader are not shown to the person (see SpanishModelState)
+                    options.AllowInputFormatterExceptionMessages = false;
                     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
                     options.SerializerSettings.NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore;
                 })
                 .ConfigureApiBehaviorOptions(options =>
                 {
                     //options.SuppressModelStateInvalidFilter = true; //to disable the ModelState in an ApiController
+                    SpanishModelState.UseTitle(options);
                 });
 
             services
                 .AddMvc(options =>
                 {
                     options.Filters.Add<ValidationFilter>();
+                    SpanishModelState.UseMessages(options.ModelBindingMessageProvider);
                     // The rules of the validators (Validators folder) are applied to every body the API receives
                     options.ModelValidatorProviders.Add(new FluentValidationModelValidatorProvider());
                 });

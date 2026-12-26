@@ -69,7 +69,7 @@ describe('CalendarComponent', () => {
     const s = openScreen(CalendarComponent, USERS.admin);
     s.detect();
     s.answer('Event', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
     expect(s.service.isLoading).toBe(false);
   });
 

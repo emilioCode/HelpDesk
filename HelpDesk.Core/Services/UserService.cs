@@ -56,7 +56,7 @@ namespace HelpDesk.Core.Services
 
             if (quantity >= limit)
             {
-                throw new Exception($"It isn't available to add users. Your limit is {limit}");
+                throw new Exception($"No se pueden agregar más usuarios. Su límite es {limit}.");
             }
 
             userAccounts.ForEach(e =>
@@ -82,7 +82,7 @@ namespace HelpDesk.Core.Services
             var usuario = await _unitOfWork.UserRepository.GetById(user.Id);
             if (usuario is null)
             {
-                throw new Exception("the user is required");
+                throw new Exception("Debe indicar el usuario.");
             }
 
             var isRoot = userCreator.Acceso == Roles.Root;

@@ -43,7 +43,7 @@ describe('UserComponent', () => {
     const s = openScreen(UserComponent);
     s.detect();
     s.answer('User/2/*', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the window of a user', () => {
@@ -147,7 +147,7 @@ describe('UserComponent', () => {
       const s = ready('edit');
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('User/Put/2')).error(new ProgressEvent('error'));
-      expect((s.swal.mock.calls[0] as any[])[1]).toContain('could not be completed');
+      expect((s.swal.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
     });
 
     it('disables a user and tells the session of that person', () => {
@@ -171,7 +171,7 @@ describe('UserComponent', () => {
       const s = ready('delete');
       s.component.delete();
       s.http.expectOne(r => r.url.endsWith('User/Put/4')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'No', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No', 'warning');
     });
   });
 
@@ -188,14 +188,14 @@ describe('UserComponent', () => {
       const s = typed('nuevo', true);
       expect(s.component.renderHTML1).toBe('has-success has-feedback');
       expect(s.component.renderHTML2).toContain('fa-check');
-      expect(s.component.message).toBe("It's ok.");
+      expect(s.component.message).toBe('La cuenta está disponible.');
     });
 
     it('warns that another account has that name', () => {
       const s = typed('admin', false);
       expect(s.component.renderHTML1).toBe('has-warning has-feedback');
       expect(s.component.renderHTML2).toContain('fa-exclamation-triangle');
-      expect(s.component.message).toContain('another account');
+      expect(s.component.message).toContain('otra cuenta');
     });
 
     it('says nothing for an empty name, and asks nothing', () => {
@@ -208,7 +208,7 @@ describe('UserComponent', () => {
 
     it('shows the error when the check fails', () => {
       const s = typed('x', { errors: [{ detail: 'Caído' }] }, 400);
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
   });

@@ -37,7 +37,7 @@ namespace HelpDesk.Tests.Integration
             var response = await client.GetAsync(url);
 
             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, url);
-            StringAssert.Contains("Service Order No.1", await response.Content.ReadAsStringAsync());
+            StringAssert.Contains("Orden de servicio No.1", await response.Content.ReadAsStringAsync());
         }
 
         [TestCase("/OrderReport?value=1-1")]

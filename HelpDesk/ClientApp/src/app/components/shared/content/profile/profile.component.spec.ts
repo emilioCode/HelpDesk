@@ -36,7 +36,7 @@ describe('ProfileComponent', () => {
     s.detect();
     s.answer('User/2/UNIQUE', { errors: [{ detail: 'Caído' }] }, { status: 400 });
     s.settle({ 'Business/2': [{ id: 1, image: null }] });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the new password', () => {
@@ -83,7 +83,7 @@ describe('ProfileComponent', () => {
       s.component.form.patchValue({ contrasena: '123456', confirmacion: '123456' });
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('User/Put/2')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'No', 'warning');
+      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
   });
