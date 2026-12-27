@@ -46,6 +46,17 @@ describe('work in progress', { timeout: 30000 }, () => {
     expect(app.router.url).toBe('/costumer');
   });
 
+  it('the dates the window shortens to their day are not a change', async () => {
+    app = await openApp('/ticket?orden=9');
+    expect(value(W + '[formcontrolname=fechaInicio]')).toBe('2026-12-21');
+    expect(value(W + '[formcontrolname=fechaTermino]')).toBe('2026-12-22');
+    expect(app.pending.atRisk).toBe(false);
+    await menu('Clientes');
+    expect(dialog()).toBeNull();
+    app.noSave();
+    expect(app.router.url).toBe('/costumer');
+  });
+
   describe('from the menu', () => {
     beforeEach(async () => {
       app = await openApp('/ticket?orden=5');

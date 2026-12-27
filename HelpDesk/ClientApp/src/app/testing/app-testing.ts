@@ -25,7 +25,9 @@ export const CUSTOMERS = [
 ];
 export const ALL_ORDERS = [
   order(),
-  order({ id: 2, noSecuencia: 9, tipoSolicitud: 'Servicio a Domicilio', tipoServicio: 'Renta', estado: 'Abierto', idUsuario: 0, idCliente: 3, cliente: 'Colegio Horizonte' }),
+  order({ id: 2, noSecuencia: 9, tipoSolicitud: 'Servicio a Domicilio', tipoServicio: 'Renta', estado: 'Abierto', idUsuario: 0, idCliente: 3, cliente: 'Colegio Horizonte',
+    // Dates that carry a time zone: the window shows only their day.
+    fechaCreacion: '2026-12-20T00:00:00+00:00', fechaInicio: '2026-12-21T00:00:00+00:00', fechaTermino: '2026-12-22T00:00:00+00:00' }),
   order({ id: 3, noSecuencia: 3, estado: 'Completado', aprobadoPor: 9, idCliente: 4, cliente: 'Clínica Dental' }),
   order({ id: 7, noSecuencia: 7, estado: 'Abierto', idCliente: 3, cliente: 'Colegio Horizonte', descripcion: 'No enciende' })
 ];
@@ -91,11 +93,11 @@ export async function openApp(url: string, user: any = USERS.admin) {
         fixture.detectChanges();
       }
     },
-    /** Answers a call that saves. The body goes back as the data, as the server does. */
+    /** Answers a call that saves. The body goes back as the data, in JSON (dates as text), as the server does. */
     save: async (path: string, status = 200) => {
       const request = http.expectOne(r => r.method === 'POST' && r.url.endsWith(path));
       if (status >= 400) { request.flush({ errors: [{ detail: 'El servidor dijo que no' }] }, { status, statusText: 'error' }); }
-      else { request.flush({ code: '1', title: 'Guardado', message: 'ok', icon: 'success', data: structuredClone(request.request.body) }); }
+      else { request.flush({ code: '1', title: 'Guardado', message: 'ok', icon: 'success', data: JSON.parse(request.request.serializeBody() as string) }); }
       await app.settle();
       return request.request.body as any;
     },
