@@ -40,7 +40,7 @@ export class LoginComponent implements OnInit {
     this.service.post('Login', obj)
     .subscribe(res=>{
       if(res===null){
-        this.service.swal('Acceso Denegado','Verifique el usuario o la contraseña, o sino comuniquese con soporte.','error');
+        this.service.swal('Acceso Denegado','Verifique el usuario o la contraseña, o sino comuníquese con soporte.','error');
       }else{
         this.service.setUser(res);
       }

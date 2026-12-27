@@ -6,13 +6,16 @@ import Swal from 'sweetalert2';
 import { ToastService } from '../ui/toast.service';
 import { Tracker } from './tracker';
 
+// Every dialog of the application, with its buttons in Spanish unless the call gives them another text.
+const SpanishSwal = Swal.mixin({ confirmButtonText: 'Aceptar', cancelButtonText: 'Cancelar' }) as typeof Swal;
+
 @Injectable()
 export class ApiService {
   route;
   baseUrl;
   headers = new HttpHeaders().set("content-type", "application/json");
   http;
-  swal = Swal;
+  swal = SpanishSwal;
 
   // What the server answered or what was just done: a success is a toast that fades; anything else is a window the person must read.
   notify(title: string, message: string, icon: string): void {
