@@ -34,6 +34,24 @@ test.describe('Buzón as a technician', () => {
     await check();
   });
 
+  test('a date typed with the keyboard is sent once and is there after a reload', async ({ page }) => {
+    // The third of March of the next year: it reads the same whether the browser asks for the day or the month first.
+    const year = Number(order.created.slice(0, 4)) + 1;
+    await inbox.reloadAndOpen(order);
+    let sent = 0;
+    page.on('request', r => { if (r.url().includes('/api/Ticket/EDIT/')) sent++; });
+    const start = inbox.field('Fecha inicio:');
+    await start.focus();
+    await page.keyboard.type(`0303${year}`, { delay: 50 });
+    await expect(start).toHaveValue(`${year}-03-03`);
+    expect(sent, 'nothing is sent while the date is typed').toBe(0);
+    await inbox.saved(() => page.keyboard.press('Enter'));
+
+    await inbox.reloadAndOpen(order);
+    await expect(inbox.field('Fecha inicio:')).toHaveValue(`${year}-03-03`);
+    expect(sent).toBe(1);
+  });
+
   const device = (serial: string) => ['Impresora inventada', 'No imprime', 'MarcaFicticia', 'Modelo-1', serial];
 
   async function addDevice(serial: string) {
