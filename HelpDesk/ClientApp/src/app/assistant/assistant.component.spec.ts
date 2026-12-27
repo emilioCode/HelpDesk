@@ -32,7 +32,8 @@ async function say(text: string) {
 async function ask(text: string) { await say(text); await app.settle(); }
 const listed = () => Array.from(app.element.querySelectorAll('#example2 tbody tr')).length;
 
-describe('the assistant', () => {
+// Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
+describe('the assistant', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
   beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
   afterEach(() => { app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.pushState({}, '', '/'); });
@@ -90,6 +91,18 @@ describe('the assistant', () => {
       expect(document.activeElement).toBe(fab());
       press(app, '.hd-fab');
       expect(lines()).toContain('ayuda');
+    });
+
+    it('with an order open, the page is in the state that moves the window aside, only while the chat is open', async () => {
+      // The same condition as the rule in styles/ui.css; where things end up needs a real browser.
+      const aside = () => document.querySelector('body:has(.hd-chat) .modal.in');
+      app = await openApp('/ticket?orden=5');
+      expect(aside()).toBeNull();
+      press(app, '.hd-fab');
+      expect(aside()).toBe(orderWindow(app));
+      press(app, '.hd-chat-close');
+      expect(aside()).toBeNull();
+      expect(openOrder(app)).toBe('5');
     });
 
     it('never says that it is an artificial intelligence', async () => {

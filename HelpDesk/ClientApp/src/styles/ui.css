@@ -172,3 +172,8 @@
   body.modal-open:has(.hd-fab) .hd-toasts { bottom: 150px; }
   body:has(.hd-chat) .hd-toasts, body.modal-open:has(.hd-chat) .hd-toasts { top: 16px; bottom: auto; }
 }
+/* An open window makes room for the chat beside it. Wider screens have room for both; narrower ones do not, and there the chat goes over the window. */
+@media (min-width: 1200px) and (max-width: 1703px) {
+  body:has(.hd-chat) .modal { padding: 0 402px 0 16px; }
+  body:has(.hd-chat) .modal-dialog { max-width: 100%; }
+}
