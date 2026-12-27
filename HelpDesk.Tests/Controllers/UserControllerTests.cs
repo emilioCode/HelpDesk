@@ -80,9 +80,9 @@ namespace HelpDesk.Tests.Controllers
             var expectedResponse = new ObjectResponse
             {
                 code = "1",
-                title = "Saved",
+                title = "Guardado",
                 icon = "success",
-                message = "has been saved successfully",
+                message = "Se guardó correctamente.",
                 data = savedDto
             };
 
@@ -119,9 +119,9 @@ namespace HelpDesk.Tests.Controllers
             var expectedResponse = new ObjectResponse
             {
                 code = "1",
-                title = "Saved",
+                title = "Guardado",
                 icon = "success",
-                message = "has been saved successfully",
+                message = "Se guardó correctamente.",
                 data = true
             };
 

@@ -200,15 +200,15 @@ export class UserComponent implements OnInit, OnDestroy {
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
         this.service.swal(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
@@ -231,15 +231,15 @@ export class UserComponent implements OnInit, OnDestroy {
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
         this.service.swal(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
@@ -282,21 +282,21 @@ export class UserComponent implements OnInit, OnDestroy {
         this.renderHTML1= res ? "has-success has-feedback": "has-warning has-feedback";
         this.renderHTML2= res ? "fa fa-check form-control-feedback": "fa fa-exclamation-triangle form-control-feedback";
         this.renderHTML3= res ? "text-success": "text-warning";
-        this.message = res ? "It's ok.": "There exists another account with this name";
+        this.message = res ? 'La cuenta está disponible.': 'Ya existe otra cuenta con este nombre.';
         
 
         this.service.isLoading = false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
         this.service.swal(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;

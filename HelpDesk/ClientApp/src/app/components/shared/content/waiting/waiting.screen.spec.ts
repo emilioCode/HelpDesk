@@ -51,7 +51,7 @@ describe('WaitingComponent, the lists', () => {
     const s = openScreen(WaitingComponent, USERS.admin, [routeWith({ mode: 'all' })]);
     s.detect();
     s.answer(/api\/Ticket\/2\/\*$/, { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('real-time notices', () => {

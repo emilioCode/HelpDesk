@@ -53,7 +53,7 @@ export class ApiService {
   readonly messages = {
     // Titles
     titleRequiredFields: 'Campos requeridos',
-    titleAccessDenied: 'Access denied',
+    titleAccessDenied: 'Acceso denegado',
     titleOrderNotFound: 'Orden no encontrada',
     orderNotFound: 'No se encontró esa orden entre las que puede ver.',
     titleClosedOrder: 'Orden Cerrada',
@@ -66,8 +66,8 @@ export class ApiService {
     deviceDataRequired: 'Es necesario suministrar los datos del dispositivo',
     partSerialTooLong: 'El serial de la parte es demasiado largo (máximo 50 caracteres)',
     deviceDataTooLong: 'Algún dato del dispositivo es demasiado largo (falla reportada: 80 caracteres; marca, modelo y serial: 50)',
-    mustHaveDevice: 'Must have a device as well',
-    optionRequired: 'an option is required',
+    mustHaveDevice: 'Debe tener al menos un dispositivo',
+    optionRequired: 'Debe elegir una opción',
     activityRequired: 'Se necesita al menos una actividad realizada',
     noPermissionToAccess: 'No tiene permisos para acceder',
     noAdminPermissionToAdjust: 'No cuenta con los permisos de Administrador para realizar el ajuste',
@@ -91,6 +91,7 @@ export class ApiService {
     continueSession: 'Continuar',
     // Errors without a message from the server
     titleError: 'Error',
+    requestNotCompleted: 'No se pudo completar la solicitud. Verifique su conexión e intente de nuevo.',
     noConnection: 'No se pudo conectar con el servidor. Verifique su conexión e intente de nuevo.',
     unexpectedError: 'Ocurrió un error inesperado. Intente de nuevo; si continúa, comuníquese con soporte.'
   };
@@ -101,7 +102,7 @@ export class ApiService {
     this.isLoading = false;
     const body = error && error.error;
     const errors = body && body.errors;
-    let title = 'Warning';
+    let title = 'Aviso';
     let message = '';
     if (Array.isArray(errors) && errors.length > 0 && errors[0].detail) {
       message = errors[0].detail;

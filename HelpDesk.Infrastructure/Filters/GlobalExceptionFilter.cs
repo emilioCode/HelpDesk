@@ -18,17 +18,17 @@ namespace HelpDesk.Infrastructure.Filters
             if (type == typeof(Exception))
             {
                 status = HttpStatusCode.BadRequest;
-                title = "Bad Request";
+                title = "Solicitud no válida";
             }
             else if (type == typeof(AccessDeniedException))
             {
                 status = HttpStatusCode.Forbidden;
-                title = "Forbidden";
+                title = "Acceso denegado";
             }
             else if (type == typeof(TooManyAttemptsException))
             {
                 status = (HttpStatusCode)429;
-                title = "Too Many Requests";
+                title = "Demasiados intentos";
             }
             else
             {
