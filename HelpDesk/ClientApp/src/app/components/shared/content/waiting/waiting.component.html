@@ -331,7 +331,7 @@
                 <!-- /.tab-pane -->
   
                 <div class="tab-pane" id="settings">
-<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
+<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
   (startAdd)="addPart=true;part={}" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"></app-ticket-parts>
                 </div>
                 <!-- /.tab-pane -->
