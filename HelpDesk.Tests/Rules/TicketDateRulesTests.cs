@@ -40,6 +40,12 @@ namespace HelpDesk.Tests.Rules
         }
 
         [Test]
+        public void TheMessageAboutTheEndDate_IsWellWritten()
+        {
+            StringAssert.Contains("fecha y hora de término. Este último debe ser posterior", TicketDateRules.EndBeforeStart);
+        }
+
+        [Test]
         public void Validate_EndBeforeStartDate_IsRejected()
         {
             var error = TicketDateRules.Validate(Created, Created.AddDays(2), null, Created.AddDays(1), null);

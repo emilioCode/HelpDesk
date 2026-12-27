@@ -81,9 +81,9 @@ export class ApiService {
     ticketWithoutTechnician: 'Esta orden no tiene técnico asignado.\nNecesita primero asignar un técnico para trabajarla.',
     closedOrderAdjustment: 'No se pudo aplicar ajuste debido a que la orden se encuentra cerrada.',
     // Confirmations
-    confirmReopenTicket: 'Seguro que desea reabrir este ticket?',
-    confirmCompleteTicket: 'Seguro que desea confirmar como completado?',
-    confirmAssignTicket: 'Seguro que desea asignar este ticket a este usuario?',
+    confirmReopenTicket: '¿Seguro que desea reabrir este ticket?',
+    confirmCompleteTicket: '¿Seguro que desea confirmar como completado?',
+    confirmAssignTicket: '¿Seguro que desea asignar este ticket a este usuario?',
     usedPartsQuestion: '¿Utilizó partes o repuestos?',
     addPartQuestion: 'Desea adicionar algún repuesto?',
     yes: 'Sí',

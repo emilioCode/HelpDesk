@@ -48,7 +48,8 @@ export class OrdersScreen {
   }
 
   async close(): Promise<void> {
-    await this.window.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    // The cross of the window is called "Cerrar" too: this is the button at the bottom.
+    await this.window.locator('.modal-footer').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(this.window).toBeHidden();
   }
 
