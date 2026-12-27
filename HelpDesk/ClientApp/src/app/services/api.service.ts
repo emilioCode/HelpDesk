@@ -84,9 +84,9 @@ export class ApiService {
     ticketWithoutTechnician: 'Esta orden no tiene técnico asignado.\nNecesita primero asignar un técnico para trabajarla.',
     closedOrderAdjustment: 'No se pudo aplicar ajuste debido a que la orden se encuentra cerrada.',
     // Confirmations
-    confirmReopenTicket: 'Seguro que desea reabrir este ticket?',
-    confirmCompleteTicket: 'Seguro que desea confirmar como completado?',
-    confirmAssignTicket: 'Seguro que desea asignar este ticket a este usuario?',
+    confirmReopenTicket: '¿Seguro que desea reabrir este ticket?',
+    confirmCompleteTicket: '¿Seguro que desea confirmar como completado?',
+    confirmAssignTicket: '¿Seguro que desea asignar este ticket a este usuario?',
     usedPartsQuestion: '¿Utilizó partes o repuestos?',
     addPartQuestion: 'Desea adicionar algún repuesto?',
     yes: 'Sí',
@@ -182,7 +182,12 @@ export class ApiService {
     return this.calls.track(this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' }));
   }
 
+  // True from the sign-in until the page is loaded again. Meanwhile the sign-in screen stays: showing the application would bring back the
+  // screen of whoever was here before, which would act for the person who has just arrived.
+  restarting = false;
+
   setUser(user:any):void{
+    this.restarting = true;
     // The access token comes with the user. Its lifetime is kept so the renewal can be scheduled.
     if (user && user.expiresAt) {
       user.tokenLifetimeMs = new Date(user.expiresAt).getTime() - Date.now();

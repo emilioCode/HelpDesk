@@ -177,3 +177,22 @@
   body:has(.hd-chat) .modal { padding: 0 402px 0 16px; }
   body:has(.hd-chat) .modal-dialog { max-width: 100%; }
 }
+
+/* The menu stays usable with a window of the orders screen open: the window and its dimmed background start where the menu ends.
+   Narrower screens have the menu as a drawer, which stays under the window. */
+@media (min-width: 992px) {
+  body:has(app-waiting) .modal, body:has(app-waiting) .modal-backdrop { left: 248px; }
+  body:has(app-waiting) .modal-dialog { max-width: calc(100% - 20px); }
+}
+/* With the menu taking that room, the window makes room for the chat on wider screens too. */
+@media (min-width: 1704px) and (max-width: 1951px) {
+  body:has(app-waiting):has(.hd-chat) .modal { padding: 0 402px 0 16px; }
+  body:has(app-waiting):has(.hd-chat) .modal-dialog { max-width: 100%; }
+}
+/* The narrowest of those: the window is too thin for the dates in one row, so its fields take more of the width. */
+@media (min-width: 1200px) and (max-width: 1365px) {
+  body:has(.hd-chat) app-waiting .form-group.hd-schedule { grid-template-columns: 1fr 1fr; }
+  body:has(.hd-chat) app-waiting .form-group.hd-schedule > .form-group:first-child { grid-column: 1 / -1; }
+  body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-6 { grid-column: 1 / -1; }
+  body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-3 { grid-column: span 6; }
+}

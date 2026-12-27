@@ -22,6 +22,7 @@ export interface FakeHub {
   on: ReturnType<typeof vi.fn>;
   start: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
+  off: ReturnType<typeof vi.fn>;
   invoke: ReturnType<typeof vi.fn>;
   handlers: Record<string, (...args: any[]) => void>;
   /** What the server would send: calls the handler the screen registered for the event. */
@@ -36,6 +37,7 @@ export function fakeHub(): FakeHub {
     on: vi.fn((event: string, fn: (...args: any[]) => void) => { handlers[event] = fn; }),
     start: vi.fn(() => Promise.resolve()),
     stop: vi.fn(() => Promise.resolve()),
+    off: vi.fn((event: string) => { delete handlers[event]; }),
     invoke: vi.fn(() => Promise.resolve()),
     emit: (event, ...args) => handlers[event]?.(...args)
   };

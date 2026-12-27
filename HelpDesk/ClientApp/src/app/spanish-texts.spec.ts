@@ -109,4 +109,20 @@ describe('The texts people read are in Spanish and well written', () => {
     typeIn(s, '#modal-default [formcontrolname=estado]', 'Completado');
     expect(dialog()).toMatchObject({ title: '¿Utilizó partes o repuestos?', confirm: 'Sí' });
   });
+
+  it('the questions of the orders open with "¿"', () => {
+    const { confirmReopenTicket, confirmCompleteTicket, confirmAssignTicket } = service.messages;
+    [confirmReopenTicket, confirmCompleteTicket, confirmAssignTicket].forEach(text => expect(text).toMatch(/^¿Seguro que desea .+\?$/));
+  });
+
+  it.each<[string, () => Screen<any>]>([
+    ['orders', () => openOrders({ mode: 'all' })], ['customers', () => openScreen(CostumerComponent)],
+    ['users', () => openScreen(UserComponent)], ['companies', () => openScreen(EmpresaComponent, USERS.root)]
+  ])('the windows of the %s ask with "¿", and their crosses are called "Cerrar"', (_name, open) => {
+    const s = open(); s.detect();
+    texts(s, '.modal-title').filter(t => /(Seguro que|Desea eliminar)/.test(t)).forEach(t => expect(t).toMatch(/^¿/));
+    const crosses = Array.from(s.element.querySelectorAll('.modal-header button.close'));
+    expect(crosses.length).toBeGreaterThan(0);
+    crosses.forEach(cross => expect(cross.getAttribute('aria-label')).toBe('Cerrar'));
+  });
 });

@@ -5,6 +5,7 @@ import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } 
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
 import { PendingWork } from '../../../../services/pending-work.service';
 import { FormWork } from '../../../../services/form-work';
 import { isModalOpen } from '../../../../ui/page-behaviors';
@@ -75,7 +76,7 @@ export class UserComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.stopWatching();
     this.address.unsubscribe();
-    this.hubConnection.stop().catch(() => {});
+    closeHub(this.hubConnection);
   }
 
   private address: Subscription;
@@ -208,7 +209,7 @@ export class UserComponent implements OnInit, OnDestroy {
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
       }
       document.getElementById('closeModalBtn').click();
       this.service.isLoading =false;
@@ -238,7 +239,7 @@ export class UserComponent implements OnInit, OnDestroy {
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getUsers(this.service.getUser().id,"*");
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         // When the role or the company changed, the server itself tells that user to sign in again.
       }
       document.getElementById('closeModalBtn').click();
@@ -267,9 +268,9 @@ export class UserComponent implements OnInit, OnDestroy {
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getUsers(this.service.getUser().id,"*");
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         var abled = this.user.habilitado== true?1:0;
-        this.hubConnection.invoke('refresh', 'session',this.user.idEmpresa,this.user.id,abled)
+        sendNotice(this.hubConnection, 'session',this.user.idEmpresa,this.user.id,abled)
       }
       this.service.isLoading =false;
       },error => {

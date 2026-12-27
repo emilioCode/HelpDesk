@@ -5,6 +5,7 @@ import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } 
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
 import { PendingWork } from '../../../../services/pending-work.service';
 import { FormWork } from '../../../../services/form-work';
 import { isModalOpen } from '../../../../ui/page-behaviors';
@@ -73,7 +74,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.stopWatching();
     this.address.unsubscribe();
-    this.hubConnection.stop().catch(() => {});
+    closeHub(this.hubConnection);
   }
 
   private address: Subscription;
@@ -170,7 +171,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0)
       }
       this.service.isLoading =false;
       },error => {
@@ -191,7 +192,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,this.costumer.id,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,this.costumer.id,0)
       }
       this.service.isLoading =false;
       },error => {
@@ -219,7 +220,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0)
       }
       this.service.isLoading =false;
       },error => {
