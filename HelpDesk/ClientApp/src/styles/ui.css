@@ -166,3 +166,9 @@
 @keyframes hd-toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hd-toast { animation: none; } }
 @media (max-width: 600px) { .hd-toasts { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
+/* The assistant is at the bottom on the right: on the phone the toasts go over its button, and to the top when the chat is open. */
+@media (max-width: 600px) {
+  body:has(.hd-fab) .hd-toasts { bottom: 82px; }
+  body.modal-open:has(.hd-fab) .hd-toasts { bottom: 150px; }
+  body:has(.hd-chat) .hd-toasts, body.modal-open:has(.hd-chat) .hd-toasts { top: 16px; bottom: auto; }
+}
