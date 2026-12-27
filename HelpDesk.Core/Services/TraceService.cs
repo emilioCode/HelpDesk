@@ -43,6 +43,7 @@ namespace HelpDesk.Core.Services
                                     Texto = seguimiento.Texto,
                                     Fecha = seguimiento.Fecha,
                                     Hora = seguimiento.Hora,
+                                    InstantUtc = BusinessClock.ToUtc(seguimiento.Fecha, seguimiento.Hora),
                                     Habilitado = seguimiento.Habilitado,
                                     Favorito = seguimiento.Favorito,
                                     Etiquetado = seguimiento.Etiquetado,

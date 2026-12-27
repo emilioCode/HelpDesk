@@ -52,5 +52,22 @@ namespace HelpDesk.Tests.Integration
 
             StringAssert.IsMatch(@"^\d{4}-\d{2}-\d{2}T00:00:00$", (string)(await Body(response))["data"]["fecha"]);
         }
+
+        // The hour is shown by each browser in its own zone, so the list also says which instant it was.
+        [Test]
+        public async Task TheActivities_ComeWithTheirInstantInUtc()
+        {
+            var client = await _api.ClientFor("admin");
+            var before = DateTime.UtcNow.AddSeconds(-1);
+            var id = (int)(await Body(await client.PostAsync("/api/Trace", ApiFactory.Json(new { idSolicitud = 1, idEmpresa = 1, idUsuario = 2, texto = "Now" }))))["data"]["id"];
+
+            var list = await Body(await client.GetAsync("/api/Trace/1/1"));
+            var instant = (string)list.SelectToken($"$.data[?(@.id == {id})].instantUtc");
+
+            StringAssert.EndsWith("Z", instant);
+            var utc = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.RoundtripKind);
+            // The column keeps less precision than the clock.
+            Assert.That(utc, Is.InRange(before, DateTime.UtcNow.AddSeconds(1)));
+        }
     }
 }
