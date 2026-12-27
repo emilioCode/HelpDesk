@@ -487,8 +487,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   getDevices(id){
     this.service.isLoading = true;
-    // The inbox has always asked with the company in the address too.
-    this.service.get('Device/'+ id + (this.mode == 'inbox' ? '/' + this.service.getUser().idEmpresa : ''))
+    this.service.get('Device/'+ id)
       .subscribe(res=>{
         this.devices = res;
         // console.log(  this.devices )
