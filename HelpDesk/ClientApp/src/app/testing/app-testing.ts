@@ -10,6 +10,7 @@ import { ApiService } from '../services/api.service';
 import { PendingWork } from '../services/pending-work.service';
 import { SessionService } from '../services/session.service';
 import { SessionStore } from '../services/session-store.service';
+import { hideOpenModals } from '../ui/page-behaviors';
 import { ToastService } from '../ui/toast.service';
 import { fakeHub, USERS } from './screen-testing';
 import { order } from './orders-testing';
@@ -100,7 +101,7 @@ export async function openApp(url: string, user: any = USERS.admin) {
     },
     noSave: () => http.expectNone(r => !READS(r)),
     go: async (to: string) => { const gone = router.navigateByUrl(to); await app.settle(); return gone; },
-    close: () => { fixture.destroy(); element.remove(); document.querySelectorAll('.modal-backdrop').forEach(e => e.remove()); }
+    close: () => { hideOpenModals(); fixture.destroy(); element.remove(); document.querySelectorAll('.modal-backdrop').forEach(e => e.remove()); }
   };
   router.initialNavigation();
   await router.navigateByUrl(url);
