@@ -8,6 +8,7 @@ import { showFirstTab } from '../../../../ui/page-behaviors';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../../../services/api.service';
+import { dateOnly } from '../../../../services/date-only';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor, DatePipe } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -287,8 +288,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     else{
     
-        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = new Date(this.ticket.fechaInicio).toISOString().split('T')[0];
-        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = new Date(this.ticket.fechaTermino).toISOString().split('T')[0];
+        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = dateOnly(this.ticket.fechaInicio);
+        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = dateOnly(this.ticket.fechaTermino);
         this.savedDates = { fechaInicio: this.ticket.fechaInicio, horaInicio: this.ticket.horaInicio, fechaTermino: this.ticket.fechaTermino, horaTermino: this.ticket.horaTermino };
       
     }
@@ -440,7 +441,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
         this.ticket.id = res.data.id;
         this.ticket.noSecuencia = res.data.noSecuencia;
-        this.ticket.fechaCreacion = res.data.fechaCreacion;
+        this.ticket.fechaCreacion = dateOnly(res.data.fechaCreacion);
         this.ticket.fechaInicio = res.data.fechaInicio;
         this.ticket.fechaTermino = res.data.fechaTermino;
         this.ticket.horaTermino = res.data.horaTermino;

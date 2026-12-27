@@ -31,7 +31,7 @@ namespace HelpDesk.Core.Services
             var business = await _unitOfWork.BusinessRepository.GetById(ticket.IdEmpresa);
 
             ticket.IdUsuario = ticket.IdUsuario < 1 ? 0 : ticket.IdUsuario;
-            ticket.FechaCreacion = DateTime.Now.Date;
+            ticket.FechaCreacion = BusinessClock.Now.Date;
             ValidateDates(ticket, ticket.FechaCreacion);
             ticket.Habilitado = true;
             await _unitOfWork.TicketRepository.Add(ticket);

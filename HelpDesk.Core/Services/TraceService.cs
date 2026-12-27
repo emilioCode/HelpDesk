@@ -2,6 +2,7 @@
 using HelpDesk.Core.Entities;
 using HelpDesk.Core.Exceptions;
 using HelpDesk.Core.Interfaces;
+using HelpDesk.Core.Rules;
 using HelpDesk.Core.Security;
 using System;
 using System.Collections.Generic;
@@ -58,8 +59,9 @@ namespace HelpDesk.Core.Services
                 trace.IdEmpresa = _currentUser.CompanyId;
                 trace.IdUsuario = _currentUser.Id;
             }
-            trace.Fecha = DateTime.Now.Date;
-            trace.Hora = DateTime.Now.TimeOfDay;
+            var now = BusinessClock.Now;
+            trace.Fecha = now.Date;
+            trace.Hora = now.TimeOfDay;
             trace.Favorito = false;
             trace.Etiquetado = false;
             trace.VisibleAlCliente = false;
