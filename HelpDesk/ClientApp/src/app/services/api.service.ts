@@ -54,6 +54,8 @@ export class ApiService {
     // Titles
     titleRequiredFields: 'Campos requeridos',
     titleAccessDenied: 'Acceso denegado',
+    titleOrderNotFound: 'Orden no encontrada',
+    orderNotFound: 'No se encontró esa orden entre las que puede ver.',
     titleClosedOrder: 'Orden Cerrada',
     titleAdjustmentNotApplied: 'Ajuste no aplicado',
     titleRequiredActivities: 'Actividades requeridas',

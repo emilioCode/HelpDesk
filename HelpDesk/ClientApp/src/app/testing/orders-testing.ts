@@ -1,4 +1,5 @@
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
 import { WaitingComponent } from '../components/shared/content/waiting/waiting.component';
 import { openScreen, USERS } from './screen-testing';
 
@@ -16,8 +17,11 @@ export const orders = [
   order({ id: 4, noSecuencia: 4, estado: 'Completado', idUsuario: 4, aprobadoPor: null, cliente: 'Colegio' })
 ];
 
+/** The route of a screen opened with the data of its path and nothing else in the address. */
+export const routeWith = (data: any) => ({ provide: ActivatedRoute, useValue: { snapshot: { data }, queryParamMap: of(convertToParamMap({})) } });
+
 export function openOrders(data: any, user: any = USERS.admin, answers: Record<string, unknown> = {}) {
-  const s = openScreen(WaitingComponent, user, [{ provide: ActivatedRoute, useValue: { snapshot: { data } } }]);
+  const s = openScreen(WaitingComponent, user, [routeWith(data)]);
   const id = user.id;
   s.detect();
   s.answer(new RegExp('api/Ticket/' + id + '/(\\*|unique)$'), answers['tickets'] ?? orders);

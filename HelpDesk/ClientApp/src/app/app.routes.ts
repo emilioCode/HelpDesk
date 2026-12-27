@@ -20,7 +20,7 @@ export const routes: Routes = [
   { path: 'user', component: UserComponent, canActivate: [AuthGuard], data: { minLevel: 3 } },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard], data: { minLevel: 1 } },
   { path: 'costumer', component: CostumerComponent, canActivate: [AuthGuard], data: { minLevel: 1 } },
-  { path: 'ticket', component: WaitingComponent, canActivate: [AuthGuard], data: { minLevel: 2, mode: 'all', title: 'Ordenes de servicio' } },
+  { path: 'ticket', component: WaitingComponent, canActivate: [AuthGuard], data: { minLevel: 2, mode: 'all', title: 'Ordenes de servicio', orderFallback: '/inbox' } },
   { path: 'inbox', component: WaitingComponent, canActivate: [AuthGuard], data: { minLevel: 1, mode: 'inbox', title: 'Buzón' } },
   { path: 'report', component: ReportComponent, canActivate: [AuthGuard], data: { minLevel: 3 } },
   // The lists of tickets (pending to assign, inbox and finished) are one screen; the route says which one it is, which type it shows and its title.
