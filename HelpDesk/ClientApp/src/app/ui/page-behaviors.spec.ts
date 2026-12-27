@@ -1,12 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hideModal, installPageBehaviors, showFirstTab, showModal } from './page-behaviors';
+import { hideModal, hideOpenModals, installPageBehaviors, showFirstTab, showModal } from './page-behaviors';
 
 const FADE = 150;
 const click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
 describe('page behaviors', () => {
-  beforeAll(() => installPageBehaviors());
+  // Twice, as when several spec files share the page: a click must still act once. And no window left open by another file.
+  beforeAll(() => { installPageBehaviors(); installPageBehaviors(); hideOpenModals(); });
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => {
     // close whatever a test left open, then clean the page

@@ -1,0 +1,51 @@
+/* Above the order window (1050), below the questions (1058, 1060) and the toasts (2000). */
+.hd-fab { position: fixed; right: 16px; bottom: 16px; z-index: 1055; width: 54px; height: 54px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 30px #0A101C40; cursor: pointer; }
+.hd-fab:hover { filter: brightness(0.92); }
+button:focus-visible, a:focus-visible, .hd-chat-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-chat-log:focus-visible { outline-offset: -2px; }
+
+.hd-chat { position: fixed; right: 16px; bottom: 82px; z-index: 1055; width: min(370px, calc(100vw - 32px)); height: min(500px, calc(100dvh - 180px)); min-height: 260px; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 18px 50px #0A101C40; font: 400 14px/1.45 var(--font-primary); }
+header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); }
+header h2 { margin: 0; font: 600 15px/1.3 var(--font-primary); }
+header span { font-size: 12px; color: var(--muted); }
+.hd-chat-close { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; }
+.hd-chat-close:hover { background: var(--head); color: var(--ink); }
+
+.hd-chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.hd-chat-line { max-width: 88%; margin: 0; padding: 8px 11px; border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.hd-chat-bot { align-self: flex-start; background: var(--head); border-bottom-left-radius: 4px; }
+.hd-chat-me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+.hd-chat-busy { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.hd-chat-busy .hd-spin { flex: none; width: 14px; height: 14px; }
+
+.hd-chat-options { display: flex; flex-direction: column; gap: 6px; }
+.hd-chat-options button { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.hd-chat-options button:hover:enabled { border-color: var(--accent); }
+.hd-chat-options small { display: block; font-size: 12px; color: var(--muted); }
+.hd-chat-options hd-badge { flex: none; white-space: nowrap; }
+.hd-chat-question { display: flex; flex-wrap: wrap; gap: 6px; }
+.hd-chat-question button { min-height: 40px; }
+
+.hd-chat-move { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.hd-chat-move b { color: var(--ink); font-weight: 600; }
+.hd-chat-move a { color: var(--accent); }
+.hd-chat-move button { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--accent); font-weight: 600; text-align: left; cursor: pointer; }
+
+.hd-chat-chips { flex: none; display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; scrollbar-width: thin; }
+.hd-chat-chips button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+.hd-chat-chips button:hover:enabled { border-color: var(--accent); }
+.hd-chat button:disabled { cursor: default; opacity: .7; }
+form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+form input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 400 16px var(--font-primary); }
+form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+
+.hd-load { position: fixed; inset: 0 0 auto 0; z-index: 1100; height: 3px; overflow: hidden; background: var(--accent-soft); }
+.hd-load i { display: block; width: 40%; height: 100%; background: var(--accent); animation: hd-load .9s ease-in-out infinite; }
+@keyframes hd-load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .hd-load i { width: 100%; animation: none; } }
+
+/* On the phone the order window fills the screen and has its buttons at the bottom: the assistant stays over them. */
+@media (max-width: 767px) {
+  :host-context(body.modal-open) .hd-fab { bottom: 84px; }
+  :host-context(body.modal-open) .hd-chat { bottom: 148px; height: min(500px, calc(100dvh - 240px)); }
+}

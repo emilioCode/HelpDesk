@@ -1,8 +1,11 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -59,8 +62,18 @@ export class EmpresaComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.empresa, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha de la empresa', path: '/business', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.stopWatching();
     this.hubConnection.stop().catch(() => {});
   }
 
@@ -146,6 +159,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       // debugger;
       // console.log(this.imageUrl);
       this.empresa.image = this.imageUrl.split(',')[1];
+      this.form.markAsDirty();
       
     }
     reader.readAsDataURL(this.fileUpload);
@@ -153,7 +167,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.service.post('Business/' + this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Business/' + this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -181,7 +195,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
   edit(){
     this.service.isLoading = true;
     this.empresa.habilitado = true;
-     this.service.post('Business/Put/'+this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Business/Put/'+this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -208,7 +222,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.empresa.habilitado = !this.empresa.habilitado;
-     this.service.post('Business/Put/'+this.service.getUser().id, this.empresa)
+     this.pending.saving<any>(this.service.post('Business/Put/'+this.service.getUser().id, this.empresa))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {      

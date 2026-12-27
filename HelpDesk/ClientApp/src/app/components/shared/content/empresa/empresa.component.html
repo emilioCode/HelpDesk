@@ -117,7 +117,7 @@
           </div>
           <div class="hd-photo-actions">
             <input type="file" class="form-control"  (change)="handleFileInput($event.target.files)" accept="image/*" [disabled]="option=='delete'"/>
-            <button type="button" class="btn btn-danger btn-block" (click)="imageUrl='';empresa.image=null;" *ngIf="service.hasImage(empresa.image);">Eliminar</button>
+            <button type="button" class="btn btn-danger btn-block" (click)="imageUrl='';empresa.image=null;form.markAsDirty()" *ngIf="service.hasImage(empresa.image);">Eliminar</button>
           </div>
         </div>
 

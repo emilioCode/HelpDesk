@@ -1,0 +1,66 @@
+@if (travel.loading()) {
+  <div class="hd-load" role="progressbar" aria-label="Cargando la pantalla"><i></i></div>
+}
+
+@if (open()) {
+  <section class="hd-chat" id="hd-chat" role="dialog" aria-labelledby="hd-chat-title">
+    <header>
+      <div><h2 id="hd-chat-title">Asistente</h2><span>Busca en las pantallas de HelpDesk</span></div>
+      <button type="button" class="hd-chat-close" aria-label="Cerrar el asistente" (click)="close()"><hd-icon name="x" [size]="20"></hd-icon></button>
+    </header>
+
+    <div class="hd-chat-log" #log role="log" aria-live="polite" aria-label="Conversación" tabindex="0">
+      @for (entry of chat.entries(); track entry.id) {
+        @switch (entry.kind) {
+          @case ('options') {
+            <div class="hd-chat-options">
+              @for (option of entry.options; track option.link) {
+                <button type="button" [disabled]="chat.busy()" (click)="chat.follow(option.link, option.done)">
+                  <span>{{ option.title }}<small>{{ option.detail }}</small></span>
+                  @if (option.badge; as badge) { <hd-badge [tone]="badge.tone" [small]="true">{{ badge.label }}</hd-badge> }
+                </button>
+              }
+            </div>
+          }
+          @case ('question') {
+            <div class="hd-chat-question" role="group" aria-label="Cambios sin guardar">
+              <button hdButton size="sm" variant="primary" type="button" (click)="choose('save')">Guardar y seguir</button>
+              <button hdButton size="sm" type="button" (click)="choose('discard')">Seguir sin guardar</button>
+              <button hdButton size="sm" type="button" (click)="choose('stay')">Quedarme</button>
+            </div>
+          }
+          @case ('move') {
+            <div class="hd-chat-move">
+              <span>Le llevé a <b>{{ entry.to.name }}</b> · <a [href]="href(entry.to.link)" (click)="visit($event, entry.to)">{{ readable(entry.to.link) }}</a> · {{ entry.time }}</span>
+              @if (entry.from; as from) {
+                <button type="button" [disabled]="chat.busy()" (click)="chat.follow(from.link, 'Volví a ' + from.name + '.')">Volver a {{ from.name }}</button>
+              }
+            </div>
+          }
+          @case ('busy') {
+            <p class="hd-chat-line hd-chat-bot hd-chat-busy"><span class="hd-spin" aria-hidden="true"></span>{{ entry.text }}</p>
+          }
+          @default {
+            <p class="hd-chat-line" [class.hd-chat-me]="entry.kind === 'me'" [class.hd-chat-bot]="entry.kind === 'bot'">{{ entry.text }}</p>
+          }
+        }
+      }
+    </div>
+
+    <div class="hd-chat-chips" role="group" aria-label="Sugerencias">
+      @for (text of chat.suggestions; track text) {
+        <button type="button" [disabled]="chat.busy()" (click)="chat.ask(text)">{{ text }}</button>
+      }
+    </div>
+
+    <form (submit)="send($event)">
+      <input #question type="text" name="assistant_question" aria-label="Pregunta para el asistente" autocomplete="off" maxlength="120" placeholder="Ej.: orden 5 o un cliente">
+      <button hdButton variant="primary" type="submit" [disabled]="chat.busy()">Enviar</button>
+    </form>
+  </section>
+}
+
+<button type="button" class="hd-fab" #fab [attr.aria-label]="open() ? 'Cerrar el asistente' : 'Abrir el asistente'" [attr.aria-expanded]="open()"
+  aria-controls="hd-chat" (click)="open() ? close() : show()">
+  <hd-icon name="message-square" [size]="24"></hd-icon>
+</button>

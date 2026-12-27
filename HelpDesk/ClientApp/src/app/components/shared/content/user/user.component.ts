@@ -1,10 +1,13 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
 import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
@@ -59,8 +62,18 @@ export class UserComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.user, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha del usuario', path: '/user', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.stopWatching();
     this.address.unsubscribe();
     this.hubConnection.stop().catch(() => {});
   }
@@ -171,6 +184,7 @@ export class UserComponent implements OnInit, OnDestroy {
       // debugger;
       // console.log(this.imageUrl);
       this.user.image = this.imageUrl.split(',')[1];
+      this.form.markAsDirty();
       
     }
     reader.readAsDataURL(this.fileUpload);
@@ -190,7 +204,7 @@ export class UserComponent implements OnInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.service.post('User', this.payload())
+     this.pending.saving<any>(this.service.post('User', this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -219,7 +233,7 @@ export class UserComponent implements OnInit, OnDestroy {
     this.service.isLoading = true;
     this.user.habilitado = true;
     const body = this.payload();
-     this.service.post('User/Put/'+this.service.getUser().id, body)
+     this.pending.saving<any>(this.service.post('User/Put/'+this.service.getUser().id, body))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -248,7 +262,7 @@ export class UserComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.user.habilitado = !this.user.habilitado;
-     this.service.post('User/Put/'+this.user.id, this.user)
+     this.pending.saving<any>(this.service.post('User/Put/'+this.user.id, this.user))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {

@@ -4,21 +4,16 @@ import { ApiService } from './api.service';
 
 // Keeps a user out of the screens their role does not allow. The route says the minimum level in data.minLevel.
 // The server enforces the same rules on the API; this only avoids showing an empty screen.
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class AuthGuard {
   constructor(private service: ApiService, private router: Router) { }
 
   canActivate(route: ActivatedRouteSnapshot): boolean | UrlTree {
-    const user = this.service.getUser();
-    if (!user) {
+    if (!this.service.getUser()) {
       return false;   // the login screen is shown instead of the application
     }
 
-    const minLevel = route.data && route.data.minLevel ? route.data.minLevel : 0;
-    const role = this.service.levels.filter(x => x.name === user.acceso)[0];
-    const level = role ? role.value : 0;
-
-    if (level < minLevel) {
+    if (!this.allows(route.data)) {
       // A link to one order (?orden=) goes to the list the role does have; that screen opens it, or says it was not found.
       if (route.data.orderFallback && route.queryParamMap.has('orden')) {
         const fallback = this.router.parseUrl(route.data.orderFallback);
@@ -30,5 +25,17 @@ export class AuthGuard {
       return this.router.parseUrl('/');
     }
     return true;
+  }
+
+  // Whether the person can open the screen at that path ('/report'), by the same rule and without going there.
+  canOpen(path: string): boolean {
+    const route = this.router.config.find(r => '/' + r.path === path);
+    return !!route && !!this.service.getUser() && this.allows(route.data);
+  }
+
+  private allows(data: any): boolean {
+    const minLevel = data && data.minLevel ? data.minLevel : 0;
+    const role = this.service.levels.filter(x => x.name === this.service.getUser().acceso)[0];
+    return (role ? role.value : 0) >= minLevel;
   }
 }

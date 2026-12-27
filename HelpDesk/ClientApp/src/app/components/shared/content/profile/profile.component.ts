@@ -1,7 +1,9 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -41,8 +43,17 @@ export class ProfileComponent implements OnInit, OnDestroy {
   numbers:any={};
   hubConnection: signalR.HubConnection;
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la contraseña nueva', path: '/profile', form: () => this.form,
+    open: () => true,
+    save: () => this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.stopWatching();
     this.hubConnection.stop().catch(() => {});
   }
 
@@ -109,6 +120,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.userT.contrasena = null;
         this.fillForm();
         this.form.patchValue(typed);
+        if(typed.contrasena || typed.confirmacion) this.form.markAsDirty();
         this.service.updateSession(this.users);
       },error => {
         this.service.handleHttpError(error);
@@ -142,7 +154,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const body = Object.assign({}, this.userT, { contrasena: values.contrasena });
     if(this.service.getLevel(this.service.getUser().acceso) == 4) body.idEmpresa = values.idEmpresa;
     this.service.isLoading = true;
-     this.service.post('User/Put/'+this.service.getUser().id, body)
+     this.pending.saving<any>(this.service.post('User/Put/'+this.service.getUser().id, body))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -152,6 +164,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
           this.service.swal(this.service.messages.titleSessionExpired, this.service.messages.accessChanged, 'info');
           return;
         }
+        this.form.markAsPristine();
         this.getUsers(this.service.getUser().id,"UNIQUE");
       }
       this.service.isLoading =false;

@@ -1,10 +1,13 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
 import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
@@ -57,8 +60,18 @@ export class CostumerComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.costumer, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha del cliente', path: '/costumer', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.stopWatching();
     this.address.unsubscribe();
     this.hubConnection.stop().catch(() => {});
   }
@@ -151,7 +164,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
       return false;
     }
     this.service.isLoading = true;
-     this.service.post('Costumer', this.payload())
+     this.pending.saving<any>(this.service.post('Costumer', this.payload()))
       .subscribe(res=>{
       console.log( res )
       this.service.notify(res.title,res.message,res.icon);
@@ -173,7 +186,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
     }
     this.service.isLoading = true;
     this.costumer.habilitado = true;
-     this.service.post('Costumer/Put/'+ this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Costumer/Put/'+ this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -201,7 +214,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.costumer.habilitado = !this.costumer.habilitado;
-     this.service.post('Costumer/Put/'+this.service.getUser().id, this.costumer)
+     this.pending.saving<any>(this.service.post('Costumer/Put/'+this.service.getUser().id, this.costumer))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
