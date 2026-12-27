@@ -49,6 +49,8 @@ The tests are in two kinds: the pieces that do not need the server (`ui/`, `serv
 ## What these tests do not cover
 
 The browser battery (`e2e-scripts`) exercises the whole application on a real browser; the unit tests do not replace it.
+The main steps of an order in the inbox and in the completed list have Playwright tests in [`e2e/`](../e2e/README.md), which run only on
+your computer and do not count for the coverage.
 
 - **Some handlers written in the templates.** Besides the tests that call the methods of a screen (`component.add()`), the `*.clicks.spec.ts` files press the buttons and type in the
   fields the way a person does (`press` and `typeIn` of `screen-testing.ts`), so a button wired to the wrong method is caught. They cover the lists, the forms, the order window, its
