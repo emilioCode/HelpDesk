@@ -180,10 +180,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Part/Delete/7').flush(done);
     });
 
-    it('"Close" of the edit window reloads the parts', () => {
+    it('"Cerrar" of the edit window reloads the parts', () => {
       const s = withParts();
       tab(s).querySelector<HTMLElement>('span[title="editar"]')!.click(); s.detect();
-      press(s, 'Close', '#modalclient3');
+      press(s, 'Cerrar', '#modalclient3');
       s.http.match(r => r.url.includes('Part/')).forEach(r => r.flush([part]));
     });
   });
@@ -205,10 +205,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Device/Delete/5').flush(done);
     });
 
-    it('"Close" of the window reloads the devices', () => {
+    it('"Cerrar" of the window reloads the devices', () => {
       const s = withDevice();
       s.element.querySelector<HTMLElement>(inWindow + ' span[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
-      press(s, 'Close', '#modalclient5');
+      press(s, 'Cerrar', '#modalclient5');
       s.http.match(r => r.url.includes('Device/')).forEach(r => r.flush([device]));
     });
   });

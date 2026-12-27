@@ -40,6 +40,17 @@ namespace HelpDesk.Tests.Integration
             StringAssert.Contains("Orden de servicio No.1", await response.Content.ReadAsStringAsync());
         }
 
+        [Test]
+        public async Task TheReportOfTheWorkshop_WritesItsLabelsWithTheirAccents()
+        {
+            var client = await SignedInWithCookie("admin");
+
+            var page = await client.GetStringAsync("/OrderReport1?value=1-1");
+
+            StringAssert.Contains("Teléfono: <span", page);
+            StringAssert.Contains("Extensión: <span", page);
+        }
+
         [TestCase("/OrderReport?value=1-1")]
         [TestCase("/OrderReport1?value=1-1")]
         [TestCase("/OrderReportF?value=1-1")]

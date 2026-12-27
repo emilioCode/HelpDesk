@@ -76,7 +76,9 @@ namespace HelpDesk.Infrastructure.Data.Configurations
                 .IsRequired()
                 .HasColumnName("secuenciaticket")
                 .HasMaxLength(12)
-                .IsUnicode(false);
+                .IsUnicode(false)
+                // Two orders created at the same time cannot both take the same number (TicketService.CreateTicket). No change in the database.
+                .IsConcurrencyToken();
 
             entity.Property(e => e.Telefono)
                 .HasColumnName("telefono")
