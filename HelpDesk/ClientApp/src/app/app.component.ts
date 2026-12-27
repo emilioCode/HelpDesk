@@ -1,6 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ApiService } from './services/api.service';
 import { SessionService } from './services/session.service';
+import { ReturnLink } from './services/return-link.service';
 import { NgIf } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './components/shared/header/header.component';
@@ -22,9 +23,13 @@ export class AppComponent implements OnInit {
 
   // The tracking page of an order (/t/<token>) is open to the customer: no sign in, no menu.
   publicPage = location.pathname.startsWith('/t/');
+  private returnLink = inject(ReturnLink);
 
   ngOnInit(){
-    if (!this.publicPage) { this.session.start(); }
+    if (!this.publicPage) {
+      this.returnLink.start();
+      this.session.start();
+    }
     // Any image that fails to load (corrupt data, missing file) shows the default photo instead of a broken icon.
     document.addEventListener('error', (event: any) => {
       const img = event.target;

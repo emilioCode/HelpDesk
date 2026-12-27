@@ -1,4 +1,5 @@
 import { Injectable,Inject } from '@angular/core';
+import { ReturnLink } from './return-link.service';
 import { SessionStore } from './session-store.service';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -153,7 +154,8 @@ export class ApiService {
     private _route: Router,
     @Inject('BASE_URL') _baseUrl: string,
     private _http:HttpClient,
-    private toast?: ToastService
+    private toast?: ToastService,
+    private returnLink?: ReturnLink
     ) {
       this.route =_route;
       this.baseUrl = _baseUrl; 
@@ -176,11 +178,17 @@ export class ApiService {
       user.tokenLifetimeMs = new Date(user.expiresAt).getTime() - Date.now();
     }
     this.sessionSt.store('user',user);
-    this.route.navigateByUrl('/');
+    this.returnLink?.signedIn(user);
+    this.reload();
+  }
+
+  // The whole application starts again with the person who signed in.
+  reload(): void {
     window.location.reload();
   }
 
   closeSession(){
+    this.returnLink?.forget();
     // Also clears the cookie the printable reports use. If it fails the cookie expires with the token.
     this.post('Login/Logout', {}).subscribe(() => {}, () => {});
     while (this.sessionSt.retrieve('user')!=null) {
@@ -224,7 +232,10 @@ export class ApiService {
     }
     this.sessionEnding = true;
     this.isLoading = false;
+    const user = this.getUser();
+    const url = this.route.url;
     this.closeSession();
+    this.returnLink?.expired(user, url);
     this.swal(this.messages.titleSessionExpired, this.messages.sessionExpired, 'info');
     this.sessionEnding = false;
   }
