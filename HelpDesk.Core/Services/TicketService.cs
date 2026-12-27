@@ -110,6 +110,7 @@ namespace HelpDesk.Core.Services
             var customers = _unitOfWork.CustomerRepository.GetAll().ToList();
             var response = (from sol in tickets
                             where sol.IdEmpresa == ticket.IdEmpresa
+                            && _currentUser.CanAccessTicket(sol)
                             && (sol.NoSecuencia == ticket.NoSecuencia || ticket.NoSecuencia == "" || ticket.NoSecuencia == null)
                             && (sol.TipoSolicitud == ticket.TipoSolicitud || ticket.TipoSolicitud == null || ticket.TipoSolicitud == "")
                             && ((sol.FechaCreacion >= ticket.FechaInicio && sol.FechaCreacion <= ticket.FechaTermino) || ticket.FechaInicio == null || ticket.FechaTermino == null)
@@ -230,16 +231,11 @@ namespace HelpDesk.Core.Services
             if (!_currentUser.IsAuthenticated || action == "NOCHANGEPLEASE") return;
 
             var persisted = _unitOfWork.TicketRepository.GetAll().FirstOrDefault(x => x.Id == ticket.Id);
-            if (persisted == null) throw new AccessDeniedException();
-            _currentUser.RequireCompany(persisted.IdEmpresa);
+            _currentUser.EnsureTicketAccess(persisted);
 
             if (action == "USUARIO" || action == "APROBAR")
             {
                 _currentUser.RequireLevel(RoleLevel.Moderator);
-            }
-            else if (_currentUser.Level < RoleLevel.Moderator && persisted.IdUsuario != _currentUser.Id)
-            {
-                throw new AccessDeniedException();
             }
 
             ticket.IdEmpresa = persisted.IdEmpresa;

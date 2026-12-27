@@ -33,11 +33,7 @@ namespace HelpDesk.Core.Services
         {
             var ticket = _unitOfWork.TicketRepository.Query().FirstOrDefault(t => t.Id == ticketId);
             if (ticket == null) throw new AccessDeniedException();
-            if (_currentUser.IsAuthenticated)
-            {
-                _currentUser.RequireCompany(ticket.IdEmpresa);
-                if (_currentUser.Level < RoleLevel.Moderator && ticket.IdUsuario != _currentUser.Id) throw new AccessDeniedException();
-            }
+            _currentUser.EnsureTicketAccess(ticket);
             return ticket;
         }
 
