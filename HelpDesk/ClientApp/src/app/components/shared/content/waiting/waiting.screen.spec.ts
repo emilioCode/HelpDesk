@@ -9,11 +9,11 @@ describe('WaitingComponent, the lists', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('lists every order on the screen of all the orders', () => {
-    const s = openOrders({ mode: 'all', title: 'Ordenes de servicio' });
+    const s = openOrders({ mode: 'all', title: 'Órdenes de servicio' });
     expect(s.component.tickets.length).toBe(4);
     expect(s.element.querySelectorAll('#example2 tbody tr').length).toBe(4);
     expect(s.element.querySelectorAll('.hd-order-card').length).toBe(4);
-    expect(s.component.title).toBe('Ordenes de servicio');
+    expect(s.component.title).toBe('Órdenes de servicio');
   });
 
   it('lists what was not assigned yet on the screen of pending orders, and only of the asked type', () => {

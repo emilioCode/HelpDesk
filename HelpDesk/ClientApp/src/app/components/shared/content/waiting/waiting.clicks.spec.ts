@@ -205,6 +205,18 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Device/Delete/5').flush(done);
     });
 
+    // What each field of a window shows, by its label.
+    const fields = (s: Orders, window: string) => Object.fromEntries(Array.from(s.element.querySelectorAll(window + ' .form-group'))
+      .map(g => [g.querySelector('label')!.textContent!.replace(':', '').trim(), g.querySelector('input')!.value]));
+
+    it('the windows to edit and to remove a device show each value next to its name', () => {
+      const s = withDevice();
+      s.element.querySelector<HTMLElement>(inWindow + ' span[data-target="#modalclient6"]')!.click(); s.detect();
+      const shownValues = { 'Descripción': 'Laptop', 'Falla reportada': 'No enciende', 'Marca': 'Lenovo', 'Modelo': 'E14', 'Serial No.': 'SN1' };
+      expect(fields(s, '#modalclient6')).toEqual(shownValues);
+      expect(fields(s, '#modalclient5')).toEqual(shownValues);
+    });
+
     it('"Cerrar" of the window reloads the devices', () => {
       const s = withDevice();
       s.element.querySelector<HTMLElement>(inWindow + ' span[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();

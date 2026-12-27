@@ -13,7 +13,7 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('the list', () => {
-    const list = () => openOrders({ mode: 'finished', title: 'Ordenes Completadas' }, undefined, { tickets: [...orders.slice(0, 3), ...waiting] });
+    const list = () => openOrders({ mode: 'finished', title: 'Órdenes Completadas' }, undefined, { tickets: [...orders.slice(0, 3), ...waiting] });
 
     it('the search box leaves only the orders that match', () => {
       const s = list();

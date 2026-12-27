@@ -82,9 +82,9 @@ export class ApiService {
     confirmReopenTicket: 'Seguro que desea reabrir este ticket?',
     confirmCompleteTicket: 'Seguro que desea confirmar como completado?',
     confirmAssignTicket: 'Seguro que desea asignar este ticket a este usuario?',
-    usedPartsQuestion: 'Utilizó partes o repuestos?',
+    usedPartsQuestion: '¿Utilizó partes o repuestos?',
     addPartQuestion: 'Desea adicionar algún repuesto?',
-    yes: 'Si',
+    yes: 'Sí',
     noOrderIsComplete: 'No, ya está completo',
     // Session
     titleSessionExpired: 'Sesión expirada',

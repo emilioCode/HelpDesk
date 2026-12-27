@@ -46,9 +46,7 @@ test.describe('Buzón as a technician', () => {
     expect((await save).ok()).toBe(true);
   }
 
-  // Bug of the application: the inbox asks for api/Device/{order}/{company}, an address the API does not have (it is api/Device/{order}).
-  // The answer is the page of the application instead of the devices, so the inbox never shows any. Remove "fixme" when it is corrected.
-  test.fixme('the "+" of the devices adds a device, and the inbox shows it after a reload', async () => {
+  test('the "+" of the devices adds a device, and the inbox shows it after a reload', async () => {
     const serial = unique('EQ');
     await addDevice(serial);
     await expect(inbox.deviceRow(serial)).toBeVisible();

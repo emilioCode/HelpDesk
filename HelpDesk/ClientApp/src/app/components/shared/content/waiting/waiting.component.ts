@@ -310,7 +310,14 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.router.navigateByUrl(address, { replaceUrl: true });
   }
 
-  savedDates: any;
+  // What the server has of the order in the window. The form writes on the order as soon as something is chosen, so this is what
+  // it goes back to when the change is not saved.
+  private savedOrder: any = null;
+
+  private keepSaved(){
+    this.savedOrder = {};
+    Object.keys(this.ticketForm.controls).forEach(name => this.savedOrder[name] = this.ticket[name]);
+  }
 
   fillModal(option='add',object,doProcess=true){
     // Opening the window starts on the General tab; a refresh of the open window (doProcess false) keeps the tab the person is on.
@@ -349,7 +356,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     
         if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = dateOnly(this.ticket.fechaInicio);
         if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = dateOnly(this.ticket.fechaTermino);
-        this.savedDates = { fechaInicio: this.ticket.fechaInicio, horaInicio: this.ticket.horaInicio, fechaTermino: this.ticket.fechaTermino, horaTermino: this.ticket.horaTermino };
+        this.keepSaved();
       
     }
 
@@ -505,6 +512,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.ticket.fechaInicio = res.data.fechaInicio;
         this.ticket.fechaTermino = res.data.fechaTermino;
         this.ticket.horaTermino = res.data.horaTermino;
+        this.keepSaved();
         this.service.notify('No:'+ this.ticket.noSecuencia,'','success')
       }
       this.service.isLoading =false;
@@ -548,8 +556,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   getDevices(id){
     this.service.isLoading = true;
-    // The inbox has always asked with the company in the address too.
-    this.service.get('Device/'+ id + (this.mode == 'inbox' ? '/' + this.service.getUser().idEmpresa : ''))
+    this.service.get('Device/'+ id)
       .subscribe(res=>{
         this.devices = res;
         // console.log(  this.devices )
@@ -697,8 +704,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   putTicket(value){
     var option =value.toUpperCase();
-    // The status the order has when the change starts; an error puts it back (it used to be kept only when reopening).
-    var temp = this.ticket.estado;
+    const order = this.ticket;
+    const saved = this.savedOrder;
     var idSolicitud = this.ticket.id;
     
     if(option =='ESTADO'){
@@ -778,7 +785,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         // console.log(res.data)
 
         if(res.code == '5'){
-          this.ticket.estado  = temp;
           this.service.notify(res.title,res.message,res.icon);
         }
          
@@ -786,6 +792,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         // debugger;
         var item = res.data;
+        // Nothing was saved: the server gives back what it was sent.
+        if(res.code == '5' || option == 'NOCHANGEPLEASE') Object.assign(item, saved);
         
         if(item.horaInicio !=null)item.horaInicio = item.horaInicio.split('.')[0];
         if(item.horaTermino !=null)item.horaTermino = item.horaTermino.split('.')[0];          
@@ -798,13 +806,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.service.isLoading = false;
       },error => {
         this.service.handleHttpError(error);
-        this.ticket.estado = temp;
-        if (this.savedDates) {
-          this.ticket.fechaInicio = this.savedDates.fechaInicio;
-          this.ticket.horaInicio = this.savedDates.horaInicio;
-          this.ticket.fechaTermino = this.savedDates.fechaTermino;
-          this.ticket.horaTermino = this.savedDates.horaTermino;
-        }
+        Object.assign(order, saved);
         this.service.isLoading = false;
       });
   }

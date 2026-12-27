@@ -62,7 +62,12 @@ namespace HelpDesk.Controllers
             {
                 return Ok(new ObjectResponse { code = "5", title = "Sin correo", icon = "warning", message = "El cliente no tiene correo o la empresa no tiene configurado el envío." });
             }
-            _mailService.Send(message.Host, message.Port, System.Net.Mail.SmtpDeliveryMethod.Network, false, true, message.EmisorEmail, message.PasswordEmail, message.ReceptorEmail, message.Subject, message.Body, true);
+            var sent = _mailService.Send(message.Host, message.Port, System.Net.Mail.SmtpDeliveryMethod.Network, false, true, message.EmisorEmail, message.PasswordEmail, message.ReceptorEmail, message.Subject, message.Body, true);
+            if (!sent)
+            {
+                // The reason (server, port and error) is in the log, written by the mail service.
+                return Ok(new ObjectResponse { code = "5", title = "No se envió el correo", icon = "error", message = "No se pudo enviar el enlace al cliente. Revise el correo del cliente y la configuración de correo de la empresa, o copie el enlace y compártalo de otra forma." });
+            }
             return Ok(ObjectResponse.Saved(Messages.Saved, new TrackingLinkDto { Url = url, ExpiresAt = link.VenceEn }));
         }
 
