@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import Swal from 'sweetalert2';
 import { ToastService } from '../ui/toast.service';
+import { Tracker } from './tracker';
 
 @Injectable()
 export class ApiService {
@@ -160,14 +161,17 @@ export class ApiService {
       this.http =_http;
   }
 
+  // The calls on their way: the assistant waits for them to know that a screen has loaded.
+  readonly calls = new Tracker();
+
   // Calls to the API. The path is what follows "api/", for example get('Ticket/' + id + '/*').
   // The access token is added by the interceptor.
-  get(path: string) {
-    return this.http.get(this.baseUrl + 'api/' + path, { headers: this.headers, responseType: 'json' });
+  get(path: string): any {
+    return this.calls.track(this.http.get(this.baseUrl + 'api/' + path, { headers: this.headers, responseType: 'json' }));
   }
 
-  post(path: string, body?: any) {
-    return this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' });
+  post(path: string, body?: any): any {
+    return this.calls.track(this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' }));
   }
 
   setUser(user:any):void{

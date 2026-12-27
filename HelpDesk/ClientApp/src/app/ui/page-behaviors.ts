@@ -49,6 +49,14 @@ export function hideModal(modal: HTMLElement | null): void {
   }, FADE_MS);
 }
 
+export function hideOpenModals(): void {
+  [...openModals].reverse().forEach(hideModal);
+}
+
+export function isModalOpen(modal: HTMLElement | null): boolean {
+  return !!modal && openModals.includes(modal);
+}
+
 function targetOf(el: HTMLElement): HTMLElement | null {
   const sel = el.getAttribute('data-target') || el.getAttribute('href');
   if (!sel || sel === '#' || sel[0] !== '#') return null;
