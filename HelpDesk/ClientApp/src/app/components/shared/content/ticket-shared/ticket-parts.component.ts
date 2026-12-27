@@ -22,6 +22,8 @@ export class TicketPartsComponent implements DoCheck {
   @Input() addPart = false;
   // False on the screens where the parts can only be read (no edit or remove buttons).
   @Input() actions = true;
+  // False on the screen that never adds parts, whatever the state of the order.
+  @Input() canAdd = true;
   // The tooltip of the remove button. The ticket screen has always said "editar" here; it is kept as it was.
   @Input() deleteTitle = 'eliminar';
   @Output() startAdd = new EventEmitter<void>();
