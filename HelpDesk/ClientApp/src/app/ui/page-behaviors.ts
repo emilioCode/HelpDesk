@@ -2,12 +2,15 @@
 // (data-toggle, data-target, data-dismiss, data-backdrop). One click listener on the document, no jQuery.
 // The class names (modal, fade, in, modal-backdrop, modal-open, active, collapse) are the ones the styles and the tests use.
 
+import { closeDialog, isDialogOpen, anyDialogOpen, openDialog, openDialogs } from './native-dialog';
+
 const FADE_MS = 150;
 const openModals: HTMLElement[] = [];
 const backdrops = new Map<HTMLElement, HTMLElement>();
 const openers = new Map<HTMLElement, HTMLElement | null>();
 
 export function showModal(modal: HTMLElement | null, opener: HTMLElement | null = null): void {
+  if (modal instanceof HTMLDialogElement) { openDialog(modal); return; }
   if (!modal || openModals.includes(modal)) return;
   openModals.push(modal);
   openers.set(modal, opener);
@@ -27,6 +30,7 @@ export function showModal(modal: HTMLElement | null, opener: HTMLElement | null 
 }
 
 export function hideModal(modal: HTMLElement | null): void {
+  if (modal instanceof HTMLDialogElement) { closeDialog(modal); return; }
   if (!modal) return;
   const at = openModals.indexOf(modal);
   if (at < 0) return;
@@ -50,11 +54,12 @@ export function hideModal(modal: HTMLElement | null): void {
 }
 
 export function hideOpenModals(): void {
+  openDialogs().reverse().forEach(closeDialog);
   [...openModals].reverse().forEach(hideModal);
 }
 
 export function isModalOpen(modal: HTMLElement | null): boolean {
-  return !!modal && openModals.includes(modal);
+  return !!modal && (openModals.includes(modal) || isDialogOpen(modal));
 }
 
 function targetOf(el: HTMLElement): HTMLElement | null {
@@ -99,7 +104,7 @@ function onClick(event: Event): void {
   if (!start || !start.closest) return;
 
   const dismiss = start.closest('[data-dismiss="modal"]') as HTMLElement | null;
-  if (dismiss) { hideModal(dismiss.closest('.modal') as HTMLElement | null); return; }
+  if (dismiss) { hideModal(dismiss.closest('.modal, dialog') as HTMLElement | null); return; }
 
   const toggle = start.closest('[data-toggle]') as HTMLElement | null;
   if (toggle) {
@@ -124,7 +129,8 @@ function onClick(event: Event): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || !openModals.length) return;
+  // A <dialog> is above every window and takes care of its own Escape.
+  if (event.key !== 'Escape' || !openModals.length || anyDialogOpen()) return;
   const top = openModals[openModals.length - 1];
   if (top.getAttribute('data-keyboard') !== 'false') hideModal(top);
 }

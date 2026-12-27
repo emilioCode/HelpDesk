@@ -1,5 +1,6 @@
 import { Injectable, NgZone } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
+import { DialogService } from '../ui/dialog.service';
 import { ApiService } from './api.service';
 
 // Keeps the session alive while the user works, and warns them before it ends if they stop.
@@ -13,7 +14,7 @@ export class SessionService {
   private refreshing = false;
   private notices: signalR.HubConnection;
 
-  constructor(private service: ApiService, private zone: NgZone) { }
+  constructor(private service: ApiService, private zone: NgZone, private dialogs: DialogService) { }
 
   start(): void {
     // Outside Angular's zone, so moving the mouse does not trigger change detection.
@@ -60,7 +61,7 @@ export class SessionService {
       return;
     }
     this.service.closeSession();
-    this.service.swal(this.service.messages.titleSessionExpired, message, 'info');
+    this.service.sessionEnded(message);
   }
 
   check(): void {
@@ -91,14 +92,14 @@ export class SessionService {
   }
 
   private warn(): void {
-    this.service.swal({
+    this.dialogs.alert({
       title: this.service.messages.titleSessionExpiring,
-      text: this.service.messages.sessionExpiring,
-      type: 'warning',
-      allowOutsideClick: false,
-      confirmButtonText: this.service.messages.continueSession
-    }).then(result => {
-      if (result.value) {
+      message: this.service.messages.sessionExpiring,
+      button: this.service.messages.continueSession,
+      tone: 'warn',
+      passing: true   // it goes when the session ends
+    }).then(accepted => {
+      if (accepted) {
         this.refresh();
       }
     });

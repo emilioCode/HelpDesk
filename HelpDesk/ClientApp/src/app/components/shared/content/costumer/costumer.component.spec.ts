@@ -29,7 +29,7 @@ describe('CostumerComponent', () => {
     const s = openScreen(CostumerComponent);
     s.detect();
     s.answer('Costumer/2/*', { errors: [{ detail: 'Sin acceso' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Sin acceso', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Sin acceso', 'warning');
     expect(s.service.isLoading).toBe(false);
   });
 
@@ -120,14 +120,14 @@ describe('CostumerComponent', () => {
       const s = open(); fill(s);
       s.component.add();
       s.http.expectOne(r => r.method === 'POST').flush({ errors: [{ detail: 'RNC repetido' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'RNC repetido', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'RNC repetido', 'warning');
     });
 
     it('does not let a technician add or edit', () => {
       const s = open(USERS.technician);
       expect(s.component.add()).toBe(false);
       expect(s.component.edit()).toBe(false);
-      expect(s.swal).toHaveBeenCalledTimes(2);
+      expect(s.notify).toHaveBeenCalledTimes(2);
       s.http.expectNone(r => r.method === 'POST');
     });
 
@@ -147,7 +147,7 @@ describe('CostumerComponent', () => {
       s.component.fillModal('edit', { ...customers[1] }); s.answer('Business/2', []);
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('Costumer/Put/2')).flush({ title: 'Datos no válidos', errors: { nombre: ['Falta el nombre'] } }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Datos no válidos', 'Falta el nombre', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Datos no válidos', 'Falta el nombre', 'warning');
     });
 
     it('says the request failed when the connection is lost while editing', () => {
@@ -155,7 +155,7 @@ describe('CostumerComponent', () => {
       s.component.fillModal('edit', { ...customers[1] }); s.answer('Business/2', []);
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('Costumer/Put/2')).error(new ProgressEvent('error'));
-      expect((s.swal.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
+      expect((s.notify.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
       expect(s.service.isLoading).toBe(false);
     });
 
@@ -174,7 +174,7 @@ describe('CostumerComponent', () => {
       s.component.fillModal('delete', { ...customers[0] }); s.answer('Business/2', []);
       s.component.delete();
       s.http.expectOne(r => r.url.endsWith('Costumer/Put/2')).flush({ errors: [{ detail: 'No se pudo' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No se pudo', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'No se pudo', 'warning');
     });
   });
 
@@ -204,7 +204,7 @@ describe('CostumerComponent', () => {
       const s = open();
       s.hub.emit('refresh', 'costumer', 1, 0, 0);
       s.answer('Costumer/2/*', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,5 @@
 import { Component, DoCheck, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { FormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
@@ -6,13 +7,13 @@ import { MirroredForm } from './mirrored-form';
 import { FieldHintsDirective } from '../../field-hints.directive';
 
 // The four dialogs of a ticket to edit or remove a part used or a device. They are opened from the buttons of the
-// lists (bootstrap, by id), work on the part or device the screen gives them and tell the screen what was decided.
+// lists (data-toggle and the id), work on the part or device the screen gives them and tell the screen what was decided.
 @Component({
     selector: 'app-ticket-item-dialogs',
     templateUrl: './ticket-item-dialogs.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: [':host { display: block; }'],
-    imports: [HdLoadingComponent, FormsModule, ReactiveFormsModule, FieldHintsDirective]
+    imports: [HdDialogComponent, HdLoadingComponent, FormsModule, ReactiveFormsModule, FieldHintsDirective]
 })
 export class TicketItemDialogsComponent implements DoCheck {
   @Input() parToEdit: any = {};
@@ -24,12 +25,10 @@ export class TicketItemDialogsComponent implements DoCheck {
   @Output() deleteDevice = new EventEmitter<any>();
   @Output() closeDevices = new EventEmitter<void>();
 
-  // Each dialog has its own form over the part or device the screen gives. The ones to edit take what is typed; the ones to remove
-  // only show it (all their controls are locked). Limits are the ones of the server (PieceValidator, DeviceValidator).
+  // Each dialog to edit has its own form over the part or device the screen gives, which takes what is typed. Limits are the ones
+  // of the server (PieceValidator, DeviceValidator). The dialogs to remove only say what is going to be removed.
   partEdit: MirroredForm;
-  partRemove: MirroredForm;
   deviceEdit: MirroredForm;
-  deviceRemove: MirroredForm;
 
   constructor(public service: ApiService, private formBuilder: FormBuilder) {
     const part = () => this.formBuilder.group({
@@ -45,14 +44,16 @@ export class TicketItemDialogsComponent implements DoCheck {
       noSerial: [null, [Validators.required, Validators.maxLength(50)]]
     });
     this.partEdit = new MirroredForm(part(), () => this.parToEdit);
-    this.partRemove = new MirroredForm(part(), () => this.parToEdit);
     this.deviceEdit = new MirroredForm(device(), () => this.deviceToEdit);
-    this.deviceRemove = new MirroredForm(device(), () => this.deviceToEdit);
-    this.partRemove.setAllDisabled(true);
-    this.deviceRemove.setAllDisabled(true);
   }
 
   ngDoCheck() {
-    [this.partEdit, this.partRemove, this.deviceEdit, this.deviceRemove].forEach(f => f.sync());
+    [this.partEdit, this.deviceEdit].forEach(f => f.sync());
+  }
+
+  // What identifies the thing that is going to be removed.
+  summary(...parts: unknown[]): string {
+    const known = parts.filter(x => x).join(' · ');
+    return (known ? known + '. ' : '') + 'Esta acción no se puede deshacer.';
   }
 }

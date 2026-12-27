@@ -5,11 +5,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import * as signalR from '@microsoft/signalr';
-import { vi } from 'vitest';
+import { MockInstance, vi } from 'vitest';
 import { ApiService } from '../services/api.service';
 import { SessionStore } from '../services/session-store.service';
+import { openDialogs } from '../ui/native-dialog';
 
-// What the tests of the screens share: a signed-in person, a fake of the server and of the real-time connection, and mute dialogs.
+// What the tests of the screens share: a signed-in person, a fake of the server and of the real-time connection, and the dialogs that are open.
 
 export const USERS = {
   admin: { id: 2, nombre: 'Ana Pérez', acceso: 'ADMINISTRADOR', idEmpresa: 1, empresa: 'Demo Company', token: 'tok', cuentaUsuario: 'admin', correo: 'ana@demo.test', image: null },
@@ -52,7 +53,8 @@ export interface Screen<T> {
   service: ApiService;
   hub: FakeHub;
   http: HttpTestingController;
-  swal: ReturnType<typeof vi.fn>;
+  /** What the screen told without stopping the work: notify(title, message, icon). */
+  notify: MockInstance<ApiService['notify']>;
   /** The toasts on show, as "title" or "title: message". */
   toasts: () => string[];
   /** Answers the next call whose URL ends with the path (after "api/"). */
@@ -79,15 +81,14 @@ export function openScreen<T>(type: Type<T>, user: any = USERS.admin, extra: Pro
     ]
   });
   if (user) new SessionStore().store('user', user);
-  const swal = vi.fn(() => Promise.resolve({ value: true }));
   const service = TestBed.inject(ApiService);
-  service.swal = swal as any;
+  const notify = vi.spyOn(service, 'notify');
   vi.spyOn(console, 'log').mockImplementation(() => { });
   vi.spyOn(console, 'error').mockImplementation(() => { });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(type);
   const screen: Screen<T> = {
-    component: fixture.componentInstance, fixture, element: fixture.nativeElement, service, hub, http, swal,
+    component: fixture.componentInstance, fixture, element: fixture.nativeElement, service, hub, http, notify,
     answer: (path, body, options) => {
       const req = http.expectOne(r => typeof path === 'string' ? r.url.endsWith(path) : path.test(r.url));
       req.flush(copy(body) as any, options?.status && options.status >= 400 ? { status: options.status, statusText: 'error' } : {});
@@ -128,3 +129,32 @@ export function typeIn(s: { element: HTMLElement; detect: () => void }, selector
   s.detect();
   return field;
 }
+
+/** The dialog on top, as a person reads it; null when there is none. */
+export function shownDialog() {
+  const dialog = openDialogs().at(-1);
+  if (!dialog) { return null; }
+  return {
+    title: dialog.querySelector('.hd-dialog-title')!.textContent!.trim(),
+    text: dialog.querySelector('.hd-dialog-text')?.textContent!.trim() ?? '',
+    buttons: Array.from(dialog.querySelectorAll('.hd-dialog-foot button')).map(b => b.textContent!.trim())
+  };
+}
+
+/** Presses a button of the dialog on top and lets what was waiting for the answer go on. */
+export async function reply(button: string): Promise<void> {
+  const dialog = openDialogs().at(-1);
+  if (!dialog) { throw new Error('No dialog is open to press ' + button); }
+  press({ element: dialog, detect: () => TestBed.tick() }, button);
+  await new Promise(resolve => setTimeout(resolve));
+}
+
+/** Presses Escape on the dialog on top. */
+export async function escape(): Promise<void> {
+  openDialogs().at(-1)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  TestBed.tick();
+  await new Promise(resolve => setTimeout(resolve));
+}
+
+/** The whole page, for press(): the dialogs of the application hang from the body. */
+export const page = () => ({ element: document.body, detect: () => TestBed.tick() });

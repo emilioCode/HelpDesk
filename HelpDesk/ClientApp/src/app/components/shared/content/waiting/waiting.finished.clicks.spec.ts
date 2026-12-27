@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { device, done, inWindow, openOrders, opened, order, orders, Orders, part, posted, shown, traces } from '../../../../testing/orders-testing';
-import { press, typeIn } from '../../../../testing/screen-testing';
+import { press, typeIn, reply, shownDialog } from '../../../../testing/screen-testing';
 
 const completed = { estado: 'Completado', fechaTermino: '2026-10-06T00:00:00', horaTermino: '17:00:00' };
 const waiting = [order({ ...completed, id: 4, noSecuencia: 4, cliente: 'Colegio' }), order({ ...completed, id: 6, noSecuencia: 8, cliente: 'Farmacia' })];
@@ -8,8 +8,7 @@ const rows = (s: Orders) => Array.from(s.element.querySelectorAll('#example2 tbo
 const finished = (over: any = {}, answers: Record<string, unknown> = {}) => opened({ ...completed, ...over }, undefined, 'finished', answers);
 
 describe('The completed orders (Completadas), pressing the buttons', () => {
-  const confirmSpy = vi.fn(() => true);
-  beforeEach(() => { confirmSpy.mockReset(); confirmSpy.mockReturnValue(true); vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', confirmSpy); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('the list', () => {
@@ -38,37 +37,40 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
   });
 
   describe('the order in the window', () => {
-    it('"Aprobar" asks and approves it', () => {
+    it('"Aprobar" asks and approves it', async () => {
       const s = finished();
       press(s, 'Aprobar');
-      expect(confirmSpy).toHaveBeenCalledWith(s.service.messages.confirmCompleteTicket);
+      expect(shownDialog()).toMatchObject({ text: s.service.messages.confirmCompleteTicket, buttons: ['Cancelar', 'Confirmar completado'] });
+      await reply('Confirmar completado');
       const req = posted(s, 'Ticket/EDIT/APROBAR');
       expect(req.request.body).toMatchObject({ id: 1, aprobadoPor: 2 });
       req.flush({ code: '1', data: order({ ...completed, aprobadoPor: 2 }) });
       expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
     });
 
-    it('saying no to "Aprobar" approves nothing', () => {
-      confirmSpy.mockReturnValue(false);
-      const s = finished();
+    it('saying no to "Aprobar" approves nothing', async () => {
+            const s = finished();
       press(s, 'Aprobar');
+      await reply('Cancelar');
       const req = posted(s, 'Ticket/EDIT/NOCHANGEPLEASE');
       expect(req.request.body.aprobadoPor).toBeNull();
       req.flush({ code: '1', data: order(completed) });
     });
 
-    it('choosing another state asks and reopens it', () => {
+    it('choosing another state asks and reopens it', async () => {
       const s = finished();
       typeIn(s, inWindow + ' [formcontrolname=estado]', 'Abierto');
-      expect(confirmSpy).toHaveBeenCalledWith(s.service.messages.confirmReopenTicket);
+      expect(shownDialog()).toMatchObject({ text: s.service.messages.confirmReopenTicket, buttons: ['Cancelar', 'Reabrir orden'] });
+      await reply('Reabrir orden');
       const req = posted(s, 'Ticket/EDIT/ESTADO');
       expect(req.request.body).toMatchObject({ id: 1, estado: 'Abierto' });
       req.flush({ code: '1', data: order({ estado: 'Abierto' }) });
     });
 
-    it('choosing another technician sends the assignment', () => {
+    it('choosing another technician sends the assignment', async () => {
       const s = finished({}, { 'User/2/*': [{ id: 4, nombre: 'Carlos', cuentaUsuario: 'tecnico1' }, { id: 6, nombre: 'Marta', cuentaUsuario: 'tecnico2' }] });
       typeIn(s, inWindow + ' [formcontrolname=idUsuario]', '6');
+      await reply('Asignar orden');
       const req = posted(s, 'Ticket/EDIT/USUARIO');
       expect(String(req.request.body.idUsuario)).toBe('6');
       req.flush({ code: '1', data: order({ ...completed, idUsuario: 6 }) });
@@ -96,9 +98,10 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
     });
 
     // A completed order hides these buttons in every mode; only an order in another state shows that this mode never has them.
-    it('an order reopened in the window still has no pencil and no trash for its devices and parts', () => {
+    it('an order reopened in the window still has no pencil and no trash for its devices and parts', async () => {
       const s = finished({}, { 'Device/1': [device], 'Part/1/1': [part] });
       typeIn(s, inWindow + ' [formcontrolname=estado]', 'Abierto');
+      await reply('Reabrir orden');
       posted(s, 'Ticket/EDIT/ESTADO').flush({ code: '1', data: order({ estado: 'Abierto' }) });
       s.detect();
       expect(s.component.ticket.estado).toBe('Abierto');

@@ -9,13 +9,16 @@ describe('ApiService', () => {
   let http: { get: any, post: any };
   let router: { navigateByUrl: any };
 
+  let dialogs: any;
+
   beforeEach(() => {
     sessionStorage.clear();
     store = new SessionStore();
     http = { get: vi.fn(() => of({})), post: vi.fn(() => of({})) };
     router = { navigateByUrl: vi.fn() };
-    service = new ApiService(store, router as any, 'http://app/', http as any);
-    service.swal = vi.fn() as any;
+    dialogs = { isOpen: false, alert: vi.fn(), withdraw: vi.fn() };
+    service = new ApiService(store, router as any, 'http://app/', http as any, undefined, undefined, dialogs);
+    vi.spyOn(service, 'notify');
   });
 
   describe('times', () => {
@@ -127,48 +130,49 @@ describe('ApiService', () => {
       service.expireSession();
       service.expireSession();
       expect(service.getUser()).toBeNull();
-      expect((service.swal as any)).toHaveBeenCalledTimes(1);
-      expect((service.swal as any).mock.calls[0][0]).toBe(service.messages.titleSessionExpired);
+      expect(dialogs.alert).toHaveBeenCalledTimes(1);
+      expect(dialogs.alert.mock.calls[0][0]).toMatchObject({ title: service.messages.titleSessionExpired, message: service.messages.sessionExpired, button: 'Iniciar sesión' });
+      expect(dialogs.withdraw).toHaveBeenCalled();
     });
     it('does nothing when nobody is signed in', () => {
       service.expireSession();
-      expect((service.swal as any)).not.toHaveBeenCalled();
+      expect(dialogs.alert).not.toHaveBeenCalled();
     });
   });
 
   describe('errors from the API', () => {
-    beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => { }); (service.swal as any).isVisible = () => false; service.isLoading = true; });
+    beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => { }); service.isLoading = true; });
 
     it('shows the detail the server sent and stops the loading indicator', () => {
       service.handleHttpError({ status: 400, error: { errors: [{ detail: 'El RNC ya existe' }] } });
       expect(service.isLoading).toBe(false);
-      expect(service.swal).toHaveBeenCalledWith('Aviso', 'El RNC ya existe', 'warning');
+      expect(service.notify).toHaveBeenCalledWith('Aviso', 'El RNC ya existe', 'warning');
     });
     it('joins the messages of a validation answer and uses its title', () => {
       service.handleHttpError({ status: 400, error: { title: 'Datos no válidos', errors: { nombre: ['Falta el nombre'], rnc: ['Falta el RNC'] } } });
-      expect((service.swal as any).mock.calls[0][0]).toBe('Datos no válidos');
-      expect((service.swal as any).mock.calls[0][1]).toContain('Falta el nombre');
+      expect(vi.mocked(service.notify).mock.calls[0][0]).toBe('Datos no válidos');
+      expect(vi.mocked(service.notify).mock.calls[0][1]).toContain('Falta el nombre');
     });
     it('says so when there is no connection', () => {
       service.handleHttpError({ status: 0 });
-      expect(service.swal).toHaveBeenCalledWith(service.messages.titleError, service.messages.noConnection, 'error');
+      expect(service.notify).toHaveBeenCalledWith(service.messages.titleError, service.messages.noConnection, 'error');
     });
     it('says so when the role is not allowed', () => {
       service.handleHttpError({ status: 403 });
-      expect((service.swal as any).mock.calls[0][2]).toBe('warning');
+      expect(vi.mocked(service.notify).mock.calls[0][2]).toBe('warning');
     });
     it('says something for a server failure', () => {
       service.handleHttpError({ status: 500 });
-      expect(service.swal).toHaveBeenCalledWith(service.messages.titleError, service.messages.unexpectedError, 'error');
+      expect(service.notify).toHaveBeenCalledWith(service.messages.titleError, service.messages.unexpectedError, 'error');
     });
     it('leaves a 401 to the interceptor', () => {
       service.handleHttpError({ status: 401 });
-      expect(service.swal).not.toHaveBeenCalled();
+      expect(service.notify).not.toHaveBeenCalled();
     });
     it('adds nothing over a popup that is already open', () => {
-      (service.swal as any).isVisible = () => true;
+      dialogs.isOpen = true;
       service.handleHttpError({ status: 500 });
-      expect(service.swal).not.toHaveBeenCalled();
+      expect(service.notify).not.toHaveBeenCalled();
     });
     it('does not fail on an error without a body', () => {
       expect(() => service.handleHttpError(undefined)).not.toThrow();

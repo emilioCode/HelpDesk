@@ -1,6 +1,5 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { LeaveAnswer } from '../services/pending-work.service';
 import { HdBadgeComponent } from '../ui/hd-badge.component';
 import { HdButtonDirective } from '../ui/hd-button.directive';
 import { HdIconComponent } from '../ui/hd-icon.component';
@@ -28,15 +27,12 @@ export class AssistantComponent {
   private question = viewChild<ElementRef<HTMLInputElement>>('question');
 
   constructor() {
-    // The last thing said is always in view, and the keyboard goes to the question when there is one.
+    // The last thing said is always in view.
     effect(() => {
-      const last = this.chat.entries().at(-1);
+      this.chat.entries();
       const log = this.log()?.nativeElement;
       if (!log) { return; }
-      setTimeout(() => {
-        log.scrollTop = log.scrollHeight;
-        if (last?.kind === 'question') { log.querySelector<HTMLElement>('.hd-chat-question button')?.focus({ preventScroll: true }); }
-      });
+      setTimeout(() => log.scrollTop = log.scrollHeight);
     });
     effect(() => this.question()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -61,11 +57,6 @@ export class AssistantComponent {
     if (this.chat.busy()) { return; }
     this.chat.ask(field.value);
     field.value = '';
-  }
-
-  choose(answer: LeaveAnswer) {
-    this.question()?.nativeElement.focus({ preventScroll: true });
-    this.chat.choose(answer);
   }
 
   visit(event: MouseEvent, to: Place) {

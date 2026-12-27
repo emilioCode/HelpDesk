@@ -161,7 +161,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   add(){
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
@@ -182,7 +182,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   edit(){
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
@@ -206,7 +206,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
           });
         }
         var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
-        this.service.swal(title, message, 'warning');
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -234,7 +234,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
           });
         }
         var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
-        this.service.swal(title, message, 'warning');
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });

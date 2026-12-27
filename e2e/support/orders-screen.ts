@@ -12,6 +12,11 @@ export async function signIn(page: Page, role: Role): Promise<void> {
   await expect(page.getByRole('link', { name: 'Buzón' })).toBeVisible();
 }
 
+// The button of the dialog that is open (a question of the application).
+export async function answer(page: Page, button: string): Promise<void> {
+  await page.locator('dialog[open]').getByRole('button', { name: button, exact: true }).click();
+}
+
 // The list of orders of /inbox, /finished or /ticket and the window that opens from it.
 export class OrdersScreen {
   readonly window: Locator;

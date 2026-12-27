@@ -3,7 +3,7 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { installPageBehaviors } from '../ui/page-behaviors';
 import { App, openApp, openOrder } from '../testing/app-testing';
-import { press, typeIn, USERS } from '../testing/screen-testing';
+import { page, press, typeIn, USERS, reply, shownDialog } from '../testing/screen-testing';
 
 // Nothing half done is lost: leaving by the chat, by the menu or by the browser asks first.
 
@@ -11,7 +11,8 @@ let app: App;
 const W = 'app-waiting #modal-default ';
 const ACTIVITY = W + 'input[placeholder^="Escribe una actividad"]';
 const DESCRIPTION = W + 'textarea[formcontrolname=descripcion]';
-const dialog = () => app.element.querySelector<HTMLElement>('.hd-leave');
+// The question and what is told while saving are dialogs of the page, outside the application element.
+const dialog = () => document.querySelector<HTMLElement>('dialog.hd-leave[open]');
 const lines = () => Array.from(app.element.querySelectorAll('.hd-chat-line')).map(p => p.textContent!.trim());
 const value = (selector: string) => app.element.querySelector<HTMLInputElement>(selector)!.value;
 const unload = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
@@ -34,7 +35,7 @@ const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + tab
 // Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
 describe('work in progress', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
-  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(async () => { await app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('an order that was only looked at does not ask anything', async () => {
@@ -67,13 +68,13 @@ describe('work in progress', { timeout: 30000 }, () => {
     it('asks, and nothing moves until there is an answer', () => {
       expect(dialog()!.getAttribute('role')).toBe('alertdialog');
       expect(dialog()!.textContent).toContain('Tiene cambios sin guardar en la orden No. 5.');
-      expect(document.activeElement!.textContent).toBe('Guardar y seguir');
+      expect(document.activeElement!.textContent).toBe('Quedarme');
       expect(app.router.url).toBe('/ticket?orden=5');
       app.noSave();
     });
 
     it('"Quedarme" leaves everything as it was', async () => {
-      press(app, 'Quedarme', '.hd-leave');
+      press(page(), 'Quedarme', 'dialog.hd-leave[open]');
       await app.pause();
       expect(dialog()).toBeNull();
       expect(app.router.url).toBe('/ticket?orden=5');
@@ -90,11 +91,11 @@ describe('work in progress', { timeout: 30000 }, () => {
 
     it('the keyboard stays in the question', () => {
       const tab = (shiftKey = false) => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })); return document.activeElement!.textContent; };
-      expect([tab(), tab(), tab(), tab(true)]).toEqual(['Seguir sin guardar', 'Quedarme', 'Guardar y seguir', 'Quedarme']);
+      expect([tab(), tab(), tab(), tab(true)]).toEqual(['Seguir sin guardar', 'Guardar y seguir', 'Quedarme', 'Guardar y seguir']);
     });
 
     it('"Seguir sin guardar" goes and saves nothing', async () => {
-      press(app, 'Seguir sin guardar', '.hd-leave');
+      press(page(), 'Seguir sin guardar', 'dialog.hd-leave[open]');
       await app.settle();
       expect(app.router.url).toBe('/costumer');
       app.noSave();
@@ -103,7 +104,7 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
 
     it('"Guardar y seguir" saves it as the window does, and then goes', async () => {
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       expect(app.router.url).toBe('/ticket?orden=5');
       expect(dialog()!.textContent).toContain('Guardando…');
@@ -114,13 +115,13 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
 
     it('stays and says so when it could not be saved, with everything in its place', async () => {
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       await app.save('api/Trace', 400);
-      expect(app.swal).toHaveBeenCalledWith('Aviso', 'El servidor dijo que no', 'warning');
+      expect(app.notify).toHaveBeenCalledWith('Aviso', 'El servidor dijo que no', 'warning');
       expect(dialog()!.textContent).toContain('No se pudo guardar');
       expect(app.router.url).toBe('/ticket?orden=5');
-      press(app, 'Entendido', '.hd-leave');
+      press(page(), 'Entendido', 'dialog.hd-leave[open]');
       expect(dialog()).toBeNull();
       expect(value(ACTIVITY)).toBe('Se pidió la pieza');
       expect(app.pending.atRisk).toBe(true);
@@ -128,8 +129,8 @@ describe('work in progress', { timeout: 30000 }, () => {
 
     it('asking for another screen meanwhile asks again, for that one', async () => {
       await menu('Calendario');
-      expect(app.element.querySelectorAll('.hd-leave').length).toBe(1);
-      press(app, 'Seguir sin guardar', '.hd-leave');
+      expect(document.querySelectorAll('dialog.hd-leave[open]').length).toBe(1);
+      press(page(), 'Seguir sin guardar', 'dialog.hd-leave[open]');
       await app.settle();
       expect(app.router.url).toBe('/calendar');
     });
@@ -144,14 +145,14 @@ describe('work in progress', { timeout: 30000 }, () => {
       const location = TestBed.inject(Location);
       await back();
       expect(dialog()).not.toBeNull();
-      press(app, 'Quedarme', '.hd-leave');
+      press(page(), 'Quedarme', 'dialog.hd-leave[open]');
       await app.pause();
       expect(location.path()).toBe('/ticket?orden=5');
       expect(app.router.url).toBe('/ticket?orden=5');
       expect(openOrder(app)).toBe('5');
       // The history is where it was: going back again leads to the same place.
       await back();
-      press(app, 'Seguir sin guardar', '.hd-leave');
+      press(page(), 'Seguir sin guardar', 'dialog.hd-leave[open]');
       await app.settle();
       expect(location.path()).toBe('/ticket');
       expect(openOrder(app)).toBeNull();
@@ -167,7 +168,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       await app.pause();
       expect(dialog()).not.toBeNull();
       expect(openOrder(app)).toBe('5');
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       await app.save('api/Trace');
       expect(app.router.url).toBe('/ticket?orden=7');
@@ -258,24 +259,24 @@ describe('work in progress', { timeout: 30000 }, () => {
 
     it('asks in the conversation and loses nothing', () => {
       expect(lines().at(-1)).toBe(NAME);
-      expect(dialog()).toBeNull();
+      expect(shownDialog()).toMatchObject({ title: 'Cambios sin guardar', buttons: ['Quedarme', 'Seguir sin guardar', 'Guardar y seguir'] });
       expect(app.router.url).toBe('/ticket?orden=5');
       expect(value(ACTIVITY)).toBe('a medias');
-      expect(document.activeElement!.textContent).toBe('Guardar y seguir');
+      expect(document.activeElement!.textContent).toBe('Quedarme');
     });
 
     it('"Quedarme"', async () => {
-      press(app, 'Quedarme', '.hd-chat');
+      await reply('Quedarme');
       await app.settle();
       expect(lines().slice(-2)).toEqual(['Quedarme', 'Bien, sigue en la orden No. 5.']);
       expect(app.router.url).toBe('/ticket?orden=5');
       expect(openOrder(app)).toBe('5');
       expect(value(ACTIVITY)).toBe('a medias');
-      expect(app.element.querySelector('.hd-chat-question')).toBeNull();
+      expect(shownDialog()).toBeNull();
     });
 
     it('"Seguir sin guardar"', async () => {
-      press(app, 'Seguir sin guardar', '.hd-chat');
+      await reply('Seguir sin guardar');
       await app.settle();
       app.noSave();
       expect(app.router.url).toBe('/costumer?q=Colegio%20Horizonte');
@@ -283,7 +284,7 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
 
     it('"Guardar y seguir"', async () => {
-      press(app, 'Guardar y seguir', '.hd-chat');
+      await reply('Guardar y seguir');
       await app.pause();
       expect(lines().at(-1)).toBe('Espero a que se termine de guardar la orden No. 5…');
       expect(app.router.url).toBe('/ticket?orden=5');
@@ -296,7 +297,7 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
 
     it('"Guardar y seguir" stays when the server refuses', async () => {
-      press(app, 'Guardar y seguir', '.hd-chat');
+      await reply('Guardar y seguir');
       await app.pause();
       await app.save('api/Trace', 400);
       expect(lines().at(-1)).toBe('No se pudo guardar. Sigue en la orden No. 5.');
@@ -317,7 +318,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(app.router.url).toBe('/ticket?orden=5');
       expect(await app.save('Ticket/EDIT/EDITAR')).toMatchObject({ descripcion: 'Pantalla cambiada' });
       expect(lines()).toContain('Se guardó. Sigo.');
-      expect(app.element.querySelector('.hd-chat-question')).toBeNull();
+      expect(shownDialog()).toBeNull();
       expect(app.router.url).toBe('/finished');
     });
 
@@ -339,7 +340,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(app.pending.atRisk).toBe(false);
       expect(unload()).toBe(false);
       await chat('por aprobar');
-      expect(app.element.querySelector('.hd-chat-question')).toBeNull();
+      expect(shownDialog()).toBeNull();
       app.noSave();
       expect(app.router.url).toBe('/finished');
     });
@@ -370,14 +371,14 @@ describe('work in progress', { timeout: 30000 }, () => {
   });
 
   describe('what counts as not saved in an order', () => {
-    const leave = async () => { await menu('Clientes'); press(app, 'Guardar y seguir', '.hd-leave'); await app.pause(); };
+    const leave = async () => { await menu('Clientes'); press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause(); };
 
     it('a description that is still being typed; leaving without saving does not leave it in the list', async () => {
       app = await openApp('/ticket?orden=5');
       typing(DESCRIPTION, 'a medio escribir');
       app.router.navigateByUrl('/ticket?orden=7');
       await app.pause();
-      press(app, 'Seguir sin guardar', '.hd-leave');
+      press(page(), 'Seguir sin guardar', 'dialog.hd-leave[open]');
       await app.settle();
       await app.go('/ticket?orden=5');
       expect(value(DESCRIPTION)).toBe('Laptop con pantalla dañada');
@@ -387,6 +388,7 @@ describe('work in progress', { timeout: 30000 }, () => {
     it('not a state the server refused: the order goes back to the one it had', async () => {
       app = await openApp('/ticket?orden=5');
       typeIn(app, W + '[formcontrolname=estado]', 'Abierto');
+      await reply('Reabrir orden');
       await app.save('Ticket/EDIT/ESTADO', 400);
       expect(value(W + '[formcontrolname=estado]')).toBe('en Proceso');
       expect(app.pending.atRisk).toBe(false);
@@ -396,9 +398,9 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
 
     it('not a change the person says no to', async () => {
-      vi.stubGlobal('confirm', vi.fn(() => false));
-      app = await openApp('/ticket?orden=5');
+            app = await openApp('/ticket?orden=5');
       typeIn(app, W + '[formcontrolname=estado]', 'Abierto');
+      await reply('Cancelar');
       await app.save('Ticket/EDIT/NOCHANGEPLEASE');
       expect(value(W + '[formcontrolname=estado]')).toBe('en Proceso');
       expect(app.pending.atRisk).toBe(false);
@@ -419,22 +421,21 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(app.router.url).toBe('/costumer');
     });
 
-    it('a state still waiting for a question: if it cannot be changed the person stays', async () => {
+    it('a state still waiting for its question is not changed by leaving: the question goes and the order stays as it was', async () => {
       app = await openApp('/ticket');
       app.router.navigateByUrl('/ticket?orden=9');
       await app.pause();
       app.http.expectOne(r => r.url.includes('/Trace/')).flush({ data: [{ id: 1, texto: 'Se revisó', fecha: '2026-12-21', hora: '09:00', idUsuario: 2, tipo: 'text' }] });
       await app.settle();
-      app.swal.mockReturnValue(new Promise(() => { }) as any);
       typeIn(app, W + '[formcontrolname=estado]', 'Completado');
+      expect(shownDialog()!.title).toBe('¿Utilizó partes o repuestos?');
+      await menu('Clientes');
       await app.settle();
+      expect(shownDialog()).toBeNull();
       app.noSave();
-      await leave();
-      await app.save('Ticket/EDIT/NOCHANGEPLEASE');
-      expect(dialog()!.textContent).toContain('No se pudo guardar');
-      expect(openOrder(app)).toBe('9');
+      expect(app.router.url).toBe('/costumer');
+      await app.go('/ticket?orden=9');
       expect(value(W + '[formcontrolname=estado]')).toBe('Abierto');
-      expect(app.pending.atRisk).toBe(false);
     });
 
     it('a device being written', async () => {
@@ -444,7 +445,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, W + '.hd-devices [formcontrolname=marca]', 'Lenovo');
       await leave();
       // The window refuses it: the rest of the device is missing.
-      expect(app.swal).toHaveBeenCalledWith(app.service.messages.titleRequiredFields, app.service.messages.deviceDataRequired, 'info');
+      expect(app.notify).toHaveBeenCalledWith(app.service.messages.titleRequiredFields, app.service.messages.deviceDataRequired, 'info');
       expect(dialog()!.textContent).toContain('No se pudo guardar');
       press(app, 'Entendido');
       expect(value(W + '.hd-devices [formcontrolname=marca]')).toBe('Lenovo');
@@ -525,9 +526,9 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, W + '[formcontrolname=idCliente]', '2');
       await menu('Clientes');
       expect(dialog()!.textContent).toContain('la orden nueva');
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
-      expect(app.swal).toHaveBeenCalledWith(app.service.messages.titleRequiredFields, app.service.messages.completeMinimumOrderData, 'warning');
+      expect(app.notify).toHaveBeenCalledWith(app.service.messages.titleRequiredFields, app.service.messages.completeMinimumOrderData, 'warning');
       expect(app.router.url).toBe('/ticket');
       app.noSave();
       expect(app.pending.atRisk).toBe(true);
@@ -536,7 +537,7 @@ describe('work in progress', { timeout: 30000 }, () => {
     it('complete is created before leaving', async () => {
       fill();
       await menu('Clientes');
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       expect(await app.save('api/Ticket')).toMatchObject({ idCliente: '2', descripcion: 'No enciende' });
       expect(app.router.url).toBe('/costumer');
@@ -549,7 +550,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       plus('.hd-devices');
       for (const name of ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial']) { typeIn(app, W + `.hd-devices [formcontrolname=${name}]`, 'x'); }
       await menu('Clientes');
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       await app.save('api/Ticket');
       expect(app.router.url).toBe('/ticket');
@@ -558,7 +559,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       press(app, 'Entendido');
       expect(app.pending.atRisk).toBe(true);
       await menu('Clientes');
-      press(app, 'Guardar y seguir', '.hd-leave');
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();
       expect((await app.save('Device/PostArray')).length).toBe(1);
       expect(app.router.url).toBe('/costumer');
@@ -570,12 +571,12 @@ describe('work in progress', { timeout: 30000 }, () => {
       press(app, /agregar cliente/, '#modalclient');
       typeIn(app, '#modalclient2 [formcontrolname=nombre]', 'Cliente nuevo');
       await menu('Clientes');
-      press(app, 'Guardar y seguir', '.hd-leave'); await app.pause();
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause();
       app.noSave();
       press(app, 'Entendido');
       typeIn(app, '#modalclient2 [formcontrolname=rnc]', '999');
       await menu('Clientes');
-      press(app, 'Guardar y seguir', '.hd-leave'); await app.pause();
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause();
       expect(await app.save('api/Costumer')).toMatchObject({ nombre: 'Cliente nuevo' });
       await app.save('api/Ticket');
       expect(app.router.url).toBe('/costumer');
@@ -591,12 +592,12 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, 'app-costumer [formcontrolname=nombre]', '');
       await menu('Calendario');
       expect(dialog()!.textContent).toContain('la ficha del cliente');
-      press(app, 'Guardar y seguir', '.hd-leave'); await app.pause();
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause();
       app.noSave();
       press(app, 'Entendido');
       typeIn(app, 'app-costumer [formcontrolname=nombre]', 'Otro nombre');
       await menu('Calendario');
-      press(app, 'Guardar y seguir', '.hd-leave'); await app.pause();
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause();
       expect(await app.save('Costumer/Put/2')).toMatchObject({ nombre: 'Otro nombre' });
       expect(app.router.url).toBe('/calendar');
       await new Promise(r => setTimeout(r, 200));
@@ -609,7 +610,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, 'app-user [formcontrolname=nombre]', 'Nuevo');
       await menu('Calendario');
       expect(dialog()!.textContent).toContain('la ficha del usuario');
-      press(app, 'Seguir sin guardar', '.hd-leave'); await app.settle();
+      press(page(), 'Seguir sin guardar', 'dialog.hd-leave[open]'); await app.settle();
       expect(app.router.url).toBe('/calendar');
     });
 
@@ -620,7 +621,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, 'app-empresa [formcontrolname=razonSocial]', 'Nueva');
       await menu('Calendario');
       expect(dialog()!.textContent).toContain('la ficha de la empresa');
-      press(app, 'Quedarme', '.hd-leave'); await app.pause();
+      press(page(), 'Quedarme', 'dialog.hd-leave[open]'); await app.pause();
       expect(app.router.url).toBe('/business');
       expect(value('app-empresa [formcontrolname=razonSocial]')).toBe('Nueva');
     });
@@ -635,7 +636,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       typeIn(app, 'app-profile [formcontrolname=confirmacion]', 'clave-nueva');
       await menu('Calendario');
       expect(dialog()!.textContent).toContain('la contraseña nueva');
-      press(app, 'Guardar y seguir', '.hd-leave'); await app.pause();
+      press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]'); await app.pause();
       const request = app.http.expectOne(r => r.url.endsWith('User/Put/2'));
       expect(request.request.body.contrasena).toBe('clave-nueva');
       request.flush({ code: '1', title: 'Guardado', message: '', icon: 'success' });

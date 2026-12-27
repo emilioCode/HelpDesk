@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOrders, order } from '../../../../testing/orders-testing';
-import { press, typeIn, USERS } from '../../../../testing/screen-testing';
+import { press, typeIn, USERS, reply } from '../../../../testing/screen-testing';
 
 const inWindow = '#modal-default';
 
@@ -13,13 +13,14 @@ function open(mode: string, over: any, user: any = USERS.admin) {
 const plus = (s: ReturnType<typeof open>) => s.element.querySelector<HTMLElement>(inWindow + ' .hd-parts thead th:last-child')!;
 
 describe('The button to add a part', () => {
-  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it('stays hidden in Completadas when the order is reopened from its window', () => {
+  it('stays hidden in Completadas when the order is reopened from its window', async () => {
     const s = open('finished', { estado: 'Completado' });
     expect(plus(s).hidden).toBe(true);
     typeIn(s, inWindow + ' [formcontrolname=estado]', 'Abierto');
+    await reply('Reabrir orden');
     s.http.expectOne(r => r.method === 'POST' && r.url.endsWith('Ticket/EDIT/ESTADO')).flush({ code: '1', data: order({ estado: 'Abierto' }) });
     s.detect();
     expect(s.component.ticket.estado).toBe('Abierto');

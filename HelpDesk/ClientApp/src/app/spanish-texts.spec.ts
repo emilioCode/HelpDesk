@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import Swal from 'sweetalert2';
 import { ApiService } from './services/api.service';
 import { openOrders, opened } from './testing/orders-testing';
-import { openScreen, press, Screen, typeIn, USERS } from './testing/screen-testing';
+import { openScreen, press, Screen, shownDialog, typeIn, USERS } from './testing/screen-testing';
 import { CostumerComponent } from './components/shared/content/costumer/costumer.component';
 import { EmpresaComponent } from './components/shared/content/empresa/empresa.component';
 import { ProfileComponent } from './components/shared/content/profile/profile.component';
@@ -13,37 +12,25 @@ import { LoginComponent } from './components/shared/login/login.component';
 import { HomeComponent } from './home/home.component';
 import { routes } from './app.routes';
 
-// The tests of the screens replace the dialogs; these ones open them for real and read what the person reads.
+// These read what the person reads: the dialogs and the notices that are really shown.
 const service = new ApiService(null as any, null as any, 'http://app/', null as any);
-const dialog = () => ({
-  title: Swal.getTitle().textContent,
-  text: Swal.getContent().textContent,
-  confirm: Swal.getConfirmButton().textContent,
-  cancel: Swal.getCancelButton().style.display === 'none' ? null : Swal.getCancelButton().textContent
-});
-const withDialogs = <T>(s: Screen<T>) => { s.service.swal = service.swal; s.detect(); return s; };
 const texts = (s: Screen<any>, selector: string) => Array.from(s.element.querySelectorAll(selector)).map(e => e.textContent!.trim());
 
 describe('The texts people read are in Spanish and well written', () => {
-  afterEach(() => { Swal.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('signing out asks with "¿", and with buttons in Spanish', () => {
-    const s = withDialogs(openScreen(HeaderComponent));
+    const s = openScreen(HeaderComponent); s.detect();
     press(s, '.hd-avatar'); press(s, 'Cerrar sesión');
-    expect(dialog()).toEqual({ title: '¿Cerrar Sesión?', text: 'No se guardarán cambios que no han sido guardados previamente.', confirm: 'Aceptar', cancel: 'Cancelar' });
+    expect(shownDialog()).toEqual({ title: '¿Cerrar Sesión?', text: 'No se guardarán cambios que no han sido guardados previamente.', buttons: ['Cancelar', 'Cerrar sesión'] });
   });
 
-  it('a wrong password is explained, with "Aceptar"', () => {
-    const s = withDialogs(openScreen(LoginComponent, null));
+  it('a wrong password is explained', () => {
+    const s = openScreen(LoginComponent, null); s.detect();
     typeIn(s, '[formcontrolname=user]', 'admin'); typeIn(s, '[formcontrolname=pwd]', 'x');
     press(s, 'button[type=submit]');
     s.answer('api/Login', null);
-    expect(dialog()).toEqual({ title: 'Acceso Denegado', text: 'Verifique el usuario o la contraseña, o sino comuníquese con soporte.', confirm: 'Aceptar', cancel: null });
-  });
-
-  it('a dialog that names its buttons keeps those names', () => {
-    service.swal({ title: 'x', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No, ya está completo' });
-    expect(dialog()).toMatchObject({ confirm: 'Sí', cancel: 'No, ya está completo' });
+    expect(s.toasts()).toEqual(['Acceso Denegado: Verifique el usuario o la contraseña, o sino comuníquese con soporte.']);
   });
 
   it('a person disabled while on the start page is told with "comuníquese"', () => {
@@ -105,9 +92,9 @@ describe('The texts people read are in Spanish and well written', () => {
   });
 
   it('completing an order asks "¿Utilizó partes o repuestos?", with "Sí"', () => {
-    const s = withDialogs(opened({ estado: 'en Proceso' }));
+    const s = opened({ estado: 'en Proceso' });
     typeIn(s, '#modal-default [formcontrolname=estado]', 'Completado');
-    expect(dialog()).toMatchObject({ title: '¿Utilizó partes o repuestos?', confirm: 'Sí' });
+    expect(shownDialog()).toMatchObject({ title: '¿Utilizó partes o repuestos?', buttons: ['Cancelar', 'No, ya está completo', 'Sí'] });
   });
 
   it('the questions of the orders open with "¿"', () => {

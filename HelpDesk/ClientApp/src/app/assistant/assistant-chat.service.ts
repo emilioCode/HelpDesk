@@ -1,8 +1,10 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { orderBadge } from '../components/shared/content/ticket-shared/orders';
 import { ApiService } from '../services/api.service';
 import { AuthGuard } from '../services/auth.guard';
-import { LeaveAnswer, LeaveVoice } from '../services/pending-work.service';
+import { askToLeave } from '../services/leave-question.service';
+import { LeaveVoice } from '../services/pending-work.service';
+import { DialogService } from '../ui/dialog.service';
 import { HdTone } from '../ui/hd-badge.component';
 import { AssistantLookup } from './assistant-lookup.service';
 import { Intent, monthName, understand } from './assistant-rules';
@@ -14,7 +16,6 @@ export type Entry = { id: number } & (
   // Something that is going on: "Escribiendo…", "Llevándole a…"
   | { kind: 'busy', text: string }
   | { kind: 'options', options: Option[] }
-  | { kind: 'question' }
   | { kind: 'move', to: Place, from: Place | null, time: string });
 type NewEntry = Entry extends infer E ? E extends Entry ? Omit<E, 'id'> : never : never;
 
@@ -23,18 +24,18 @@ const NOT_FOR_ROLE = 'Eso no está disponible para su rol.';
 
 // The conversation: takes what was asked, looks it up, answers and takes the person there. One per chat, so it goes with the session.
 @Injectable()
-export class AssistantChat {
+export class AssistantChat implements OnDestroy {
   private service = inject(ApiService);
   private guard = inject(AuthGuard);
   private lookup = inject(AssistantLookup);
   private travel = inject(AssistantTravel);
+  private dialogs = inject(DialogService);
 
   readonly entries = signal<Entry[]>([]);
   /** Busy looking something up, asking or on the way: the next question waits. */
   readonly busy = signal(false);
   readonly suggestions: string[];
   private next = 1;
-  private answerQuestion: ((answer: LeaveAnswer) => void) | null = null;
 
   constructor() {
     const user = this.service.getUser();
@@ -66,12 +67,7 @@ export class AssistantChat {
     }
   }
 
-  choose(answer: LeaveAnswer): void {
-    const resolve = this.answerQuestion;
-    this.answerQuestion = null;
-    this.entries.update(list => list.filter(entry => entry.kind !== 'question'));
-    resolve?.(answer);
-  }
+  ngOnDestroy(): void { this.dialogs.withdraw(this); }
 
   // The same rule as the menu and the address bar (AuthGuard), without asking the server for anything the role does not have.
   private reachable(intent: Intent): boolean {
@@ -183,8 +179,7 @@ export class AssistantChat {
       failed: name => arrive(`No se pudo guardar. Sigue en ${name}.`),
       ask: async name => {
         this.say(`Tiene cambios sin guardar en ${name}. ¿Qué hago antes de salir?`);
-        this.add({ kind: 'question' });
-        const answer = await new Promise<LeaveAnswer>(resolve => this.answerQuestion = resolve);
+        const answer = await askToLeave(this.dialogs, name, this);
         this.add({ kind: 'me', text: { save: 'Guardar y seguir', discard: 'Seguir sin guardar', stay: 'Quedarme' }[answer] });
         if (answer === 'stay') { this.say(`Bien, sigue en ${name}.`); }
         return answer;

@@ -43,7 +43,7 @@ describe('UserComponent', () => {
     const s = openScreen(UserComponent);
     s.detect();
     s.answer('User/2/*', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the window of a user', () => {
@@ -129,7 +129,7 @@ describe('UserComponent', () => {
       const s = ready('add');
       s.component.add();
       s.http.expectOne(r => r.method === 'POST').flush({ title: 'Datos no válidos', errors: { cuentaUsuario: ['Ya existe'] } }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Datos no válidos', 'Ya existe', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Datos no válidos', 'Ya existe', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
 
@@ -147,7 +147,7 @@ describe('UserComponent', () => {
       const s = ready('edit');
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('User/Put/2')).error(new ProgressEvent('error'));
-      expect((s.swal.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
+      expect((s.notify.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
     });
 
     it('disables a user and tells the session of that person', () => {
@@ -171,7 +171,7 @@ describe('UserComponent', () => {
       const s = ready('delete');
       s.component.delete();
       s.http.expectOne(r => r.url.endsWith('User/Put/4')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'No', 'warning');
     });
   });
 
@@ -208,7 +208,7 @@ describe('UserComponent', () => {
 
     it('shows the error when the check fails', () => {
       const s = typed('x', { errors: [{ detail: 'Caído' }] }, 400);
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
   });
@@ -249,7 +249,7 @@ describe('UserComponent', () => {
       const s = open();
       s.hub.emit('refresh', 'users', 1, 0, 0);
       s.answer('User/2/*', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
   });
 

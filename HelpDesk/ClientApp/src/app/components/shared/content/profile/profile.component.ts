@@ -147,7 +147,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   edit(){
     if(this.form.invalid){
-      this.service.swal(this.service.messages.titleRequiredFields,'Se necesita rellenar los campo para optar por el cambio de contraseña','info');
+      this.service.notify(this.service.messages.titleRequiredFields,'Se necesita rellenar los campo para optar por el cambio de contraseña','info');
       return;
     }
     const values = this.form.value;
@@ -161,7 +161,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if(body.idEmpresa != this.userT.idEmpresa){
           // Root moved itself to another company: the token still carries the old one, so it signs in again.
           this.service.closeSession();
-          this.service.swal(this.service.messages.titleSessionExpired, this.service.messages.accessChanged, 'info');
+          this.service.sessionEnded(this.service.messages.accessChanged);
           return;
         }
         this.form.markAsPristine();

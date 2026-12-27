@@ -1,4 +1,4 @@
-import { Building2, Calendar, ChartColumn, CircleCheck, Hourglass, Inbox, LayoutDashboard, LogOut, Mail, Menu, Phone, Ticket, Unlink, User, Sun, Moon, Monitor, Users, X, Check, MessageSquare } from 'lucide';
+import { Building2, Calendar, ChartColumn, CircleCheck, Hourglass, Inbox, LayoutDashboard, LogOut, Mail, Menu, Phone, Ticket, Unlink, User, Sun, Moon, Monitor, Users, X, Check, MessageSquare, CircleAlert, Info } from 'lucide';
 
 type IconNode = [string, Record<string, string | number>][];
 
@@ -24,5 +24,7 @@ export const ICONS: Record<string, IconNode> = {
   'sun': Sun as IconNode,
   'moon': Moon as IconNode,
   'monitor': Monitor as IconNode,
-  'message-square': MessageSquare as IconNode
+  'message-square': MessageSquare as IconNode,
+  'circle-alert': CircleAlert as IconNode,
+  'info': Info as IconNode
 };

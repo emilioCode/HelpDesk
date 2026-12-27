@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { done, inWindow, opened, openOrders, order, Orders, posted, traces } from '../../../../testing/orders-testing';
-import { press, typeIn } from '../../../../testing/screen-testing';
+import { press, reply, typeIn } from '../../../../testing/screen-testing';
 
 // The server does not save a change of the order: the window goes back to what the server has, and says why.
 const field = (s: Orders, name: string) => s.element.querySelector<HTMLSelectElement>(inWindow + ' [formcontrolname=' + name + ']')!;
@@ -21,17 +21,16 @@ const refusals: Refusal[] = [
 ];
 
 describe('An order the server refuses to save', () => {
-  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   async function complete(s: Orders) {
-    s.swal.mockResolvedValue({ dismiss: 'cancel' });   // "No, ya está completo" to the question about the parts
     typeIn(s, inWindow + ' [formcontrolname=estado]', 'Completado');
-    await new Promise(resolve => setTimeout(resolve));   // the answer to the question arrives
+    await reply('No, ya está completo');   // to the question about the parts
   }
   const said = (s: Orders, text: string) => {
     const message = (s.service.messages as any)[text] ?? text;
-    expect(s.swal.mock.calls.some(call => call[1] === message)).toBe(true);
+    expect(s.notify.mock.calls.some(call => call[1] === message)).toBe(true);
   };
 
   describe.each(refusals)('with %s', (_name, refuse, message) => {
@@ -48,9 +47,10 @@ describe('An order the server refuses to save', () => {
       said(s, message);
     });
 
-    it('assigning it leaves the technician it had', () => {
+    it('assigning it leaves the technician it had', async () => {
       const s = open();
       typeIn(s, inWindow + ' [formcontrolname=idUsuario]', '6');
+      await reply('Asignar orden');
       refuse(s, 'USUARIO');
       s.detect();
       expect(field(s, 'idUsuario').value).toBe('4');
@@ -75,9 +75,10 @@ describe('An order the server refuses to save', () => {
       said(s, message);
     });
 
-    it('approving it leaves it waiting for the approval', () => {
+    it('approving it leaves it waiting for the approval', async () => {
       const s = open({ estado: 'Completado' });
       press(s, 'Aprobar', inWindow);
+      await reply('Confirmar completado');
       refuse(s, 'APROBAR');
       s.detect();
       expect(pill(s)).toBe('Completado');
@@ -113,10 +114,10 @@ describe('An order the server refuses to save', () => {
     expect(pill(s)).toBe('Completado');
   });
 
-  it('goes back too when the person says no to the question', () => {
-    vi.stubGlobal('confirm', vi.fn(() => false));
+  it('goes back too when the person says no to the question', async () => {
     const s = open();
     typeIn(s, inWindow + ' [formcontrolname=idUsuario]', '6');
+    await reply('Cancelar');
     const req = posted(s, 'Ticket/EDIT/NOCHANGEPLEASE');
     // The server answers with what it was sent, without saving it.
     req.flush({ ...done, data: { ...order(), ...req.request.body } });

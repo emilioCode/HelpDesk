@@ -35,7 +35,7 @@ const listed = () => Array.from(app.element.querySelectorAll('#example2 tbody tr
 // Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
 describe('the assistant', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
-  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(async () => { await app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.pushState({}, '', '/'); });
 
   describe('where it is', () => {
@@ -313,7 +313,7 @@ describe('the assistant', { timeout: 30000 }, () => {
           expect(last()).toBe('Eso no está disponible para su rol.');
           expect(app.router.url).toBe('/inbox');
           expect(app.asked).toEqual([]);
-          expect(app.swal).not.toHaveBeenCalled();
+          expect(app.notify).not.toHaveBeenCalled();
         });
       }
 

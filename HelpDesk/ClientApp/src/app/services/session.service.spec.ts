@@ -9,6 +9,7 @@ describe('SessionService', () => {
   let user: any;
   let api: any;
   let session: SessionService;
+  let dialogs: any;
   const zone: any = { runOutsideAngular: (fn: () => void) => fn(), run: (fn: () => any) => fn() };
 
   beforeEach(() => {
@@ -23,11 +24,12 @@ describe('SessionService', () => {
       getTokenExpiry: () => user && user.expiresAt ? new Date(user.expiresAt) : null,
       expireSession: vi.fn(),
       closeSession: vi.fn(() => { user = null; }),
-      swal: vi.fn(() => Promise.resolve({ value: true })),
+      sessionEnded: vi.fn(),
       post: vi.fn(() => ({ subscribe: (ok: (r: any) => void) => ok({ token: 'new', expiresAt: new Date(Date.now() + HOUR).toISOString() }) })),
       setToken: vi.fn()
     };
-    session = new SessionService(api, zone);
+    dialogs = { alert: vi.fn(() => Promise.resolve(true)) };
+    session = new SessionService(api, zone, dialogs);
     vi.spyOn(console, 'error').mockImplementation(() => { });
   });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -38,7 +40,7 @@ describe('SessionService', () => {
     it('does nothing when nobody is signed in', () => {
       user = null;
       session.check();
-      expect(api.swal).not.toHaveBeenCalled();
+      expect(dialogs.alert).not.toHaveBeenCalled();
       expect(api.post).not.toHaveBeenCalled();
     });
 
@@ -51,7 +53,7 @@ describe('SessionService', () => {
     it('leaves a token with most of its life alone', () => {
       session.check();
       expect(api.post).not.toHaveBeenCalled();
-      expect(api.swal).not.toHaveBeenCalled();
+      expect(dialogs.alert).not.toHaveBeenCalled();
     });
 
     it('asks for a new token when less than half is left and the person is active', () => {
@@ -66,8 +68,8 @@ describe('SessionService', () => {
       vi.advanceTimersByTime(HOUR - 5 * 60_000);       // the person did nothing for most of the hour
       user.expiresAt = new Date(Date.now() + 5000).toISOString();
       session.check(); session.check();
-      expect(api.swal).toHaveBeenCalledTimes(1);
-      expect(api.swal.mock.calls[0][0].title).toBe('Por expirar');
+      expect(dialogs.alert).toHaveBeenCalledTimes(1);
+      expect(dialogs.alert.mock.calls[0][0]).toMatchObject({ title: 'Por expirar', button: 'Continuar', passing: true });
     });
 
     it('renews the token when the person chooses to continue', async () => {
@@ -77,6 +79,16 @@ describe('SessionService', () => {
       session.check();
       await vi.advanceTimersByTimeAsync(0);
       expect(api.post).toHaveBeenCalledWith('Login/Refresh', {});
+    });
+
+    it('lets the token end when the warning is closed without continuing', async () => {
+      dialogs.alert = vi.fn(() => Promise.resolve(null));
+      session.start();
+      vi.advanceTimersByTime(HOUR - 5 * 60_000);
+      user.expiresAt = new Date(Date.now() + 5000).toISOString();
+      session.check();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.post).not.toHaveBeenCalled();
     });
 
     it('does not ask for two tokens at once', () => {
@@ -140,13 +152,13 @@ describe('SessionService', () => {
       expect(api.closeSession).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1000);
       expect(api.closeSession).toHaveBeenCalled();
-      expect(api.swal).toHaveBeenCalledWith('Sesión expirada', 'Deshabilitado', 'info');
+      expect(api.sessionEnded).toHaveBeenCalledWith('Deshabilitado');
     });
 
     it('ends the session at once when the role or the company changed', () => {
       session.start();
       hub.emit('refresh', 'session', 1, 2, 2);
-      expect(api.swal).toHaveBeenCalledWith('Sesión expirada', 'Cambió', 'info');
+      expect(api.sessionEnded).toHaveBeenCalledWith('Cambió');
     });
 
     it('ignores the notices about other people and other kinds', () => {

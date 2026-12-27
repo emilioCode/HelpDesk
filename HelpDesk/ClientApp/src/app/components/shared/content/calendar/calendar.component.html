@@ -26,7 +26,7 @@
 
 
 <!-- The order of the event that was clicked -->
-<hd-dialog dialogId="exampleModal" [title]="selected?.title ?? ''" closeLabel="Ok">
+<hd-dialog dialogId="exampleModal" [title]="selected?.title ?? ''" closeLabel="Ok" [dismissOnBackdrop]="true">
   @if (selected) {
     <p><strong>{{ selected.role }}:</strong> {{ selected.who }}</p>
     <p><strong>Descripción:</strong> {{ selected.description }}</p>

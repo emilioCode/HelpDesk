@@ -3,12 +3,9 @@ import { ReturnLink } from './return-link.service';
 import { SessionStore } from './session-store.service';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import Swal from 'sweetalert2';
 import { ToastService } from '../ui/toast.service';
+import { DialogService } from '../ui/dialog.service';
 import { Tracker } from './tracker';
-
-// Every dialog of the application, with its buttons in Spanish unless the call gives them another text.
-const SpanishSwal = Swal.mixin({ confirmButtonText: 'Aceptar', cancelButtonText: 'Cancelar' }) as typeof Swal;
 
 @Injectable()
 export class ApiService {
@@ -16,15 +13,20 @@ export class ApiService {
   baseUrl;
   headers = new HttpHeaders().set("content-type", "application/json");
   http;
-  swal = SpanishSwal;
 
-  // What the server answered or what was just done: a success is a toast that fades; anything else is a window the person must read.
+  // What the server answered or what was just done, without stopping the work: a success fades by itself; an error or a piece of
+  // information stays until the person closes it.
   notify(title: string, message: string, icon: string): void {
-    if (icon === 'success' && this.toast) {
-      this.toast.show(title, message);
+    if (icon === 'success') {
+      this.toast?.show(title, message);
     } else {
-      this.swal(title, message, icon as any);
+      this.toast?.stay(title, message, icon === 'info' ? 'info' : 'error');
     }
+  }
+
+  // The session is over and the person has to sign in again: this one is a window.
+  sessionEnded(message: string): void {
+    this.dialogs?.alert({ title: this.messages.titleSessionExpired, message, button: 'Iniciar sesión', tone: 'info' });
   }
 
   // Fixed values shared by the screens. Use these instead of writing the text in components or templates.
@@ -119,23 +121,23 @@ export class ApiService {
       title = body.title || title;
     }
     if (message) {
-      this.swal(title, message, 'warning');
+      this.notify(title, message, 'warning');
       return;
     }
 
     // The answer carried no message. Say something for the failures the user would otherwise never notice.
-    // A 401 is handled by the interceptor, and nothing is added over a popup that is already open.
+    // A 401 is handled by the interceptor, and nothing is added over a dialog that is already open.
     const status = error && error.status;
-    const alreadyOpen = this.swal.isVisible && this.swal.isVisible();
+    const alreadyOpen = !!this.dialogs?.isOpen;
     if (alreadyOpen || status === 401) {
       return;
     }
     if (status === 0) {
-      this.swal(this.messages.titleError, this.messages.noConnection, 'error');
+      this.notify(this.messages.titleError, this.messages.noConnection, 'error');
     } else if (status === 403) {
-      this.swal(this.messages.titleAccessDenied, this.messages.noPermissionToAccess, 'warning');
+      this.notify(this.messages.titleAccessDenied, this.messages.noPermissionToAccess, 'warning');
     } else if (status >= 500) {
-      this.swal(this.messages.titleError, this.messages.unexpectedError, 'error');
+      this.notify(this.messages.titleError, this.messages.unexpectedError, 'error');
     }
   }
   isLoading:boolean;
@@ -162,7 +164,8 @@ export class ApiService {
     @Inject('BASE_URL') _baseUrl: string,
     private _http:HttpClient,
     private toast?: ToastService,
-    private returnLink?: ReturnLink
+    private returnLink?: ReturnLink,
+    private dialogs?: DialogService
     ) {
       this.route =_route;
       this.baseUrl = _baseUrl; 
@@ -205,6 +208,9 @@ export class ApiService {
   closeSession(){
     this.returnLink?.forget();
     // Also clears the cookie the printable reports use. If it fails the cookie expires with the token.
+    // What was being asked or told belongs to the person who leaves.
+    this.dialogs?.withdraw();
+    this.toast?.clearStaying();
     this.post('Login/Logout', {}).subscribe(() => {}, () => {});
     while (this.sessionSt.retrieve('user')!=null) {
       this.sessionSt.clear('user');
@@ -251,7 +257,7 @@ export class ApiService {
     const url = this.route.url;
     this.closeSession();
     this.returnLink?.expired(user, url);
-    this.swal(this.messages.titleSessionExpired, this.messages.sessionExpired, 'info');
+    this.sessionEnded(this.messages.sessionExpired);
     this.sessionEnding = false;
   }
 

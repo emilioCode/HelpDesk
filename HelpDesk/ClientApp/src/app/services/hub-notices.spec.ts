@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_ORDERS, openApp, type App } from '../testing/app-testing';
-import { press, typeIn } from '../testing/screen-testing';
+import { press, typeIn, page } from '../testing/screen-testing';
 import { NOTICE_WAIT_MS } from './hub-notices';
 
 // A screen that saves and is left at once: its connection stays until the notice for the others has arrived.
@@ -17,7 +17,7 @@ describe('the notice of a screen that is being left', () => {
     typeIn(app, 'app-waiting #modal-default input[placeholder^="Escribe una actividad"]', 'a medias');
     press(app, 'Clientes', '.hd-sidebar');
     await app.pause();
-    press(app, 'Guardar y seguir', 'app-leave-question');
+    press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
     await app.pause();
     app.hub.stop.mockClear();
     await app.save('api/Trace');
