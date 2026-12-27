@@ -2,7 +2,7 @@
     <div class="modal-dialog ">
       <div class="modal-content">
         <div class="modal-header">
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
             <span aria-hidden="true">&times;</span></button>
           <!-- <h4 class="modal-title">Default Modal</h4> -->
           <h4 class="modal-title" ><b>Registro de parte utilizada</b></h4><!--*ngIf="option=='add'"-->
@@ -33,7 +33,7 @@
         <div class="modal-footer">
             <hd-loading [active]="service.isLoading"></hd-loading>
             <button type="button" class="btn btn-success" data-dismiss="modal" (click)="editPart.emit(parToEdit)" [disabled]="partEdit.group.invalid"><i class="fa fa-edit"></i> Editar</button>
-            <button type="button" class="btn btn-default" data-dismiss="modal" (click)="closeParts.emit()">Close</button>
+            <button type="button" class="btn btn-default" data-dismiss="modal" (click)="closeParts.emit()">Cerrar</button>
         </div>
       </div>
       <!-- /.modal-content -->
@@ -50,7 +50,7 @@
         <div class="modal-dialog ">
           <div class="modal-content">
             <div class="modal-header">
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
+              <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
                 <span aria-hidden="true">&times;</span></button>
               <!-- <h4 class="modal-title">Default Modal</h4> -->
               <h4 class="modal-title" ><b>Desea eliminar este registro?</b></h4><!--*ngIf="option=='add'"-->
@@ -100,7 +100,7 @@
       <div class="modal-dialog ">
         <div class="modal-content">
           <div class="modal-header">
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
+            <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
               <span aria-hidden="true">&times;</span></button>
             <!-- <h4 class="modal-title">Default Modal</h4> -->
             <h4 class="modal-title" ><b>Registro del equipo</b></h4><!--*ngIf="option=='add'"-->
@@ -139,7 +139,7 @@
           <div class="modal-footer">
               <hd-loading [active]="service.isLoading"></hd-loading>
               <button type="button" class="btn btn-success" data-dismiss="modal" (click)="editDevice.emit(deviceToEdit)" [disabled]="deviceEdit.group.invalid"><i class="fa fa-edit"></i> Editar</button>
-              <button type="button" class="btn btn-default" data-dismiss="modal" (click)="closeDevices.emit()">Close</button>
+              <button type="button" class="btn btn-default" data-dismiss="modal" (click)="closeDevices.emit()">Cerrar</button>
           </div>
         </div>
         <!-- /.modal-content -->
@@ -156,7 +156,7 @@
           <div class="modal-dialog ">
             <div class="modal-content">
               <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
                   <span aria-hidden="true">&times;</span></button>
                 <!-- <h4 class="modal-title">Default Modal</h4> -->
                 <h4 class="modal-title" ><b>Desea eliminar este registro?</b></h4><!--*ngIf="option=='add'"-->

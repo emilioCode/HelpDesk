@@ -1,0 +1,25 @@
+{
+  "name": "helpdesk-e2e",
+  "private": true,
+  "description": "Local end-to-end tests of HelpDesk (Playwright). Not part of the CI.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "browser": "playwright install chromium",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:status": "node scripts/stack.mjs status",
+    "stack:logs": "node scripts/stack.mjs logs",
+    "stack:down": "node scripts/stack.mjs down",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8"
+  }
+}

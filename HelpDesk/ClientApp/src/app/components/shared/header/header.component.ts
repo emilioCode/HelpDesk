@@ -24,6 +24,8 @@ export class HeaderComponent {
 
   get role(): string {
     const role: string = this.service.getUser().acceso || '';
+    // The value of the role has no accent; the name people read does.
+    if (role === 'TECNICO') { return 'Técnico'; }
     return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
   }
 
@@ -41,8 +43,8 @@ export class HeaderComponent {
   signOut() {
     this.menuOpen = false;
     this.service.swal({
-      title: 'Cerrar Sesión?',
-      text: "No se guardarán cambios que no hn sido guardados previamente.",
+      title: '¿Cerrar Sesión?',
+      text: "No se guardarán cambios que no han sido guardados previamente.",
       type: 'info',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',

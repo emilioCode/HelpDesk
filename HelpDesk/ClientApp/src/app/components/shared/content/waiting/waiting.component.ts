@@ -1,13 +1,16 @@
-import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdBadgeComponent, HdTone } from '../../../../ui/hd-badge.component';
 import { HdProgressComponent } from '../../../../ui/hd-progress.component';
 import { HdEmptyComponent } from '../../../../ui/hd-empty.component';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
-import { showFirstTab } from '../../../../ui/page-behaviors';
+import { showFirstTab, showModal, hideModal } from '../../../../ui/page-behaviors';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { followQuery } from '../../../../services/follow-query';
 import { ApiService } from '../../../../services/api.service';
+import { dateOnly } from '../../../../services/date-only';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor, DatePipe } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -35,7 +38,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   requestType: string = null;
   title: string = '';
 
-  constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder) { 
+  constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder, private router: Router) { 
     this.initializeForms();
     const data = this.activatedRoute.snapshot.data;
     this.requestType = data.requestType ? this.service.requestTypes[data.requestType] : null;
@@ -174,12 +177,36 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addPart=false;
   hubConnection: signalR.HubConnection;
 
+  private address: Subscription;
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private leaving = false;
+  // The order the address asks for (?orden=, the number people see) while it is not open yet, and whether the window was opened that way.
+  private pendingOrder: string | null = null;
+  private openedByLink = false;
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.address.unsubscribe();
+    // A window left open would leave its dimmed background over the next screen.
+    this.leaving = true;
+    this.host.nativeElement.querySelectorAll<HTMLElement>('.modal').forEach(hideModal);
     this.hubConnection.stop().catch(() => {});
   }
 
   ngOnInit() {
+    this.address = followQuery(this.activatedRoute, this.router, ['q'], ([q]) => this.search = q || '');
+    // Only the full list and the inbox open an order from the address.
+    if(this.mode == 'all' || this.mode == 'inbox'){
+      this.address.add(followQuery(this.activatedRoute, this.router, ['orden'], ([orden]) => {
+        this.pendingOrder = orden;
+        // The address stopped asking for the order (the browser went back): the window it opened closes.
+        if(orden === null && this.openedByLink){
+          this.openedByLink = false;
+          hideModal(this.orderWindow());
+        }
+        this.openPendingOrder();
+      }));
+    }
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'
@@ -250,6 +277,39 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.hubConnection.start().catch(err => console.error(err.toString()));
   }
 
+  private orderWindow(): HTMLElement {
+    return this.host.nativeElement.querySelector<HTMLElement>('#modal-default');
+  }
+
+  // Waits for the list: what the person can see is what the server sent for their role.
+  private openPendingOrder(){
+    if(this.pendingOrder === null || !this.tickets) return;
+    const wanted = this.pendingOrder.trim();
+    this.pendingOrder = null;
+    const found = this.tickets.filter(t => String(t.noSecuencia) === wanted)[0];
+    if(found){
+      this.fillModal('edit', found);
+      showModal(this.orderWindow());
+      this.openedByLink = true;
+    }else{
+      this.service.notify(this.service.messages.titleOrderNotFound, this.service.messages.orderNotFound, 'warning');
+      // With the window of another order open, closing it takes the number out of the address.
+      if(this.orderWindow().classList.contains('in')) hideModal(this.orderWindow());
+      else this.orderClosed();
+    }
+  }
+
+  // The order window was closed: the address no longer says which order is open.
+  orderClosed(){
+    if(this.leaving) return;
+    this.openedByLink = false;
+    const address = this.router.parseUrl(this.router.url);
+    if(!('orden' in address.queryParams)) return;
+    const { orden, ...others } = address.queryParams;
+    address.queryParams = others;
+    this.router.navigateByUrl(address, { replaceUrl: true });
+  }
+
   savedDates: any;
 
   fillModal(option='add',object,doProcess=true){
@@ -287,8 +347,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     else{
     
-        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = new Date(this.ticket.fechaInicio).toISOString().split('T')[0];
-        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = new Date(this.ticket.fechaTermino).toISOString().split('T')[0];
+        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = dateOnly(this.ticket.fechaInicio);
+        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = dateOnly(this.ticket.fechaTermino);
         this.savedDates = { fechaInicio: this.ticket.fechaInicio, horaInicio: this.ticket.horaInicio, fechaTermino: this.ticket.fechaTermino, horaTermino: this.ticket.horaTermino };
       
     }
@@ -399,6 +459,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
           if(element.horaTermino != null)element.horaTermino = element.horaTermino; //this.service.fillZeroWithNumber(element.horaTermino/*.value.hours*/) + ":" + this.service.fillZeroWithNumber(element.horaTermino.value.minutes) + ":" + this.service.fillZeroWithNumber(element.horaTermino.value.seconds); 
         });
         this.service.isLoading = false;
+        this.openPendingOrder();
       },error => {
         this.service.handleHttpError(error);
         this.service.isLoading = false;
@@ -440,7 +501,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
         this.ticket.id = res.data.id;
         this.ticket.noSecuencia = res.data.noSecuencia;
-        this.ticket.fechaCreacion = res.data.fechaCreacion;
+        this.ticket.fechaCreacion = dateOnly(res.data.fechaCreacion);
         this.ticket.fechaInicio = res.data.fechaInicio;
         this.ticket.fechaTermino = res.data.fechaTermino;
         this.ticket.horaTermino = res.data.horaTermino;
