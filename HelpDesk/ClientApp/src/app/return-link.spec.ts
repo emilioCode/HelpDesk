@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { BrowserPlatformLocation, PlatformLocation } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
@@ -11,7 +11,7 @@ import { AuthGuard } from './services/auth.guard';
 import { internalLink } from './services/return-link.service';
 import { SessionService } from './services/session.service';
 import { SessionStore } from './services/session-store.service';
-import { installPageBehaviors } from './ui/page-behaviors';
+import { hideModal } from './ui/page-behaviors';
 import { fakeHub, press, typeIn, USERS } from './testing/screen-testing';
 import { orders } from './testing/orders-testing';
 
@@ -89,7 +89,6 @@ async function signOut(app: App) {
 }
 
 describe('returning to the opened link after signing in', () => {
-  beforeAll(() => installPageBehaviors());
   beforeEach(() => {
     sessionStorage.clear();
     vi.stubGlobal('alert', vi.fn());
@@ -97,6 +96,8 @@ describe('returning to the opened link after signing in', () => {
     vi.spyOn(console, 'error').mockImplementation(() => { });
   });
   afterEach(() => {
+    // The page is shared with the other spec files: no window stays open.
+    document.querySelectorAll<HTMLElement>('.modal').forEach(modal => hideModal(modal));
     TestBed.resetTestingModule();
     document.querySelectorAll('.modal-backdrop').forEach(e => e.remove());
     history.replaceState(null, '', '/');
