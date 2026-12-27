@@ -71,6 +71,23 @@ describe('TrackingPageComponent', () => {
     expect(TestBed.inject(Meta).getTag('name="referrer"')!.content).toBe('no-referrer');
   });
 
+  it('shows the hour of the activities in the local time of the reader', () => {
+    const before = process.env['TZ'];
+    process.env['TZ'] = 'America/Santo_Domingo';
+    try {
+      const f = open();
+      backend.expectOne(() => true).flush(view({
+        updatedAt: '2026-09-30T02:43:00', updatedAtUtc: '2026-09-30T02:43:00Z',
+        activities: [{ who: 'Carlos', when: '2026-09-30T02:43:00', whenUtc: '2026-09-30T02:43:00Z', text: 'Revisado' }]
+      }));
+      f.detectChanges();
+      expect(f.nativeElement.textContent).toContain('Actualizada 29/09/2026 · 22:43');
+      expect(f.nativeElement.querySelector('.tp-activity-meta')!.textContent).toContain('29/09/2026 · 22:43');
+    } finally {
+      if (before === undefined) { delete process.env['TZ']; } else { process.env['TZ'] = before; }
+    }
+  });
+
   describe('state of the order', () => {
     const open_ = (status: string, step: number) => { const f = open(); backend.expectOne(() => true).flush(view({ status, step })); f.detectChanges(); return f; };
 

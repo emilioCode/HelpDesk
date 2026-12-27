@@ -236,8 +236,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
             var id = this.ticket.id===null?0:this.ticket.id;
             if((this.mode != 'inbox' || idUsuario >0) &&  id== idOther){
               
-              // What is being typed in the description is not lost because somebody else saved something.
-              const typed = this.changed('descripcion') ? this.ticket.descripcion : null;
+              // What is being typed in the description or in a date is not lost because somebody else saved something.
+              const typed = ['descripcion', ...this.dateFields].filter(n => this.changed(n)).map(n => [n, this.ticket[n]]);
               this.ticket = this.tickets.filter(c=>c.id==idOther)[0];
               // console.log(this.ticket)
               if(this.ticket === undefined && this.mode != 'all'){
@@ -247,7 +247,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
                 document.getElementById('btnClose').click();
               }else{
                 this.fillModal('edit',this.ticket,false);
-                if(typed !== null && this.ticket) this.ticket.descripcion = typed;
+                if(this.ticket) typed.forEach(([name, value]) => this.ticket[name] = value);
               }
               // debugger
               // var element = document.getElementById('divScroll');
@@ -342,7 +342,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private orderOpen = false;
   private savedItem: any = null;
   private unsentDevices: any[] = null;
-  private readonly watched = ['idCliente', 'tipoServicio', 'descripcion', 'estado'];
+  private readonly dateFields = ['fechaInicio', 'fechaTermino'];
+  private readonly watched = ['idCliente', 'tipoServicio', 'descripcion', 'estado', ...this.dateFields];
 
   @ViewChild(TicketPartsComponent) private partsTab: TicketPartsComponent;
 
@@ -400,6 +401,60 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private get editingPart(): boolean { return this.editing(this.parToEdit, this.parts, '#modalclient3', this.partFields); }
   private get editingDevice(): boolean { return this.editing(this.deviceToEdit, this.devices, '#modalclient5', this.deviceFields); }
 
+  // ---- The start and end dates ----
+  // Chrome fires "change" on a date field at every key once the value is a valid date (typing 2026 goes through 0002, 0020 and 0202),
+  // so a date typed with the keyboard is sent when the person is done with it: Enter, or leaving the field. One chosen in the calendar
+  // arrives complete, with no keys before it, and is sent at once.
+  typingDate = false;
+  private dateToSend = false;
+
+  dateKey(name: string, event: KeyboardEvent){
+    if(event.key === 'Enter') this.finishDate(name, event.target as HTMLInputElement);
+    else if(/^(\d|ArrowUp|ArrowDown|Backspace|Delete)$/.test(event.key)) this.typingDate = true;
+  }
+
+  dateChanged(name: string, field: EventTarget){
+    const input = field as HTMLInputElement;
+    this.dateToSend = true;
+    if(!this.typingDate && !input.validity.badInput && !this.absurdDate(input.value)) this.sendDate(name);
+  }
+
+  dateLeft(name: string, field: EventTarget){
+    // The window of the browser lost the focus, not the field: the person has not finished.
+    if(document.activeElement === field) return;
+    this.finishDate(name, field as HTMLInputElement);
+  }
+
+  private finishDate(name: string, input: HTMLInputElement){
+    this.typingDate = false;
+    if(!this.orderOpen) return;
+    const incomplete = input.validity.badInput;
+    if(!incomplete && !this.absurdDate(input.value)){
+      if(this.dateToSend) this.sendDate(name);
+      return;
+    }
+    // Half written, or with a year nobody means: it is not sent, and the field shows again what is saved.
+    this.dateToSend = false;
+    this.ticket[name] = this.savedOrder?.[name] ?? null;
+    input.value = this.ticket[name] ?? '';
+    this.service.notify(this.service.messages.titleDateNotApplied,
+      incomplete ? this.service.messages.incompleteDate : this.service.messages.invalidDateYear, 'warning');
+  }
+
+  private sendDate(name: string){
+    this.dateToSend = false;
+    if(this.changed(name)) this.edit();
+  }
+
+  private absurdDate(value: string): boolean {
+    const year = Number(value.split('-')[0]);
+    return value !== '' && (year < 1900 || year > 2100);
+  }
+
+  private get halfWrittenDate(): boolean {
+    return Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('#modal-default input[type=date]')).some(x => x.validity.badInput);
+  }
+
   private rememberItem(item: any){ this.savedItem = Object.assign({}, item, { item }); }
 
   private unsaved(): boolean {
@@ -407,13 +462,18 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(this.writingDevice || this.writingCostumer) return true;
     if(this.option == 'add') return this.devices.length > 0 || this.written(this.ticket, ['idCliente', 'tipoSolicitud', 'tipoServicio', 'descripcion']) || Number(this.ticket.idUsuario) > 0;
     return this.watched.some(name => this.changed(name)) || !!this.unsentDevices
-      || this.writingTrace || this.writingPart || this.editingPart || this.editingDevice;
+      || this.writingTrace || this.writingPart || this.editingPart || this.editingDevice || this.halfWrittenDate;
   }
 
   // Saves everything that is pending with the same calls the buttons of the window make, one after the other. It stops at the first one that fails.
   private async saveAll(): Promise<boolean> {
     const sent = (action: () => unknown) => this.pending.sent(action);
 
+    // Sending it would empty the date.
+    if(this.halfWrittenDate){
+      this.service.swal(this.service.messages.titleDateNotApplied, this.service.messages.incompleteDate, 'warning');
+      return false;
+    }
     if(this.writingCostumer){
       if(this.costumerForm.invalid){
         this.costumerForm.markAllAsTouched();
@@ -473,6 +533,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.part = {};
     this.unsentDevices = null;
     this.savedItem = null;
+    this.typingDate = false;
+    this.dateToSend = false;
   }
 
   fillModal(option='add',object,doProcess=true){

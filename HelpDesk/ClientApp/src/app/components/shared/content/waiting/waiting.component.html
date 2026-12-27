@@ -158,7 +158,7 @@
                         <label>Fecha inicio:</label>
                         <div class="input-group">
                           <!-- <input type="date" class="form-control" [(ngModel)]="ticket.fechaInicio" disabled> -->
-                          <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="edit()">
+                          <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="dateChanged('fechaInicio', $event.target)" (keydown)="dateKey('fechaInicio', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaInicio', $event.target)">
                           <small class="text-muted" *ngIf="option!='add' && ticket.fechaCreacion">Desde el {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</small>
                           
                         </div>
@@ -172,7 +172,7 @@
                       <div class="form-group">
                         <label>Fecha fin:</label>
                         <div class="input-group">
-                          <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="edit()">
+                          <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="dateChanged('fechaTermino', $event.target)" (keydown)="dateKey('fechaTermino', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaTermino', $event.target)">
                           <small class="text-muted" *ngIf="option!='add' && ticket.fechaInicio">Desde el {{ ticket.fechaInicio | date:'dd/MM/yyyy' }}</small>
                         </div>
                       </div>

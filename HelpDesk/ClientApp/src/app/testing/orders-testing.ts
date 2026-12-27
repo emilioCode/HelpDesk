@@ -30,7 +30,7 @@ export function openOrders(data: any, user: any = USERS.admin, answers: Record<s
 }
 
 export type Orders = ReturnType<typeof openOrders>;
-export const traces = [{ id: 11, texto: 'Pantalla pedida', favorito: false, etiquetado: false, visibleAlCliente: false, userName: 'Carlos', hora: '10:40:00', fecha: '2026-10-06T00:00:00' }];
+export const traces = [{ id: 11, texto: 'Pantalla pedida', favorito: false, etiquetado: false, visibleAlCliente: false, userName: 'Carlos', hora: '10:40:00', fecha: '2026-10-06T00:00:00', instantUtc: '2026-10-06T14:40:00Z' }];
 export const customers = [
   { id: 2, nombre: 'Bufete Almonte', rnc: '130000011', contacto: 'Ana', telefono: '809-555-0101', extension: '1', correo: 'b@x.test', departamento: 'Ventas', direccion: 'Calle 1', habilitado: true, idEmpresa: 1 },
   { id: 3, nombre: 'Colegio Horizonte', rnc: '130000022', contacto: 'Marta', telefono: '809-555-0122', extension: '210', correo: 'c@x.test', departamento: 'Informática', direccion: 'Av. 45', habilitado: true, idEmpresa: 1 }

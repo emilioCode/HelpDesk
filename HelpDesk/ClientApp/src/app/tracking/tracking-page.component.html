@@ -25,7 +25,7 @@
           <div class="tp-muted">{{ view.customer }} · {{ view.serviceType }}</div>
           <div class="tp-status">
             <hd-badge [tone]="tone">{{ statusLabel }}</hd-badge>
-            <span class="tp-muted tp-small">Actualizada {{ view.updatedAt | date:'dd/MM/yyyy · HH:mm' }}</span>
+            <span class="tp-muted tp-small">Actualizada {{ view.updatedAtUtc || view.updatedAt | date:'dd/MM/yyyy · HH:mm' }}</span>
           </div>
 
           <ol class="tp-steps" aria-label="Pasos de la orden">
@@ -59,7 +59,7 @@
                 <div class="tp-activity">
                   <div class="tp-activity-meta">
                     <strong>{{ item.who }}</strong>
-                    <span class="tp-muted tp-small">{{ item.when | date:'dd/MM/yyyy · HH:mm' }}</span>
+                    <span class="tp-muted tp-small">{{ item.whenUtc | date:'dd/MM/yyyy · HH:mm' }}</span>
                     @if (item.isSolution) { <hd-badge tone="done" [small]="true">Solución</hd-badge> }
                   </div>
                   <p>{{ item.text }}</p>

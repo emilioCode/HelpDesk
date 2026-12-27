@@ -8,5 +8,15 @@ namespace HelpDesk.Core.Rules
     public static class BusinessClock
     {
         public static DateTime Now => DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
+
+        // The instant of a date and time kept by this clock, for what is shown in the local time of whoever reads it (the activities).
+        public static DateTime ToUtc(DateTime date, TimeSpan time) => ToUtc(date, time, TimeZoneInfo.Local);
+
+        public static DateTime ToUtc(DateTime date, TimeSpan time, TimeZoneInfo zone)
+        {
+            var local = DateTime.SpecifyKind(date.Date + time, DateTimeKind.Unspecified);
+            // GetUtcOffset also answers for an hour the clock skipped or repeated, where ConvertTimeToUtc may throw.
+            return DateTime.SpecifyKind(local - zone.GetUtcOffset(local), DateTimeKind.Utc);
+        }
     }
 }

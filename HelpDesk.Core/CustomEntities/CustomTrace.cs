@@ -13,6 +13,8 @@ namespace HelpDesk.Core.CustomEntities
         public string Texto { get; set; }
         public DateTime Fecha { get; set; }
         public TimeSpan Hora { get; set; }
+        // Fecha and Hora as an instant, so each browser shows its own local time.
+        public DateTime InstantUtc { get; set; }
         public bool? Habilitado { get; set; }
         public bool? Favorito { get; set; }
         public bool? Etiquetado { get; set; }

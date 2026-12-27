@@ -1,3 +1,4 @@
+using HelpDesk.Core.Rules;
 using HelpDesk.Core.Entities;
 using HelpDesk.Core.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,6 +99,9 @@ namespace HelpDesk.Tests.Integration
             Assert.AreEqual("Shown to the customer", (string)json["activities"][0]["text"]);
             Assert.AreEqual("tech1", (string)json["activities"][0]["who"]);
             Assert.IsTrue((bool)json["activities"][0]["isSolution"]);
+            var instant = BusinessClock.ToUtc(DateTime.Now.Date, TimeSpan.FromHours(10));
+            Assert.AreEqual(instant, ((DateTime)json["activities"][0]["whenUtc"]).ToUniversalTime());
+            Assert.AreEqual(instant, ((DateTime)json["updatedAtUtc"]).ToUniversalTime());
             StringAssert.DoesNotContain("Internal note", body);
             StringAssert.DoesNotContain("Removed note", body);
             foreach (var forbidden in new[] { "idEmpresa", "idUsuario", "idCliente", "idSolicitud", "\"id\"", "aprobadoPor", link.Token })

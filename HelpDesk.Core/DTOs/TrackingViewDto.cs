@@ -18,6 +18,8 @@ namespace HelpDesk.Core.DTOs
         public int Step { get; set; }
         public int Progress { get; set; }
         public DateTime UpdatedAt { get; set; }
+        // Null while there is no activity: the date of creation is a day, not an instant.
+        public DateTime? UpdatedAtUtc { get; set; }
         public List<TrackingActivityDto> Activities { get; set; } = new List<TrackingActivityDto>();
     }
 
@@ -26,6 +28,7 @@ namespace HelpDesk.Core.DTOs
         // First name only.
         public string Who { get; set; }
         public DateTime When { get; set; }
+        public DateTime WhenUtc { get; set; }
         public string Text { get; set; }
         public bool IsSolution { get; set; }
     }
