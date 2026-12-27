@@ -27,6 +27,17 @@ describe('HomeComponent', () => {
     expect(s.element.querySelectorAll('.small-box').length).toBeGreaterThan(3);
   });
 
+  it('the link of each card says "Ver más", and its name tells the cards apart', () => {
+    const s = open(USERS.root);
+    const cards = Array.from(s.element.querySelectorAll('.small-box'));
+    expect(cards.length).toBe(9);
+    for (const card of cards) {
+      const link = card.querySelector('a')!;
+      expect(link.textContent!.trim()).toBe('Ver más');
+      expect(link.getAttribute('aria-label')).toBe('Ver más: ' + card.querySelector('p')!.textContent!.trim());
+    }
+  });
+
   it('writes the error to the console when the numbers cannot be loaded', () => {
     const s = openScreen(HomeComponent, USERS.admin);
     s.detect();
