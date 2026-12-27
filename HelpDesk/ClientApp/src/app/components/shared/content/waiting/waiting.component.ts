@@ -10,6 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { followQuery } from '../../../../services/follow-query';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
 import { OpenWork, PendingWork } from '../../../../services/pending-work.service';
 import { listedOrders, orderBadge } from '../ticket-shared/orders';
 import { dateOnly } from '../../../../services/date-only';
@@ -196,7 +197,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     // A window left open would leave its dimmed background over the next screen.
     this.leaving = true;
     this.host.nativeElement.querySelectorAll<HTMLElement>('.modal').forEach(hideModal);
-    this.hubConnection.stop().catch(() => {});
+    closeHub(this.hubConnection);
   }
 
   ngOnInit() {
@@ -654,7 +655,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.option = 'edit';
         var idSolicitud = res.data.id;
         if(this.devices.length > 0)this.addDevices(idSolicitud);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
         this.ticket.id = res.data.id;
         this.ticket.noSecuencia = res.data.noSecuencia;
         this.ticket.fechaCreacion = dateOnly(res.data.fechaCreacion);
@@ -749,7 +750,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       .subscribe(res=>{
         if(this.mode == 'inbox' || this.mode == 'all'){
           // The inbox and the full list let the notice bring the activities back instead of asking for them.
-          this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+          sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         }else{
           this.getTraces(this.ticket.id,this.ticket.idEmpresa)
         }
@@ -806,7 +807,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.pending.saving<any>(this.service.post('Trace/Put', trace))
       .subscribe(res=>{
         // this.getTraces(this.ticket.id,this.ticket.idEmpresa)
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
 
         this.service.isLoading = false;
       },error => {
@@ -937,7 +938,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         }
          
         // this.getTickets(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         // debugger;
         var item = res.data;
         // Nothing was saved: the server gives back what it was sent.
@@ -1095,7 +1096,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0);
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0);
         document.getElementById('btnCloseClient2').click();
         document.getElementById('btnCloseClient').click();
 
@@ -1142,7 +1143,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.addPart = false;
         this.part = {};
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       }else{
         this.parts = [];
         this.service.notify(res.title,res.message,res.icon);
@@ -1165,7 +1166,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       if(res.code=="1") {
         // console.log('devices saved')
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       }else{
         this.devices = [];
         this.addDevice = true;   // what was typed is still there to try again
@@ -1221,7 +1222,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.savedItem = null;
       this.addPart = false;
       this.part = {};
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);
@@ -1245,7 +1246,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.addPart = false;
       this.part = {};
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);
@@ -1276,7 +1277,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.addPart = false;
       this.part = {};
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getDevices(this.ticket.id);
@@ -1306,7 +1307,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.savedItem = null;
       this.addPart = false;
       this.part = {};
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);

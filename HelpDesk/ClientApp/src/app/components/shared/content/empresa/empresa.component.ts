@@ -3,6 +3,7 @@ import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
 import { PendingWork } from '../../../../services/pending-work.service';
 import { FormWork } from '../../../../services/form-work';
 import { isModalOpen } from '../../../../ui/page-behaviors';
@@ -74,7 +75,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
     this.stopWatching();
-    this.hubConnection.stop().catch(() => {});
+    closeHub(this.hubConnection);
   }
 
   ngOnInit() {
@@ -199,7 +200,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'empresa', this.empresa.id, 0,0)
+        sendNotice(this.hubConnection, 'empresa', this.empresa.id, 0,0)
       }
       document.getElementById('closeModalBtn').click();
       this.service.isLoading =false;
@@ -226,7 +227,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {      
-        this.hubConnection.invoke('refresh', 'empresa', this.empresa.id, 0,0)
+        sendNotice(this.hubConnection, 'empresa', this.empresa.id, 0,0)
       }
       this.service.isLoading =false;
       },error => {
