@@ -62,6 +62,9 @@ export class ApiService {
     titleOrderNotFound: 'Orden no encontrada',
     orderNotFound: 'No se encontró esa orden entre las que puede ver.',
     titleClosedOrder: 'Orden Cerrada',
+    titleDateNotApplied: 'Fecha no guardada',
+    incompleteDate: 'La fecha quedó incompleta. Escriba el día, el mes y el año.',
+    invalidDateYear: 'Revise el año de la fecha.',
     titleAdjustmentNotApplied: 'Ajuste no aplicado',
     titleRequiredActivities: 'Actividades requeridas',
     // Validation and permission notices
