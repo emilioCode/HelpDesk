@@ -2,7 +2,7 @@
 @if (publicPage) {
     <router-outlet></router-outlet>
 } @else {
-<span *ngIf="service.getUser() != null" class="hd-shell">
+<span *ngIf="service.getUser() != null && !service.restarting" class="hd-shell">
     <app-menu></app-menu>
     <div class="hd-main">
         <app-header></app-header>
@@ -12,7 +12,7 @@
     <app-assistant></app-assistant>
     <app-leave-question></app-leave-question>
 </span>
-<span *ngIf="service.getUser() == null">
+<span *ngIf="service.getUser() == null || service.restarting">
     <app-login></app-login>
 </span>
 }

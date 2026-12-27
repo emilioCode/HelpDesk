@@ -178,6 +178,29 @@ describe('returning to the opened link after signing in', () => {
       expect(address()).toBe('/');
     });
 
+    // The sign-in takes a moment to load the page again. Until then nothing of the screen that was open may come back.
+    for (const [who, user] of [['a technician', USERS.technician], ['an administrator', USERS.admin]] as const) {
+      it(`nothing of the screen left behind runs for ${who} who signs in`, async () => {
+        const app = await signIn(await open('/'), USERS.admin);
+        await app.router.navigateByUrl('/ticket');
+        await app.rest();
+        app.settle();
+        await signOut(app);
+        app.settle();
+        app.swal.mockClear();
+        typeIn(app, '#login-user', 'alguien');
+        typeIn(app, '#login-pwd', 'algo');
+        press(app, 'Ingresar');
+        app.http.expectOne(r => r.url.endsWith('api/Login')).flush(structuredClone(user));
+        await app.rest();
+        expect(app.reload).toHaveBeenCalledTimes(1);
+        expect(alert).not.toHaveBeenCalled();
+        expect(app.swal).not.toHaveBeenCalled();
+        app.http.expectNone(() => true);
+        expect(app.element.querySelector('app-waiting')).toBeNull();
+      });
+    }
+
     it('also when the page is loaded again in between', async () => {
       const app = await signIn(await open('/costumer?q=horizonte'), USERS.admin);
       expect(address()).toBe('/costumer?q=horizonte');

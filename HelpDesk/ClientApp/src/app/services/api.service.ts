@@ -179,7 +179,12 @@ export class ApiService {
     return this.calls.track(this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' }));
   }
 
+  // True from the sign-in until the page is loaded again. Meanwhile the sign-in screen stays: showing the application would bring back the
+  // screen of whoever was here before, which would act for the person who has just arrived.
+  restarting = false;
+
   setUser(user:any):void{
+    this.restarting = true;
     // The access token comes with the user. Its lifetime is kept so the renewal can be scheduled.
     if (user && user.expiresAt) {
       user.tokenLifetimeMs = new Date(user.expiresAt).getTime() - Date.now();
