@@ -208,6 +208,42 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(dialog()).toBeNull();
       expect(app.element.querySelector('app-login')).not.toBeNull();
     });
+
+    describe('and the link to return to after signing in again', () => {
+      const RETURN = 'ng2-webstorage|returnTo';
+      const signIn = () => { vi.spyOn(app.service, 'reload').mockImplementation(() => { }); app.service.setUser({ ...USERS.admin }); };
+      beforeEach(async () => { app = await openApp('/ticket?orden=5'); typeIn(app, ACTIVITY, 'a medias'); });
+
+      it('an expired session does not ask, and the person returns to the order', async () => {
+        app.service.expireSession();
+        await app.pause();
+        expect(dialog()).toBeNull();
+        expect(app.element.querySelector('app-login')).not.toBeNull();
+        expect(unload()).toBe(false);
+        signIn();
+        expect(sessionStorage.getItem(RETURN)).toBe(JSON.stringify('/ticket?orden=5'));
+      });
+
+      it('one that expires with the question open closes it, and returns to the order too', async () => {
+        await menu('Clientes');
+        expect(dialog()).not.toBeNull();
+        app.service.expireSession();
+        await app.pause();
+        expect(dialog()).toBeNull();
+        expect(unload()).toBe(false);
+        signIn();
+        expect(sessionStorage.getItem(RETURN)).toBe(JSON.stringify('/ticket?orden=5'));
+      });
+
+      it('signing out does not ask, and does not keep the order for the next person', async () => {
+        app.service.closeSession();
+        await app.pause();
+        expect(dialog()).toBeNull();
+        expect(unload()).toBe(false);
+        signIn();
+        expect(sessionStorage.getItem(RETURN)).toBeNull();
+      });
+    });
   });
 
   describe('from the chat', () => {
@@ -294,17 +330,35 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(dialog()).toBeNull();
     });
 
-    it('if it fails the person stays, is told, and what was written counts as not saved', async () => {
+    it('if it fails the person stays, is told, and the order goes back to what is saved', async () => {
       await chat('por aprobar');
       await app.save('Ticket/EDIT/EDITAR', 400);
       expect(lines().at(-1)).toBe('No se pudo guardar. Sigue en la orden No. 5.');
       expect(app.router.url).toBe('/ticket?orden=5');
-      expect(value(DESCRIPTION)).toBe('Pantalla cambiada');
+      expect(value(DESCRIPTION)).toBe('Laptop con pantalla dañada');
+      expect(app.pending.atRisk).toBe(false);
+      expect(unload()).toBe(false);
       await chat('por aprobar');
-      press(app, 'Guardar y seguir', '.hd-chat');
-      await app.pause();
-      await app.save('Ticket/EDIT/EDITAR');
+      expect(app.element.querySelector('.hd-chat-question')).toBeNull();
+      app.noSave();
       expect(app.router.url).toBe('/finished');
+    });
+
+    it('a notice that arrives meanwhile does not leave the refused text in the window', async () => {
+      app.hub.emit('refresh', 'ticket', 1, 4, 1);
+      await app.settle();
+      expect(value(DESCRIPTION)).toBe('Pantalla cambiada');
+      await app.save('Ticket/EDIT/EDITAR', 400);
+      expect(value(DESCRIPTION)).toBe('Laptop con pantalla dañada');
+      expect(app.pending.atRisk).toBe(false);
+    });
+
+    it('a refused change keeps the activity that was being written', async () => {
+      typeIn(app, ACTIVITY, 'a medias');
+      await app.save('Ticket/EDIT/EDITAR', 400);
+      expect(value(DESCRIPTION)).toBe('Laptop con pantalla dañada');
+      expect(value(ACTIVITY)).toBe('a medias');
+      expect(app.pending.atRisk).toBe(true);
     });
 
     it('from the menu, if it fails, the person stays and is told', async () => {
@@ -330,14 +384,57 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(app.pending.atRisk).toBe(false);
     });
 
-    it('a state the server refused', async () => {
+    it('not a state the server refused: the order goes back to the one it had', async () => {
       app = await openApp('/ticket?orden=5');
       typeIn(app, W + '[formcontrolname=estado]', 'Abierto');
       await app.save('Ticket/EDIT/ESTADO', 400);
+      expect(value(W + '[formcontrolname=estado]')).toBe('en Proceso');
+      expect(app.pending.atRisk).toBe(false);
+      await menu('Clientes');
+      expect(dialog()).toBeNull();
+      expect(app.router.url).toBe('/costumer');
+    });
+
+    it('not a change the person says no to', async () => {
+      vi.stubGlobal('confirm', vi.fn(() => false));
+      app = await openApp('/ticket?orden=5');
+      typeIn(app, W + '[formcontrolname=estado]', 'Abierto');
+      await app.save('Ticket/EDIT/NOCHANGEPLEASE');
+      expect(value(W + '[formcontrolname=estado]')).toBe('en Proceso');
+      expect(app.pending.atRisk).toBe(false);
+    });
+
+    it('a description refused when leaving: the person stays, with what is saved, and can then go', async () => {
+      app = await openApp('/ticket?orden=5');
+      typing(DESCRIPTION, 'a medio escribir');
       expect(app.pending.atRisk).toBe(true);
       await leave();
-      expect(await app.save('Ticket/EDIT/ESTADO')).toMatchObject({ estado: 'Abierto' });
+      await app.save('Ticket/EDIT/EDITAR', 400);
+      expect(dialog()!.textContent).toContain('No se pudo guardar');
+      expect(app.router.url).toBe('/ticket?orden=5');
+      expect(value(DESCRIPTION)).toBe('Laptop con pantalla dañada');
+      press(app, 'Entendido');
+      await menu('Clientes');
+      expect(dialog()).toBeNull();
       expect(app.router.url).toBe('/costumer');
+    });
+
+    it('a state still waiting for a question: if it cannot be changed the person stays', async () => {
+      app = await openApp('/ticket');
+      app.router.navigateByUrl('/ticket?orden=9');
+      await app.pause();
+      app.http.expectOne(r => r.url.includes('/Trace/')).flush({ data: [{ id: 1, texto: 'Se revisó', fecha: '2026-12-21', hora: '09:00', idUsuario: 2, tipo: 'text' }] });
+      await app.settle();
+      app.swal.mockReturnValue(new Promise(() => { }) as any);
+      typeIn(app, W + '[formcontrolname=estado]', 'Completado');
+      await app.settle();
+      app.noSave();
+      await leave();
+      await app.save('Ticket/EDIT/NOCHANGEPLEASE');
+      expect(dialog()!.textContent).toContain('No se pudo guardar');
+      expect(openOrder(app)).toBe('9');
+      expect(value(W + '[formcontrolname=estado]')).toBe('Abierto');
+      expect(app.pending.atRisk).toBe(false);
     });
 
     it('a device being written', async () => {

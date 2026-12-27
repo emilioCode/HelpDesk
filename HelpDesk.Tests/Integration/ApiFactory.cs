@@ -191,8 +191,12 @@ namespace HelpDesk.Tests.Integration
         {
             public List<(string To, string Subject, string Body)> Sent { get; } = new List<(string To, string Subject, string Body)>();
 
+            // As the real service when the mail server is down: it answers false, it does not throw.
+            public bool ServerDown { get; set; }
+
             public bool Send(string host, int port, SmtpDeliveryMethod method, bool useDefaultCredentials, bool enableSsl, string emailFrom, string password, string emailTo, string subject, string message, bool isBodyHtml)
             {
+                if (ServerDown) return false;
                 lock (Sent) { Sent.Add((emailTo, subject, message)); }
                 return true;
             }

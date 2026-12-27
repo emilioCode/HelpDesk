@@ -22,7 +22,7 @@ namespace HelpDesk.Core.Services
 
         public async Task<Equipo> AddDevice(Equipo device)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, device.IdSolicitud);
+            _currentUser.EnsureTicketAccess(_unitOfWork, device.IdSolicitud);
             if (_currentUser.IsAuthenticated) device.IdEmpresa = _currentUser.CompanyId;
             device.Habilitado = true;
             await _unitOfWork.DeviceRepository.Add(device);
@@ -40,7 +40,7 @@ namespace HelpDesk.Core.Services
             }
             devices.ForEach(x =>
             {
-                _currentUser.EnsureTicketInCompany(_unitOfWork, x.IdSolicitud);
+                _currentUser.EnsureTicketAccess(_unitOfWork, x.IdSolicitud);
                 if (_currentUser.IsAuthenticated) x.IdEmpresa = _currentUser.CompanyId;
             });
             devices.ForEach(async x =>
@@ -54,14 +54,14 @@ namespace HelpDesk.Core.Services
 
         public IEnumerable<Equipo> GetDevicesByTicketId(int ticketId)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, ticketId);
+            _currentUser.EnsureTicketAccess(_unitOfWork, ticketId);
             var devices = _unitOfWork.DeviceRepository.GetDevicesByTicketId(ticketId);
             return devices;
         }
 
         public async Task<bool> DeleteDevide(int deviceId)
         {
-            RequireOwnCompany(_unitOfWork.DeviceRepository.GetAll().FirstOrDefault(x => x.Id == deviceId));
+            RequireAccess(_unitOfWork.DeviceRepository.GetAll().FirstOrDefault(x => x.Id == deviceId));
             await _unitOfWork.DeviceRepository.Delete(deviceId);
             await _unitOfWork.SaveChangeAsync();
             return true;
@@ -78,7 +78,7 @@ namespace HelpDesk.Core.Services
             if (_currentUser.IsAuthenticated)
             {
                 var persisted = _unitOfWork.DeviceRepository.GetAll().FirstOrDefault(x => x.Id == device.Id);
-                RequireOwnCompany(persisted);
+                RequireAccess(persisted);
                 device.IdEmpresa = persisted.IdEmpresa;
                 device.IdSolicitud = persisted.IdSolicitud;
             }
@@ -88,11 +88,12 @@ namespace HelpDesk.Core.Services
             return device;
         }
 
-        private void RequireOwnCompany(Equipo device)
+        private void RequireAccess(Equipo device)
         {
             if (!_currentUser.IsAuthenticated) return;
             if (device == null) throw new AccessDeniedException();
             _currentUser.RequireCompany(device.IdEmpresa);
+            _currentUser.EnsureTicketAccess(_unitOfWork, device.IdSolicitud);
         }
     }
 }

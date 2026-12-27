@@ -72,12 +72,12 @@ describe('WaitingComponent, the state of an order', () => {
       s.settle({ 'Trace/1/1': { data: traces } });
     });
 
-    it('keeps a state when the call fails, whatever the change was', () => {
+    it('puts the old state back when the call fails', () => {
       const s = withOrder({ estado: 'en Proceso' });
       s.component.ticket.estado = 'Completado';
       s.component.putTicket('ESTADO');
       posted(s, 'ESTADO').flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.component.ticket.estado).toBe('Completado');
+      expect(s.component.ticket.estado).toBe('en Proceso');
     });
 
     it('puts the dates back when the call fails', () => {

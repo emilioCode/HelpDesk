@@ -326,15 +326,20 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.router.navigateByUrl(address, { replaceUrl: true });
   }
 
-  savedDates: any;
+  // What the server has of the order in the window. The form writes on the order as soon as something is chosen, so this is what
+  // it goes back to when the change is not saved, and what tells whether something in it is not saved.
+  private savedOrder: any = null;
+
+  private keepSaved(){
+    this.savedOrder = { id: this.ticket.id };
+    Object.keys(this.ticketForm.controls).forEach(name => this.savedOrder[name] = this.ticket[name]);
+  }
 
   // ---- What is not saved ----
-  // In an order that exists every field is sent when it changes (putTicket) and a refused change of the dates is put back, so what can be
-  // left behind is: a field the server refused or that was still being typed, and what waits for its own button (an activity, a device or a part).
+  // In an order that exists every field is sent when it changes (putTicket), and one the server refuses goes back to what it was. So what can be
+  // left behind is: a field that was still being typed or chosen, and what waits for its own button (an activity, a device or a part).
   // An order or a customer being created is not on the server until "Crear".
   private orderOpen = false;
-  // The fields as the server has them.
-  private saved: any = null;
   private savedItem: any = null;
   private unsentDevices: any[] = null;
   private readonly watched = ['idCliente', 'tipoServicio', 'descripcion', 'estado'];
@@ -363,17 +368,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     return this.option == 'edit' && String(this.ticket.noSecuencia) === wanted.trim();
   }
 
-  private remember(){
-    this.saved = { id: this.ticket.id };
-    this.watched.forEach(name => this.saved[name] = this.ticket[name]);
-  }
-
   private changed(name: string): boolean {
-    if(!this.saved || this.option != 'edit' || this.saved.id !== this.ticket.id) return false;
+    if(!this.savedOrder || this.option != 'edit' || this.savedOrder.id !== this.ticket.id) return false;
     const now = String(this.ticket[name] ?? '');
     // "NOCHANGEPLEASE" is not a state: it is how the screen asks for the order again.
     if(name == 'estado' && !this.service.getStatuses().some(x => x.value == now)) return false;
-    return now !== String(this.saved[name] ?? '');
+    return now !== String(this.savedOrder[name] ?? '');
   }
 
   private written(item: any, names: string[]): boolean {
@@ -444,13 +444,18 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       if(!await sent(() => this.editDevice(this.deviceToEdit))) return false;
       hideModal(this.window('#modalclient5'));
     }
-    if(this.watched.some(name => this.changed(name)) && !await sent(() => this.putTicket(this.changed('estado') ? 'ESTADO' : 'EDITAR'))) return false;
+    if(this.watched.some(name => this.changed(name))){
+      const estado = this.ticket.estado;
+      if(!await sent(() => this.putTicket(this.changed('estado') ? 'ESTADO' : 'EDITAR'))) return false;
+      // The state could not be changed (an order without a technician, for example): the order went back and nothing was saved.
+      if(this.ticket.estado !== estado) return false;
+    }
     return !this.unsaved();
   }
 
   // Forgets what is not saved. The order is an object of the list, so its fields go back to what the server has.
   private drop(){
-    if(this.option == 'edit' && this.saved && this.saved.id === this.ticket.id) Object.assign(this.ticket, this.saved);
+    if(this.option == 'edit' && this.savedOrder && this.savedOrder.id === this.ticket.id) Object.assign(this.ticket, this.savedOrder);
     if(this.option == 'add') this.ticket = {};
     if(this.savedItem){
       const { item, ...fields } = this.savedItem;
@@ -510,11 +515,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     
         if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = dateOnly(this.ticket.fechaInicio);
         if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = dateOnly(this.ticket.fechaTermino);
-        this.savedDates = { fechaInicio: this.ticket.fechaInicio, horaInicio: this.ticket.horaInicio, fechaTermino: this.ticket.fechaTermino, horaTermino: this.ticket.horaTermino };
+        this.keepSaved();
       
     }
-
-    this.remember();
 
     if(doProcess){
       // var element  = document.getElementById('timeline')
@@ -658,7 +661,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.ticket.fechaInicio = res.data.fechaInicio;
         this.ticket.fechaTermino = res.data.fechaTermino;
         this.ticket.horaTermino = res.data.horaTermino;
-        this.remember();
+        this.keepSaved();
         this.service.notify('No:'+ this.ticket.noSecuencia,'','success')
       }
       this.service.isLoading =false;
@@ -705,8 +708,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   getDevices(id){
     this.service.isLoading = true;
-    // The inbox has always asked with the company in the address too.
-    this.service.get('Device/'+ id + (this.mode == 'inbox' ? '/' + this.service.getUser().idEmpresa : ''))
+    this.service.get('Device/'+ id)
       .subscribe(res=>{
         this.devices = res;
         // console.log(  this.devices )
@@ -850,8 +852,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   putTicket(value){
     var option =value.toUpperCase();
-    // The status the order has when the change starts; an error puts it back (it used to be kept only when reopening).
-    var temp = this.ticket.estado;
+    const order = this.ticket;
+    const saved = this.savedOrder;
     var idSolicitud = this.ticket.id;
     
     if(option =='ESTADO'){
@@ -931,7 +933,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         // console.log(res.data)
 
         if(res.code == '5'){
-          this.ticket.estado  = temp;
           this.service.notify(res.title,res.message,res.icon);
         }
          
@@ -939,14 +940,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         // debugger;
         var item = res.data;
+        // Nothing was saved: the server gives back what it was sent.
+        if(res.code == '5' || option == 'NOCHANGEPLEASE') Object.assign(item, saved);
         
         if(item.horaInicio !=null)item.horaInicio = item.horaInicio.split('.')[0];
         if(item.horaTermino !=null)item.horaTermino = item.horaTermino.split('.')[0];          
                 
-        const before = this.saved;
         this.fillModal('edit',item,false)
-        // Nothing was saved in this case: the server only gave back what it received.
-        if(option == 'NOCHANGEPLEASE') this.saved = before;
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
         // this.getTraces(this.ticket.id,this.ticket.idEmpresa)
         
@@ -954,14 +954,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.service.isLoading = false;
       },error => {
         this.service.handleHttpError(error);
-        this.ticket.estado = temp;
-        if (this.savedDates) {
-          this.ticket.fechaInicio = this.savedDates.fechaInicio;
-          this.ticket.horaInicio = this.savedDates.horaInicio;
-          this.ticket.fechaTermino = this.savedDates.fechaTermino;
-          this.ticket.horaTermino = this.savedDates.horaTermino;
-        }
-        // The window was closed while it was being saved: the list shows what the server has.
+        Object.assign(order, saved);
+        // A notice may have put a newer copy of the same order in the window while it was being saved, with what was typed still on it.
+        if(this.ticket !== order && this.ticket?.id === order.id) Object.assign(this.ticket, this.savedOrder);
+        // The window was closed while it was being saved: what was half written in it goes too.
         if(!this.orderOpen) this.drop();
         this.service.isLoading = false;
       });

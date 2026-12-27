@@ -22,13 +22,13 @@ export const routes: Routes = [
   { path: 'user', component: UserComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 3 } },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 1 } },
   { path: 'costumer', component: CostumerComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 1 } },
-  { path: 'ticket', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], runGuardsAndResolvers: 'paramsOrQueryParamsChange', data: { minLevel: 2, mode: 'all', title: 'Ordenes de servicio', orderFallback: '/inbox' } },
+  { path: 'ticket', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], runGuardsAndResolvers: 'paramsOrQueryParamsChange', data: { minLevel: 2, mode: 'all', title: 'Órdenes de servicio', orderFallback: '/inbox' } },
   { path: 'inbox', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], runGuardsAndResolvers: 'paramsOrQueryParamsChange', data: { minLevel: 1, mode: 'inbox', title: 'Buzón' } },
   { path: 'report', component: ReportComponent, canActivate: [AuthGuard], data: { minLevel: 3 } },
   // The lists of tickets (pending to assign, inbox and finished) are one screen; the route says which one it is, which type it shows and its title.
-  { path: 'waiting', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: null, title: 'Ordenes pendiente por asignar' } },
-  { path: 'waiting2', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'workshop', title: 'Ordenes de Servicio de Taller pendiente por asignar' } },
-  { path: 'waiting3', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'onSite', title: 'Ordenes de Servicio a Domicilio pendiente por asignar' } },
-  { path: 'finished', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, mode: 'finished', title: 'Ordenes Completadas' } },
+  { path: 'waiting', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: null, title: 'Órdenes pendiente por asignar' } },
+  { path: 'waiting2', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'workshop', title: 'Órdenes de Servicio de Taller pendiente por asignar' } },
+  { path: 'waiting3', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'onSite', title: 'Órdenes de Servicio a Domicilio pendiente por asignar' } },
+  { path: 'finished', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, mode: 'finished', title: 'Órdenes Completadas' } },
   { path: 'calendar', component: CalendarComponent, canActivate: [AuthGuard], data: { minLevel: 1 } }
 ];

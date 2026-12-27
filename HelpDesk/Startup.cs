@@ -168,7 +168,13 @@ namespace HelpDesk
                     /*defaults: new { controller="App", Action="Index" }*/);
                 endpoints.MapHub<Hubs.HelpDeskHub>("/hub");
             });
-           
+
+            // An address of the API that does not exist is an error, not the page of the application (which answers 200 to anything).
+            app.Map("/api", api => api.Run(context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return context.Response.WriteAsJsonAsync(new { errors = new[] { new { Status = 404, Title = "No encontrado", Detail = "La dirección solicitada no existe." } } });
+            }));
 
             app.UseSpa(spa =>
             {

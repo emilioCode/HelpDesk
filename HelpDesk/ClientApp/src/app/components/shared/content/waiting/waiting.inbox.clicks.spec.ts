@@ -81,12 +81,23 @@ describe('The inbox (Buzón), pressing the buttons', () => {
     });
 
     it('has no plus for a device of the workshop, nor buttons to change the saved ones or the parts', () => {
-      const s = inbox({}, USERS.technician, { 'Device/1/1': [device], 'Part/1/1': [part] });
+      const s = inbox({}, USERS.technician, { 'api/Device/1': [device], 'Part/1/1': [part] });
       expect(plus(s).length).toBe(0);
       expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
       expect(s.element.querySelector(inWindow + ' .hd-devices span[title]')).toBeNull();
       expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
       expect(s.element.querySelector(inWindow + ' .hd-parts span[title]')).toBeNull();
+    });
+
+    it('sees the devices of the order, asked with the same address as in the other lists', () => {
+      const s = openOrders({ mode: 'inbox' }, USERS.technician);
+      press(s, '.hd-order-card');
+      const calls = s.http.match(r => r.url.includes('api/Device/'));
+      expect(calls.map(c => c.request.url)).toEqual(['http://app/api/Device/1']);
+      calls[0].flush([device]);
+      s.detect();
+      expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('Lenovo');
+      s.settle({ 'Trace/1/1': { data: traces } });
     });
 
     it('has no button to approve a completed order', () => {
@@ -122,7 +133,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
     });
 
     it('the pencil of a saved device opens its window and "Editar" sends what was typed', () => {
-      const s = managed({}, { 'Device/1/1': [device] });
+      const s = managed({}, { 'api/Device/1': [device] });
       press(s, inWindow + ' .hd-devices span[title="editar"]');
       typeIn(s, '#modalclient5 [formcontrolname=marca]', 'Dell');
       press(s, /Editar/, '#modalclient5');
@@ -132,7 +143,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
     });
 
     it('the trash of a saved device opens its window and "Eliminar" removes it', () => {
-      const s = managed({}, { 'Device/1/1': [device] });
+      const s = managed({}, { 'api/Device/1': [device] });
       press(s, inWindow + ' .hd-devices span[title="eliminar"]');
       press(s, /Eliminar/, '#modalclient6');
       posted(s, 'Device/Delete/5').flush(done);

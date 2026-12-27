@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Swal from 'sweetalert2';
 import { ApiService } from './services/api.service';
-import { openOrders } from './testing/orders-testing';
+import { openOrders, opened } from './testing/orders-testing';
 import { openScreen, press, Screen, typeIn, USERS } from './testing/screen-testing';
 import { CostumerComponent } from './components/shared/content/costumer/costumer.component';
 import { EmpresaComponent } from './components/shared/content/empresa/empresa.component';
+import { ProfileComponent } from './components/shared/content/profile/profile.component';
 import { ReportComponent } from './components/shared/content/report/report.component';
 import { UserComponent } from './components/shared/content/user/user.component';
 import { HeaderComponent } from './components/shared/header/header.component';
 import { LoginComponent } from './components/shared/login/login.component';
 import { HomeComponent } from './home/home.component';
+import { routes } from './app.routes';
 
 // The tests of the screens replace the dialogs; these ones open them for real and read what the person reads.
 const service = new ApiService(null as any, null as any, 'http://app/', null as any);
@@ -40,8 +42,8 @@ describe('The texts people read are in Spanish and well written', () => {
   });
 
   it('a dialog that names its buttons keeps those names', () => {
-    service.swal({ title: 'x', showCancelButton: true, confirmButtonText: 'Si', cancelButtonText: 'No, ya está completo' });
-    expect(dialog()).toMatchObject({ confirm: 'Si', cancel: 'No, ya está completo' });
+    service.swal({ title: 'x', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No, ya está completo' });
+    expect(dialog()).toMatchObject({ confirm: 'Sí', cancel: 'No, ya está completo' });
   });
 
   it('a person disabled while on the start page is told with "comuníquese"', () => {
@@ -79,5 +81,32 @@ describe('The texts people read are in Spanish and well written', () => {
   it('the list of companies says "Teléfono"', () => {
     const s = openScreen(EmpresaComponent, USERS.root); s.detect();
     expect(texts(s, 'thead th')).toContain('Teléfono');
+  });
+
+  it('the search of the customers in a new order says "Buscar"', () => {
+    const s = openOrders({ mode: 'all' });
+    expect(s.element.querySelector<HTMLInputElement>('#modalclient input[name=table_search]')!.placeholder).toBe('Buscar');
+  });
+
+  it('the profile says "Nombre" and "Correo electrónico"', () => {
+    const s = openScreen(ProfileComponent); s.detect();
+    expect(s.element.querySelector<HTMLInputElement>('#inputName')!.placeholder).toBe('Nombre');
+    expect(s.element.querySelector<HTMLInputElement>('#inputEmail')!.placeholder).toBe('Correo electrónico');
+    expect(texts(s, 'label')).toContain('Correo electrónico');
+  });
+
+  it('"Órdenes" has its accent on the start page and in the titles of the lists', () => {
+    const s = openScreen(HomeComponent); s.detect();
+    const cards = texts(s, '.small-box p');
+    expect(cards.filter(t => /rdenes/.test(t)).length).toBe(4);
+    const titles = routes.map(r => r.data?.['title'] as string).filter(t => /rdenes/.test(t ?? ''));
+    expect(titles.length).toBe(5);
+    [...cards, ...titles].forEach(text => expect(text).not.toMatch(/^Ordenes/));
+  });
+
+  it('completing an order asks "¿Utilizó partes o repuestos?", with "Sí"', () => {
+    const s = withDialogs(opened({ estado: 'en Proceso' }));
+    typeIn(s, '#modal-default [formcontrolname=estado]', 'Completado');
+    expect(dialog()).toMatchObject({ title: '¿Utilizó partes o repuestos?', confirm: 'Sí' });
   });
 });

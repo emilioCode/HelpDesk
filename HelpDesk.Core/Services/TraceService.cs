@@ -23,7 +23,7 @@ namespace HelpDesk.Core.Services
 
         public IEnumerable<CustomTrace> GetTracesById(int ticketId, int businessId)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, ticketId);
+            _currentUser.EnsureTicketAccess(_unitOfWork, ticketId);
             if (_currentUser.IsAuthenticated) businessId = _currentUser.CompanyId;
             var tickets = _unitOfWork.TicketRepository.GetAll().ToList();
             var traces = _unitOfWork.TraceRepository.GetAll().ToList();
@@ -53,7 +53,7 @@ namespace HelpDesk.Core.Services
 
         public async Task<Seguimiento> AddTrace(Seguimiento trace)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, trace.IdSolicitud);
+            _currentUser.EnsureTicketAccess(_unitOfWork, trace.IdSolicitud);
             if (_currentUser.IsAuthenticated)
             {
                 trace.IdEmpresa = _currentUser.CompanyId;
@@ -78,6 +78,7 @@ namespace HelpDesk.Core.Services
                 var persisted = _unitOfWork.TraceRepository.GetAll().FirstOrDefault(x => x.Id == trace.Id);
                 if (persisted == null) throw new AccessDeniedException();
                 _currentUser.RequireCompany(persisted.IdEmpresa);
+                _currentUser.EnsureTicketAccess(_unitOfWork, persisted.IdSolicitud);
                 trace.IdEmpresa = persisted.IdEmpresa;
                 trace.IdSolicitud = persisted.IdSolicitud;
                 trace.IdUsuario = persisted.IdUsuario;
@@ -97,8 +98,7 @@ namespace HelpDesk.Core.Services
             if (_currentUser.IsAuthenticated)
             {
                 _currentUser.RequireCompany(trace.IdEmpresa);
-                var ticket = _unitOfWork.TicketRepository.Query().FirstOrDefault(t => t.Id == trace.IdSolicitud);
-                if (ticket == null || (_currentUser.Level < RoleLevel.Moderator && ticket.IdUsuario != _currentUser.Id)) throw new AccessDeniedException();
+                _currentUser.EnsureTicketAccess(_unitOfWork, trace.IdSolicitud);
             }
             trace.VisibleAlCliente = visible;
             _unitOfWork.TraceRepository.Update(trace);

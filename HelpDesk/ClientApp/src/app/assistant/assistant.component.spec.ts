@@ -145,10 +145,10 @@ describe('the assistant', { timeout: 30000 }, () => {
 
     for (const [text, url, title] of [
       ['mis pendientes', '/inbox', 'Buzón'], ['buzón', '/inbox', 'Buzón'],
-      ['sin asignar', '/waiting', 'Ordenes pendiente por asignar'],
-      ['sin asignar taller', '/waiting2', 'Ordenes de Servicio de Taller pendiente por asignar'],
-      ['sin asignar domicilio', '/waiting3', 'Ordenes de Servicio a Domicilio pendiente por asignar'],
-      ['por aprobar', '/finished', 'Ordenes Completadas'], ['completadas', '/finished', 'Ordenes Completadas']
+      ['sin asignar', '/waiting', 'Órdenes pendiente por asignar'],
+      ['sin asignar taller', '/waiting2', 'Órdenes de Servicio de Taller pendiente por asignar'],
+      ['sin asignar domicilio', '/waiting3', 'Órdenes de Servicio a Domicilio pendiente por asignar'],
+      ['por aprobar', '/finished', 'Órdenes Completadas'], ['completadas', '/finished', 'Órdenes Completadas']
     ]) {
       it(`"${text}" goes to ${url}`, async () => {
         await start('/calendar');
