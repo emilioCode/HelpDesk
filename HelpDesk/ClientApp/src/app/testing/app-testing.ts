@@ -103,7 +103,13 @@ export async function openApp(url: string, user: any = USERS.admin) {
     },
     noSave: () => http.expectNone(r => !READS(r)),
     go: async (to: string) => { const gone = router.navigateByUrl(to); await app.settle(); return gone; },
-    close: () => { hideOpenModals(); fixture.destroy(); element.remove(); document.querySelectorAll('.modal-backdrop').forEach(e => e.remove()); }
+    close: async () => {
+      hideOpenModals();
+      fixture.destroy();
+      element.remove();
+      // A window that closes fades first: its timer must not outlive the page of the tests.
+      await vi.waitFor(() => { if (document.querySelector('.modal-backdrop')) { throw new Error('a window is still closing'); } }, { timeout: 5000, interval: 20 });
+    }
   };
   router.initialNavigation();
   await router.navigateByUrl(url);

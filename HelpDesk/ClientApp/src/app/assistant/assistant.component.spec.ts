@@ -36,7 +36,7 @@ const listed = () => Array.from(app.element.querySelectorAll('#example2 tbody tr
 describe('the assistant', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
   beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
-  afterEach(() => { app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.pushState({}, '', '/'); });
+  afterEach(async () => { await app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.pushState({}, '', '/'); });
 
   describe('where it is', () => {
     it('is on the signed-in screens, closed', async () => {

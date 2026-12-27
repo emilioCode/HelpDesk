@@ -35,7 +35,7 @@ const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + tab
 describe('work in progress', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
   beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
-  afterEach(() => { app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(async () => { await app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('an order that was only looked at does not ask anything', async () => {
     app = await openApp('/ticket?orden=5');
