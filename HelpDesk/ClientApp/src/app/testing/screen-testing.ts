@@ -60,6 +60,9 @@ export interface Screen<T> {
   detect: () => void;
 }
 
+// A server answers with new objects every time. The screens change what they receive, and the test files that run in the same worker share their data.
+const copy = (body: unknown) => structuredClone(body);
+
 /** Builds a screen as the application does, signed in as `user`. The calls it makes while building wait for `answer` or `settle`. */
 export function openScreen<T>(type: Type<T>, user: any = USERS.admin, extra: Provider[] = []): Screen<T> {
   TestBed.resetTestingModule();
@@ -85,13 +88,13 @@ export function openScreen<T>(type: Type<T>, user: any = USERS.admin, extra: Pro
     component: fixture.componentInstance, fixture, element: fixture.nativeElement, service, hub, http, swal,
     answer: (path, body, options) => {
       const req = http.expectOne(r => typeof path === 'string' ? r.url.endsWith(path) : path.test(r.url));
-      req.flush(body as any, options?.status && options.status >= 400 ? { status: options.status, statusText: 'error' } : {});
+      req.flush(copy(body) as any, options?.status && options.status >= 400 ? { status: options.status, statusText: 'error' } : {});
       return req;
     },
     settle: (bodies = {}) => {
       http.match(() => true).forEach(r => {
         const key = Object.keys(bodies).find(k => r.request.url.endsWith(k));
-        r.flush(key ? bodies[key] as any : []);
+        r.flush(key ? copy(bodies[key]) as any : []);
       });
     },
     toasts: () => TestBed.inject(ToastService).toasts().map(t => t.message ? t.title + ': ' + t.message : t.title),
