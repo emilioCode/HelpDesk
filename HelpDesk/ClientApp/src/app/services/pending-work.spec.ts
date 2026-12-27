@@ -31,7 +31,8 @@ const typing = (selector: string, text: string) => {
 };
 const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + table + ' th:not([hidden]) a.btn-link')!.click(); app.detect(); };
 
-describe('work in progress', () => {
+// Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
+describe('work in progress', { timeout: 30000 }, () => {
   beforeAll(() => installPageBehaviors());
   beforeEach(() => { vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true)); });
   afterEach(() => { app.close(); TestBed.resetTestingModule(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
