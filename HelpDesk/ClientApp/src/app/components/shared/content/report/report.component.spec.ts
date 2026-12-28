@@ -29,7 +29,7 @@ describe('ReportComponent', () => {
     it('asks for the data when nothing was chosen', () => {
       const s = open();
       expect(s.component.toSearch()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.stringContaining('datos'), 'info');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.stringContaining('datos'), 'info');
       s.http.expectNone(() => true);
     });
 
@@ -37,7 +37,7 @@ describe('ReportComponent', () => {
       const s = open();
       s.component.request.fechaInicio = '2026-10-01';
       expect(s.component.toSearch()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.stringContaining('fechas'), 'warning');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.stringContaining('fechas'), 'warning');
     });
 
     it('sends what was typed in the filters', () => {
@@ -87,7 +87,7 @@ describe('ReportComponent', () => {
       s.component.request.tipoSolicitud = 'Servicio Taller';
       s.component.toSearch();
       s.answer('Ticket/GetJsonTicket', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
     });
 
     it('clears what was chosen', () => {

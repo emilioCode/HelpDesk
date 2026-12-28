@@ -19,6 +19,7 @@ import { NgIf, NgFor, DatePipe } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
 import { TicketTimelineComponent } from '../ticket-shared/ticket-timeline.component';
 import { TicketPartsComponent } from '../ticket-shared/ticket-parts.component';
+import { DialogService } from '../../../../ui/dialog.service';
 import { TicketItemDialogsComponent } from '../ticket-shared/ticket-item-dialogs.component';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 
@@ -187,12 +188,16 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private pendingOrder: string | null = null;
   private openedByLink = false;
 
+  private dialogs = inject(DialogService);
+  // The fields just chosen that wait for an answer.
+  private asking: string[] = [];
   private pending = inject(PendingWork);
   private stopWatching = this.pending.register(this.openWork());
 
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
     this.stopWatching();
+    this.interrupt();
     this.address.unsubscribe();
     // A window left open would leave its dimmed background over the next screen.
     this.leaving = true;
@@ -316,6 +321,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   // The order window was closed: the address no longer says which order is open.
   orderClosed(){
+    this.interrupt();
     if(this.leaving) return;
     this.openedByLink = false;
     this.orderOpen = false;
@@ -355,9 +361,35 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       save: () => this.saveAll(),
       drop: () => this.drop(),
       keeps: to => this.keeps(to),
+      interrupt: () => this.interrupt(),
       address: () => this.orderOpen && this.option == 'edit' && (this.mode == 'all' || this.mode == 'inbox')
         ? this.path(this.router.url) + '?orden=' + this.ticket.noSecuencia : null
     };
+  }
+
+  // Takes back what is being asked about the order: what had been chosen for it goes back to what the server has.
+  private interrupt(){
+    if(this.savedOrder && this.savedOrder.id === this.ticket?.id) this.asking.forEach(name => this.ticket[name] = this.savedOrder[name]);
+    this.asking = [];
+    this.dialogs.withdraw(this);
+  }
+
+  // Goes on with the answer to a question about the order in the window. `fields` are what was just chosen for it.
+  private async afterAsking<T>(fields: string[], question: Promise<T | null | undefined>, then: (answer: T | null) => void){
+    const order = this.ticket;
+    const chosen = fields.map(name => [name, order[name]] as const);
+    this.asking = fields;
+    const answer = await question;
+    // Taken back: nothing is done.
+    if(answer === undefined || this.ticket?.id !== order.id) return;
+    this.asking = [];
+    // A notice may have put a newer copy of the order in the window while the question was open.
+    chosen.forEach(([name, value]) => this.ticket[name] = value);
+    then(answer);
+  }
+
+  private confirmChange(fields: string[], title: string, message: string, action: string, then: (yes: boolean) => void){
+    return this.afterAsking(fields, this.dialogs.confirm({ title, message, action, owner: this }), answer => then(answer === true));
   }
 
   private path(url: string): string { return url.split('?')[0]; }
@@ -472,13 +504,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
     // Sending it would empty the date.
     if(this.halfWrittenDate){
-      this.service.swal(this.service.messages.titleDateNotApplied, this.service.messages.incompleteDate, 'warning');
+      this.service.notify(this.service.messages.titleDateNotApplied, this.service.messages.incompleteDate, 'warning');
       return false;
     }
     if(this.writingCostumer){
       if(this.costumerForm.invalid){
         this.costumerForm.markAllAsTouched();
-        this.service.swal(this.service.messages.titleRequiredFields, this.service.messages.fillRequiredFields, 'warning');
+        this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.fillRequiredFields, 'warning');
         return false;
       }
       if(!await sent(() => this.addClient())) return false;
@@ -639,11 +671,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }else if(this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
       if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
       ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-        this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
         return false;
       }
       if(this.deviceForm.invalid){
-        this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
         return false;
       }
       item.id =  this.i++;
@@ -688,21 +720,21 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   add(){
     // The customer, the type of request and the type of service are required (the form says so); the state is always set.
     if(this.ticketForm.invalid || this.service.validate(this.ticket.estado)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
       return false;
     }
     if(this.ticket.tipoSolicitud == this.service.requestTypes.onSite && this.service.validate(this.ticket.descripcion)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.enterReportedFailure,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.enterReportedFailure,'warning');
       return false;
     }
 
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
 
     if(this.devices.length == 0 && this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
-      this.service.swal(this.service.messages.mustHaveDevice,'','warning');
+      this.service.notify(this.service.messages.mustHaveDevice,'','warning');
       return false;
     }
     this.ticket.idUsuario = parseInt(this.ticket.idUsuario);
@@ -736,7 +768,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   addDevices(idSolicitud){
     if(this.devices.length == 0){
-      this.service.swal(this.service.messages.mustHaveDevice,'','warning');
+      this.service.notify(this.service.messages.mustHaveDevice,'','warning');
       return false;
     }
     this.service.isLoading = true;
@@ -903,9 +935,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         const url = res.data.url;
         const done = () => this.service.notify('Enlace copiado','Compártalo con el cliente: '+url,'success');
         if(navigator.clipboard){
-          navigator.clipboard.writeText(url).then(done,()=>this.service.swal('Enlace de seguimiento',url,'info'));
+          navigator.clipboard.writeText(url).then(done,()=>this.service.notify('Enlace de seguimiento',url,'info'));
         }else{
-          this.service.swal('Enlace de seguimiento',url,'info');
+          this.service.notify('Enlace de seguimiento',url,'info');
         }
       },error => {
         this.service.handleHttpError(error);
@@ -913,12 +945,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       });
   }
 
+  // Saves the order. A change of state or of technician and the approval are asked first: then it returns the promise of the question.
   putTicket(value){
     var option =value.toUpperCase();
-    const order = this.ticket;
-    const saved = this.savedOrder;
-    var idSolicitud = this.ticket.id;
-    
+    const number = this.ticket.noSecuencia;
+    const unchanged = "NOCHANGEPLEASE";
+
     if(option =='ESTADO'){
       var variable = this.ticket.estado.toUpperCase();
       if(this.ticket.idUsuario == '0'){
@@ -926,70 +958,38 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         variable = '';
       }
       switch (variable) {
-
         case this.service.ticketStatuses.open.toUpperCase():
-        var response = confirm(this.service.messages.confirmReopenTicket);
-        if(!response){
-    
-          // this.getTickets(this.service.getUser().id,"*")
-          // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-          option = "NOCHANGEPLEASE";
-         
-        }
+          return this.confirmChange(['estado'], 'Reabrir la orden No. ' + number, this.service.messages.confirmReopenTicket, 'Reabrir orden',
+            yes => this.sendOrder(yes ? option : unchanged));
         case this.service.ticketStatuses.inProgress.toUpperCase():
-          // var response = confirm(this.service.messages.confirmReopenTicket);
-          // if(!response){
-      
-          //   // this.getTickets(this.service.getUser().id,"*")
-          //   // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-          //   option = "NOCHANGEPLEASE";
-          
-          // }
-          break;
         case this.service.ticketStatuses.completed.toUpperCase():
-        
-        // var response = confirm('Utilizó partes o repuestos?\nDesea cerrar la orden?');
-        // if(!response){
-         
-        //   option = "NOCHANGEPLEASE";
-        // }
           break;
         default:
-          option = "NOCHANGEPLEASE";
+          option = unchanged;
           break;
       }
     }else if(option =='USUARIO'){
       // A new order (no number yet) is not assigned until it is created.
-      if(!this.ticket.noSecuencia){
+      if(!number){
         return false;
       }
-
-      var response = confirm(this.service.messages.confirmAssignTicket);
-      if(!response){
-  
-        // this.getTickets(this.service.getUser().id,"*")
-        // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-        // this.fillModal('edit',this.ticket)
-        option = "NOCHANGEPLEASE";
-      }
-    }else if(option =='EDITAR'){
-
+      return this.confirmChange(['idUsuario'], 'Asignar la orden No. ' + number, this.service.messages.confirmAssignTicket, 'Asignar orden',
+        yes => this.sendOrder(yes ? option : unchanged));
     }else if(option =='APROBAR'){
-      var response = confirm(this.service.messages.confirmCompleteTicket);
-      // option ='EDITAR';
-      if(!response){
-        
-        // this.getTickets(this.service.getUser().id,"*")
-        // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-        // this.fillModal('edit',this.ticket)
-        option = "NOCHANGEPLEASE";
-      }else{
-        this.ticket.aprobadoPor = this.service.getUser().id;
-      }
-    }else{
-      this.service.swal(this.service.messages.optionRequired,'','error');
-      option = "NOCHANGEPLEASE";
+      return this.confirmChange([], 'Completar la orden No. ' + number, this.service.messages.confirmCompleteTicket, 'Confirmar completado', yes => {
+        if(yes) this.ticket.aprobadoPor = this.service.getUser().id;
+        this.sendOrder(yes ? option : unchanged);
+      });
+    }else if(option !='EDITAR'){
+      this.service.notify(this.service.messages.optionRequired,'','error');
+      option = unchanged;
     }
+    this.sendOrder(option);
+  }
+
+  private sendOrder(option: string){
+    const order = this.ticket;
+    const saved = this.savedOrder;
     this.service.isLoading = true;
     this.pending.saving<any>(this.service.post('Ticket/EDIT/'+option, this.ticket))
       .subscribe(res=>{
@@ -1040,12 +1040,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   editAsAdministrator(){
     var todo='EDITAR';
     if(this.option =='edit' && this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase()){
-      this.service.swal(this.service.messages.titleClosedOrder,this.service.messages.closedOrderAdjustment, 'warning');
+      this.service.notify(this.service.messages.titleClosedOrder,this.service.messages.closedOrderAdjustment, 'warning');
       this.ticket.estado = "NOCHANGEPLEASE";
       todo = 'ESTADO';
     }else if(this.option =='edit'){
       if( !(this.service.getLevel(this.service.getUser().acceso)>1) ){
-        this.service.swal(this.service.messages.titleAdjustmentNotApplied,this.service.messages.noAdminPermissionToAdjust, 'error');
+        this.service.notify(this.service.messages.titleAdjustmentNotApplied,this.service.messages.noAdminPermissionToAdjust, 'error');
         this.ticket.estado = "NOCHANGEPLEASE";
         todo = 'ESTADO';
       }
@@ -1060,7 +1060,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   setEstatus(){
     if(this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase() && this.traces.length == 0){
-      this.service.swal(this.service.messages.titleRequiredActivities,this.service.messages.activityRequired,'warning');
+      this.service.notify(this.service.messages.titleRequiredActivities,this.service.messages.activityRequired,'warning');
       this.ticket.estado = "NOCHANGEPLEASE";
       this.putTicket('ESTADO');
       document.getElementById("li_activity").classList.remove('active');
@@ -1069,52 +1069,28 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       document.getElementById("activity").classList.remove('active');
       document.getElementById("timeline").classList.add('active');
     } else if(this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase()){
-      this.service.swal({
+      this.afterAsking(['estado'], this.dialogs.choose<'yes' | 'no' | 'cancel'>({
         title: this.service.messages.usedPartsQuestion,
-        text: this.service.messages.addPartQuestion,
-        type: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: this.service.messages.yes,
-        cancelButtonText:this.service.messages.noOrderIsComplete
-      }).then((result) => {
-        // debugger;
-        var res = String(result.dismiss);
-        if(res =="undefined") res = String(result.value);
-        // console.log(result);
-        switch(res){
-  
-          case 'overlay':
-          this.ticket.estado = "NOCHANGEPLEASE";
-          this.putTicket('ESTADO');
-            break;
-  
-          case 'cancel':
-          this.putTicket('ESTADO');
-            break;
-  
-          case 'true':
-          this.ticket.estado = "NOCHANGEPLEASE";
-          /* */
+        message: this.service.messages.addPartQuestion,
+        tone: 'question',
+        owner: this,
+        buttons: [
+          { label: 'Cancelar', value: 'cancel', variant: 'ghost' },
+          { label: this.service.messages.noOrderIsComplete, value: 'no', variant: 'secondary' },
+          { label: this.service.messages.yes, value: 'yes', variant: 'primary', focus: true }
+        ]
+      }), answer => {
+        // Only "No, ya está completo" completes the order; "Sí" goes to the parts, and anything else leaves it as it was.
+        if(answer !== 'no') this.ticket.estado = "NOCHANGEPLEASE";
+        if(answer === 'yes'){
           document.getElementById("li_activity").classList.remove('active')
           document.getElementById("li_settings").classList.add('active')
-          
+
           document.getElementById("activity").classList.remove('active')
           document.getElementById("settings").classList.add('active')
-          
-          /* */
-          this.putTicket('ESTADO');
-            break;
-  
-          default:
-          this.ticket.estado = "NOCHANGEPLEASE";
-          this.putTicket('ESTADO');
-            break;
         }
-  
-  
-      })
+        this.putTicket('ESTADO');
+      });
     }else{
       this.putTicket('ESTADO');
     }
@@ -1147,7 +1123,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.costumer.idEmpresa = this.service.getUser().idEmpresa;
 
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
@@ -1188,7 +1164,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addPartOne(part){
     if(part.cantidad <1 || this.service.isNullorEmpty(part.noSerial) || this.service.isNullorEmpty(part.descripcion)
     || this.service.isNullorEmpty(part.cantidad) ){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
       return false;
     }
     this.service.isLoading = true;
@@ -1245,11 +1221,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addDeviceOne(item){
     if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
     ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
     if(this.deviceForm.invalid){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
       return false;
     }
     item.id = 0;
@@ -1270,7 +1246,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   editPartUsed(part){
     if(part.cantidad <1 || this.service.isNullorEmpty(part.noSerial) || this.service.isNullorEmpty(part.descripcion)
     || this.service.isNullorEmpty(part.cantidad) ){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
       return false;
     }
     this.service.isLoading = true;
@@ -1355,7 +1331,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   editDevice(part){
     if(this.service.validateTrim(part.marca) || this.service.validateTrim(part.fallaReportada)
     ||this.service.validateTrim(part.modelo) ||this.service.validateTrim(part.noSerial)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
     this.service.isLoading = true;

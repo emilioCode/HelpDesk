@@ -50,8 +50,7 @@ export async function openApp(url: string, user: any = USERS.admin) {
   });
   if (user) { new SessionStore().store('user', user); }
   const service = TestBed.inject(ApiService);
-  const swal = vi.fn(() => Promise.resolve({ value: true }));
-  service.swal = swal as any;
+  const notify = vi.spyOn(service, 'notify');
   vi.spyOn(console, 'log').mockImplementation(() => { });
   vi.spyOn(console, 'error').mockImplementation(() => { });
   // The calendar of the library needs a real layout.
@@ -71,7 +70,7 @@ export async function openApp(url: string, user: any = USERS.admin) {
   ];
 
   const app = {
-    service, swal, http, hub, router, element, fixture,
+    service, notify, http, hub, router, element, fixture,
     pending: TestBed.inject(PendingWork),
     toasts: () => TestBed.inject(ToastService).toasts().map(t => t.title),
     /** Everything that was asked to the server so far ("GET Ticket/2/*"). */

@@ -163,6 +163,10 @@
 .hd-toast-text span { color: var(--muted); }
 .hd-toast-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
 .hd-toast-close:hover, .hd-toast-close:focus-visible { color: var(--ink); }
+.hd-toast.hd-toast-error { border-left-color: var(--danger); }
+.hd-toast.hd-toast-error hd-icon { color: var(--danger); }
+.hd-toast.hd-toast-info { border-left-color: var(--accent); }
+.hd-toast.hd-toast-info hd-icon { color: var(--accent); }
 @keyframes hd-toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hd-toast { animation: none; } }
 @media (max-width: 600px) { .hd-toasts { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
@@ -195,4 +199,33 @@
   body:has(.hd-chat) app-waiting .form-group.hd-schedule > .form-group:first-child { grid-column: 1 / -1; }
   body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-6 { grid-column: 1 / -1; }
   body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-3 { grid-column: span 6; }
+}
+
+/* Dialogs (hd-dialog): the native <dialog>, above the windows of the screens. The box covers it, so a press on the dialog itself is outside. */
+.hd-dialog { width: min(460px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px #0A101C40; font-family: var(--font-primary); text-align: left; }
+.hd-dialog-lg { width: min(720px, calc(100vw - 32px)); }
+.hd-dialog:not([open]) { display: none; }
+.hd-dialog:focus { outline: none; }
+.hd-dialog::backdrop { background: var(--scrim); }
+.hd-dialog-box { padding: 22px 24px; }
+.hd-dialog-head { display: flex; align-items: flex-start; gap: 12px; }
+.hd-dialog-heading { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hd-dialog-title { margin: 0; font: 600 18px/1.35 var(--font-primary); color: var(--ink); }
+.hd-dialog-text { margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; white-space: pre-line; }
+.hd-dialog-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-md); font-weight: 800; font-size: 18px; background: var(--accent-soft); color: var(--accent); }
+.hd-dialog-warn { background: var(--prog-bg); color: var(--prog-fg); }
+.hd-dialog-danger { background: var(--open-bg); color: var(--danger); }
+.hd-dialog-cross { flex: none; width: 32px; height: 32px; margin: -4px -8px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.hd-dialog-cross:hover { color: var(--ink); }
+.hd-dialog-cross:focus-visible { outline: 2px solid var(--accent); }
+.hd-dialog-body { margin-top: 16px; }
+.hd-dialog-body::after { content: ""; display: table; clear: both; }
+.hd-dialog-body:not(:has(*)) { display: none; }
+.hd-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.hd-dialog-foot:not(:has(button, a)) { display: none; }
+.hd-dialog-foot .hd-btn, .hd-dialog-foot .btn { min-height: 44px; margin: 0; }
+@media (max-width: 480px) {
+  .hd-dialog-box { padding: 18px 16px; }
+  .hd-dialog-foot .hd-btn, .hd-dialog-foot .btn { flex: 1 1 100%; }
+  .hd-dialog .row > [class*="col-xs-"] { width: 100%; }
 }

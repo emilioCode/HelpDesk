@@ -25,8 +25,7 @@ function adding(user: any = USERS.admin): Orders {
 
 describe('WaitingComponent, the order', () => {
   const alertSpy = vi.fn();
-  const confirmSpy = vi.fn(() => true);
-  beforeEach(() => { alertSpy.mockClear(); confirmSpy.mockReset(); confirmSpy.mockReturnValue(true); vi.stubGlobal('alert', alertSpy); vi.stubGlobal('confirm', confirmSpy); });
+  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('the window', () => {
@@ -90,7 +89,7 @@ describe('WaitingComponent, the order', () => {
       const s = openOrders({ mode: 'all' });
       s.component.fillModal('edit', order());
       s.http.match(() => true).forEach(r => r.flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' }));
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
       expect(s.service.isLoading).toBe(false);
     });
   });
@@ -101,13 +100,13 @@ describe('WaitingComponent, the order', () => {
     it('asks for the minimum data', () => {
       const s = adding();
       expect(s.component.add()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.completeMinimumOrderData, 'warning');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.completeMinimumOrderData, 'warning');
     });
 
     it('asks for the reported failure on an order on site', () => {
       const s = adding(); complete(s, { descripcion: '' });
       expect(s.component.add()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.enterReportedFailure, 'warning');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.enterReportedFailure, 'warning');
     });
 
     it('does not let a technician create orders', () => {
@@ -115,7 +114,7 @@ describe('WaitingComponent, the order', () => {
       s.component.fillModal('add', {}); s.settle(); s.detect();
       complete(s);
       expect(s.component.add()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleAccessDenied, '', 'error');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleAccessDenied, '', 'error');
     });
 
     it('creates the order, keeps what the server gave and tells the others', () => {
@@ -134,7 +133,7 @@ describe('WaitingComponent, the order', () => {
       const s = adding(); complete(s, { tipoSolicitud: 'Servicio Taller' });
       s.component.devices = [];
       expect(s.component.add()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.mustHaveDevice, '', 'warning');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.mustHaveDevice, '', 'warning');
       s.http.expectNone(r => r.url.endsWith('api/Ticket') && r.method === 'POST');
     });
 
@@ -154,7 +153,7 @@ describe('WaitingComponent, the order', () => {
       s.component.add();
       s.http.expectOne(r => r.url.endsWith('api/Ticket')).flush({ ...done, data: { id: 51, noSecuencia: 14 } });
       s.http.expectOne(r => r.url.endsWith('Device/PostArray')).flush({ code: '0', title: 'No', message: 'Falló', icon: 'warning' });
-      expect(s.swal).toHaveBeenCalledWith('No', 'Falló', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('No', 'Falló', 'warning');
       expect(s.component.devices.length).toBe(1);
     });
 
@@ -170,7 +169,7 @@ describe('WaitingComponent, the order', () => {
       const s = adding(); complete(s);
       s.component.add();
       s.http.expectOne(r => r.url.endsWith('api/Ticket')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
 
@@ -190,14 +189,14 @@ describe('WaitingComponent, the order', () => {
     it('asks for the brand, the model, the serial and the failure', () => {
       const s = workshop();
       expect(s.component.addDeviceList(device({ marca: '' }))).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.deviceDataRequired, 'info');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.deviceDataRequired, 'info');
     });
 
     it('does not take a device with a value too long', () => {
       const s = workshop();
       s.component.deviceForm.patchValue({ marca: 'x'.repeat(51) });
       expect(s.component.addDeviceList(device({ marca: 'x'.repeat(51) }))).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.deviceDataTooLong, 'info');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.deviceDataTooLong, 'info');
     });
 
     it('lists the device, with the company, and closes the adding row', () => {
@@ -230,14 +229,14 @@ describe('WaitingComponent, the order', () => {
       s.component.addDevicePostOne(device());
       s.http.expectOne(r => r.url.endsWith('Device/PostOne')).flush({ code: '0', title: 'No', message: 'Falló', icon: 'warning' });
       expect(s.component.devices).toEqual([]);
-      expect(s.swal).toHaveBeenCalledWith('No', 'Falló', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('No', 'Falló', 'warning');
     });
 
     it('shows the error when sending a device fails', () => {
       const s = withOrder();
       s.component.addDevicePostOne(device());
       s.http.expectOne(r => r.url.endsWith('Device/PostOne')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
   });
 
@@ -249,7 +248,7 @@ describe('WaitingComponent, the order', () => {
       expect(s.component.addPartOne(part({ cantidad: 0 }))).toBe(false);
       expect(s.component.addPartOne(part({ noSerial: '' }))).toBe(false);
       expect(s.component.editPartUsed(part({ descripcion: '' }))).toBe(false);
-      expect(s.swal).toHaveBeenCalledTimes(3);
+      expect(s.notify).toHaveBeenCalledTimes(3);
     });
 
     it('adds a part to the order and tells the others', () => {
@@ -269,7 +268,7 @@ describe('WaitingComponent, the order', () => {
       expect(s.component.parts).toEqual([]);
       s.component.addPartOne(part());
       s.http.expectOne(r => r.url.endsWith('api/Part')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledTimes(2);
+      expect(s.notify).toHaveBeenCalledTimes(2);
     });
 
     it('edits a part', () => {
@@ -288,7 +287,7 @@ describe('WaitingComponent, the order', () => {
       s.answer('Part/1/1', []);
       s.component.editPartUsed(part());
       s.http.expectOne(r => r.url.endsWith('Part/Put')).flush({}, { status: 500, statusText: 'Error' });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
 
     it('removes a part', () => {
@@ -370,7 +369,7 @@ describe('WaitingComponent, the order', () => {
       s.component.trace = { texto: 'Nota' };
       s.component.addTrace();
       s.http.expectOne(r => r.url.endsWith('api/Trace') && r.method === 'POST').flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
 
     it('marks an activity as favourite or as the solution', () => {
@@ -409,7 +408,7 @@ describe('WaitingComponent, the order', () => {
       const s = withOrder();
       s.component.sendTracking();
       s.http.expectOne(r => r.url.endsWith('Tracking/Email/1')).flush({ code: '5', title: 'Sin correo', message: 'El cliente no tiene correo', icon: 'warning' });
-      expect(s.swal).toHaveBeenCalledWith('Sin correo', 'El cliente no tiene correo', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Sin correo', 'El cliente no tiene correo', 'warning');
     });
 
     it('shows the error when sending fails', () => {
@@ -430,7 +429,7 @@ describe('WaitingComponent, the order', () => {
       Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
       s.component.copyTrackingLink();
       s.http.expectOne(r => r.url.endsWith('Tracking/Link/1')).flush({ data: { url: 'https://x/t/def' } });
-      expect(s.swal).toHaveBeenCalledWith('Enlace de seguimiento', 'https://x/t/def', 'info');
+      expect(s.notify).toHaveBeenCalledWith('Enlace de seguimiento', 'https://x/t/def', 'info');
     });
 
     it('shows the link when the copy is refused', async () => {
@@ -438,7 +437,7 @@ describe('WaitingComponent, the order', () => {
       const s = withOrder();
       s.component.copyTrackingLink();
       s.http.expectOne(r => r.url.endsWith('Tracking/Link/1')).flush({ data: { url: 'https://x/t/abc' } });
-      await vi.waitFor(() => expect(s.swal).toHaveBeenCalledWith('Enlace de seguimiento', 'https://x/t/abc', 'info'));
+      await vi.waitFor(() => expect(s.notify).toHaveBeenCalledWith('Enlace de seguimiento', 'https://x/t/abc', 'info'));
     });
 
     it('shows the error when the link cannot be made', () => {
@@ -459,7 +458,7 @@ describe('WaitingComponent, the order', () => {
     it('does not let a technician create customers', () => {
       const s = withOrder({}, USERS.technician, 'inbox');
       expect(s.component.addClient()).toBe(false);
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleAccessDenied, '', 'error');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleAccessDenied, '', 'error');
     });
 
     it('creates the customer without the empty fields, chooses it and tells the others', () => {
@@ -483,7 +482,7 @@ describe('WaitingComponent, the order', () => {
       expect(s.hub.invoke).not.toHaveBeenCalled();
       s.component.addClient();
       s.http.expectOne(r => r.url.endsWith('api/Costumer')).flush({ errors: [{ detail: 'Caído' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
     });
   });
 });

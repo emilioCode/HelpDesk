@@ -187,7 +187,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
           });
         }
         var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
-        this.service.swal(title, message, 'warning');
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -215,7 +215,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
           });
         }
         var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
-        this.service.swal(title, message, 'warning');
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });

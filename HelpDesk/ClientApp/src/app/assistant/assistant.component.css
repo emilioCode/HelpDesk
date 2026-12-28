@@ -1,4 +1,4 @@
-/* Above the order window (1050), below the questions (1058, 1060) and the toasts (2000). */
+/* Above the order window (1050), below the toasts (2000). The dialogs (<dialog>) are above everything. */
 .hd-fab { position: fixed; right: 16px; bottom: 16px; z-index: 1055; width: 54px; height: 54px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 30px #0A101C40; cursor: pointer; }
 .hd-fab:hover { filter: brightness(0.92); }
 button:focus-visible, a:focus-visible, .hd-chat-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -23,8 +23,6 @@ header span { font-size: 12px; color: var(--muted); }
 .hd-chat-options button:hover:enabled { border-color: var(--accent); }
 .hd-chat-options small { display: block; font-size: 12px; color: var(--muted); }
 .hd-chat-options hd-badge { flex: none; white-space: nowrap; }
-.hd-chat-question { display: flex; flex-wrap: wrap; gap: 6px; }
-.hd-chat-question button { min-height: 40px; }
 
 .hd-chat-move { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .hd-chat-move b { color: var(--ink); font-weight: 600; }

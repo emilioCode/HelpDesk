@@ -18,7 +18,7 @@ export class FormWork implements OpenWork {
     const form = this.options.form();
     if (form.invalid) {
       form.markAllAsTouched();
-      this.service.swal(this.service.messages.titleRequiredFields, this.service.messages.fillRequiredFields, 'warning');
+      this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.fillRequiredFields, 'warning');
       return false;
     }
     const good = await this.pending.sent(this.options.save);

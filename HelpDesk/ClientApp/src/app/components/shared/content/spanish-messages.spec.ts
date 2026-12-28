@@ -33,7 +33,7 @@ describe('The notices are in Spanish', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
       press(s, 'Guardar', '.modal-footer');
       s.http.expectOne(r => r.url.endsWith(put)).error(new ProgressEvent('error'));
-      expect(s.swal).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
     });
 
     it('"Guardar" with wrong data shows the title and the explanation of the server', () => {
@@ -41,14 +41,14 @@ describe('The notices are in Spanish', () => {
       press(s, 'Guardar', '.modal-footer');
       s.http.expectOne(r => r.url.endsWith(put))
         .flush({ title: 'Datos no válidos', errors: { Nombre: ["'Nombre' no debería estar vacío."] } }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Datos no válidos', "'Nombre' no debería estar vacío.", 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Datos no válidos', "'Nombre' no debería estar vacío.", 'warning');
     });
   });
 
   it('the switch of a customer without an answer from the server says it was not completed', () => {
     const s = pressRow(screens[0].open, 1);
     s.http.expectOne(r => r.url.endsWith('Costumer/Put/2')).error(new ProgressEvent('error'));
-    expect(s.swal).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
   });
 
   it('"Crear" of a company without an answer from the server says it was not completed', () => {
@@ -58,7 +58,7 @@ describe('The notices are in Spanish', () => {
     typeIn(s, '[formcontrolname=secuenciaticket]', '1');
     press(s, 'Crear', '.modal-footer');
     s.http.expectOne(r => r.url.endsWith('api/Business/1') && r.method === 'POST').error(new ProgressEvent('error'));
-    expect(s.swal).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
   });
 
   describe('the name of an account', () => {
@@ -98,20 +98,20 @@ describe('The notices are in Spanish', () => {
       const s = filled('Servicio Taller');
       // "Crear" is disabled until there is a device, so the check behind it is called directly.
       s.component.add();
-      expect(s.swal).toHaveBeenCalledWith('Debe tener al menos un dispositivo', '', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Debe tener al menos un dispositivo', '', 'warning');
       s.http.expectNone(r => r.method === 'POST' && r.url.endsWith('api/Ticket'));
     });
 
     it('an unknown change asks to choose an option', () => {
       const s = openOrders({ mode: 'all' });
       s.component.putTicket('otra');
-      expect(s.swal).toHaveBeenCalledWith('Debe elegir una opción', '', 'error');
+      expect(s.notify).toHaveBeenCalledWith('Debe elegir una opción', '', 'error');
     });
   });
 
   it('a refusal without a text says access was denied', () => {
     const s = openScreen(CostumerComponent); s.detect();
     s.answer('Costumer/2/*', null, { status: 403 });
-    expect(s.swal).toHaveBeenCalledWith('Acceso denegado', 'No tiene permisos para acceder', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Acceso denegado', 'No tiene permisos para acceder', 'warning');
   });
 });

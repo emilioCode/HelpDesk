@@ -35,7 +35,7 @@ describe('EmpresaComponent', () => {
     const s = openScreen(EmpresaComponent);
     s.detect();
     s.answer('Business/2', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the window of a company', () => {
@@ -106,7 +106,7 @@ describe('EmpresaComponent', () => {
       const s = ready('add');
       s.component.add();
       s.http.expectOne(r => r.method === 'POST').flush({ title: 'Datos no válidos', errors: { razonSocial: ['Falta'] } }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Datos no válidos', 'Falta', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Datos no válidos', 'Falta', 'warning');
     });
 
     it('edits a company and tells the others', () => {
@@ -123,7 +123,7 @@ describe('EmpresaComponent', () => {
       const s = ready('edit');
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('Business/Put/2')).error(new ProgressEvent('error'));
-      expect((s.swal.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
+      expect((s.notify.mock.calls[0] as any[])[1]).toContain('No se pudo completar');
     });
 
     it('disables a company and tells the others', () => {
@@ -138,7 +138,7 @@ describe('EmpresaComponent', () => {
       const s = ready('delete');
       s.component.delete();
       s.http.expectOne(r => r.url.endsWith('Business/Put/2')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Aviso', 'No', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'No', 'warning');
     });
   });
 
@@ -174,7 +174,7 @@ describe('EmpresaComponent', () => {
       const s = open();
       s.hub.emit('refresh', 'empresa', 1, 0, 0);
       s.answer('Business/2', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
   });
 

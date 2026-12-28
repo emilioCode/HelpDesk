@@ -1,7 +1,7 @@
 import { COMPANY, CUSTOMER_EMAIL, Order, unique } from '../support/api.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { waitForMail } from '../support/mail.ts';
-import { OrdersScreen, signIn } from '../support/orders-screen.ts';
+import { answer, OrdersScreen, signIn } from '../support/orders-screen.ts';
 
 test.describe('Completadas as an administrator', () => {
   let order: Order;
@@ -32,8 +32,10 @@ test.describe('Completadas as an administrator', () => {
   });
 
   test('the order is reopened', async ({ page }) => {
-    page.once('dialog', dialog => dialog.accept());
-    await finished.saved(() => finished.state.selectOption('Abierto'));
+    await finished.saved(async () => {
+      await finished.state.selectOption('Abierto');
+      await answer(page, 'Reabrir orden');
+    });
     await expect(finished.row(order)).toHaveCount(0);
 
     await finished.load();
@@ -44,8 +46,10 @@ test.describe('Completadas as an administrator', () => {
   });
 
   test('the order is approved and leaves the list', async ({ page }) => {
-    page.once('dialog', dialog => dialog.accept());
-    await finished.saved(() => finished.general.getByText('Aprobar', { exact: true }).click());
+    await finished.saved(async () => {
+      await finished.general.getByText('Aprobar', { exact: true }).click();
+      await answer(page, 'Confirmar completado');
+    });
     await expect(finished.row(order)).toHaveCount(0);
 
     await finished.load();

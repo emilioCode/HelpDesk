@@ -34,13 +34,12 @@ async function visit(url: string, user: any = USERS.admin) {
   });
   new SessionStore().store('user', user);
   const service = TestBed.inject(ApiService);
-  const swal = vi.fn(() => Promise.resolve({ value: true }));
-  service.swal = swal as any;
+  const notify = vi.spyOn(service, 'notify');
   const http = TestBed.inject(HttpTestingController);
   const harness = await RouterTestingHarness.create();
   const router = TestBed.inject(Router);
   const app = {
-    service, swal, http, hub, router,
+    service, notify, http, hub, router,
     element: harness.fixture.nativeElement as HTMLElement,
     detect: () => harness.detectChanges(),
     /** What the server has for each call that waits for an answer. */
@@ -64,7 +63,7 @@ const box = (app: App) => app.element.querySelector<HTMLInputElement>('input[nam
 const listed = (app: App) => Array.from(app.element.querySelectorAll('#example2 tbody tr, .box-body table tbody tr')).map(tr => tr.textContent!.replace(/\s+/g, ' ').trim());
 const orderWindow = (app: App) => app.element.querySelector<HTMLElement>('#modal-default')!;
 const isOpen = (app: App) => orderWindow(app).classList.contains('in');
-const notFound = (app: App) => app.swal.mock.calls.filter((c: any[]) => c[0] === 'Orden no encontrada').length;
+const notFound = (app: App) => app.notify.mock.calls.filter((c: any[]) => c[0] === 'Orden no encontrada').length;
 const settled = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('links into the screens', () => {
@@ -211,7 +210,7 @@ describe('links into the screens', () => {
         app.settle();
         expect(app.router.url).toBe('/inbox?orden=5');
         expect(isOpen(app)).toBe(true);
-        expect(app.swal).not.toHaveBeenCalled();
+        expect(app.notify).not.toHaveBeenCalled();
       });
 
       it('says an order they cannot see was not found', async () => {
@@ -219,14 +218,14 @@ describe('links into the screens', () => {
         app.settle({ 'Ticket/4/unique': [order()] });
         await settled();
         expect(isOpen(app)).toBe(false);
-        expect(app.swal).toHaveBeenCalledWith('Orden no encontrada', 'No se encontró esa orden entre las que puede ver.', 'warning');
+        expect(app.notify).toHaveBeenCalledWith('Orden no encontrada', 'No se encontró esa orden entre las que puede ver.', 'warning');
         expect(app.router.url).toBe('/inbox');
       });
 
       it('is still kept out of the list of all the orders without a number', async () => {
         const app = await visit('/ticket', USERS.technician);
         expect(app.router.url).toBe('/');
-        expect(app.swal).toHaveBeenCalledWith(app.service.messages.titleAccessDenied, app.service.messages.noPermissionToAccess, 'warning');
+        expect(app.notify).toHaveBeenCalledWith(app.service.messages.titleAccessDenied, app.service.messages.noPermissionToAccess, 'warning');
       });
     });
   });
@@ -268,7 +267,7 @@ describe('links into the screens', () => {
       app.detect();
       expect(dates(app)).toEqual(['2026-10-01', '']);
       app.http.expectNone(() => true);
-      expect(app.swal).not.toHaveBeenCalled();
+      expect(app.notify).not.toHaveBeenCalled();
     });
 
     it('leaves empty what it does not understand', async () => {

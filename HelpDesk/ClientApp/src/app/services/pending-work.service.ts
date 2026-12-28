@@ -19,6 +19,8 @@ export interface OpenWork {
   keeps(to: string): boolean;
   /** The link that opens the same thing again, if there is one. */
   address?(): string | null;
+  /** Takes back what it is asking: the person is going somewhere else without having answered. */
+  interrupt?(): void;
 }
 
 export type LeaveAnswer = 'save' | 'discard' | 'stay';
@@ -96,6 +98,8 @@ export class PendingWork implements OnDestroy {
 export const leaveGuard: CanDeactivateFn<unknown> = (_screen, _route, _state, next) => {
   const pending = inject(PendingWork);
   // Without a session there is nothing to save any more.
-  if (!inject(ApiService).getUser() || !pending.wouldLose(next.url)) { return true; }
+  if (!inject(ApiService).getUser()) { return true; }
+  if (pending.work && !pending.work.keeps(next.url)) { pending.work.interrupt?.(); }
+  if (!pending.wouldLose(next.url)) { return true; }
   return pending.leave(inject(LeaveQuestion));
 };

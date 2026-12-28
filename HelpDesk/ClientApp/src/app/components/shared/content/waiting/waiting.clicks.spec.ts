@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openOrders, order, customers, done, inWindow, opened, Orders, posted, traces, part, device } from '../../../../testing/orders-testing';
-import { press, typeIn, USERS } from '../../../../testing/screen-testing';
+import { press, typeIn, USERS, reply } from '../../../../testing/screen-testing';
 
 // The buttons of the screen pressed one by one, as a person would, instead of calling the methods.
 describe('WaitingComponent, pressing the buttons', () => {
   const alertSpy = vi.fn();
-  const confirmSpy = vi.fn(() => true);
-  beforeEach(() => { alertSpy.mockClear(); confirmSpy.mockReset(); confirmSpy.mockReturnValue(true); vi.stubGlobal('alert', alertSpy); vi.stubGlobal('confirm', confirmSpy); });
+  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('the list', () => {
@@ -80,18 +79,20 @@ describe('WaitingComponent, pressing the buttons', () => {
       req.flush({ code: '1', data: order({ estado: 'en Proceso' }) });
     });
 
-    it('choosing a technician sends the assignment', () => {
+    it('choosing a technician sends the assignment', async () => {
       const s = opened({ idUsuario: 0, estado: 'Abierto' }, USERS.admin, 'all', { 'User/2/*': [{ id: 4, nombre: 'Carlos', cuentaUsuario: 'tecnico1' }] });
       s.component.users = [{ id: 4, nombre: 'Carlos', cuentaUsuario: 'tecnico1' }]; s.detect();
       typeIn(s, inWindow + ' [formcontrolname=idUsuario]', '4');
+      await reply('Asignar orden');
       const req = posted(s, 'Ticket/EDIT/USUARIO');
       expect(req.request.body).toMatchObject({ id: 1 });
       req.flush({ code: '1', data: order({ idUsuario: 4 }) });
     });
 
-    it('"Aprobar" approves a completed order', () => {
+    it('"Aprobar" approves a completed order', async () => {
       const s = opened({ estado: 'Completado', aprobadoPor: null, fechaTermino: '2026-10-06T00:00:00', horaTermino: '17:00:00' });
       press(s, 'Aprobar');
+      await reply('Confirmar completado');
       posted(s, 'Ticket/EDIT/APROBAR').flush({ code: '1', data: order({ estado: 'Completado', aprobadoPor: 2 }) });
     });
   });
@@ -209,12 +210,16 @@ describe('WaitingComponent, pressing the buttons', () => {
     const fields = (s: Orders, window: string) => Object.fromEntries(Array.from(s.element.querySelectorAll(window + ' .form-group'))
       .map(g => [g.querySelector('label')!.textContent!.replace(':', '').trim(), g.querySelector('input')!.value]));
 
-    it('the windows to edit and to remove a device show each value next to its name', () => {
+    it('the window to edit a device shows each value next to its name, and the one to remove it says which one it is', () => {
       const s = withDevice();
       s.element.querySelector<HTMLElement>(inWindow + ' span[data-target="#modalclient6"]')!.click(); s.detect();
       const shownValues = { 'Descripción': 'Laptop', 'Falla reportada': 'No enciende', 'Marca': 'Lenovo', 'Modelo': 'E14', 'Serial No.': 'SN1' };
-      expect(fields(s, '#modalclient6')).toEqual(shownValues);
       expect(fields(s, '#modalclient5')).toEqual(shownValues);
+      const remove = s.element.querySelector('#modalclient6')!;
+      expect(remove.querySelector('.hd-dialog-title')!.textContent).toBe('¿Eliminar el equipo Laptop?');
+      expect(remove.querySelector('.hd-dialog-text')!.textContent).toBe('Lenovo · E14 · SN1. Esta acción no se puede deshacer.');
+      expect(remove.querySelector('[data-autofocus]')!.textContent).toBe('Cancelar');
+      expect(remove.querySelector('.hd-btn-danger')!.textContent).toBe('Eliminar equipo');
     });
 
     it('"Cerrar" of the window reloads the devices', () => {

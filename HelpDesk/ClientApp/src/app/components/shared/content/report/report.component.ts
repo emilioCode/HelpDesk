@@ -111,12 +111,12 @@ export class ReportComponent implements OnInit, OnDestroy, DoCheck {
 
     if(this.service.validateTrim(this.request.tipoSolicitud) && this.service.validateTrim(this.request.fechaInicio)
     && this.service.validateTrim(this.request.fechaTermino)){
-      this.service.swal(this.service.messages.titleRequiredFields,'Favor suministrar los datos para proceder con la consulta.','info');
+      this.service.notify(this.service.messages.titleRequiredFields,'Favor suministrar los datos para proceder con la consulta.','info');
       return false;
     } 
     else if(this.service.validateTrim(this.request.tipoSolicitud)  && (this.service.validateTrim(this.request.fechaInicio)
     || this.service.validateTrim(this.request.fechaTermino)  ) ){
-      this.service.swal(this.service.messages.titleRequiredFields,'Favor suministrar las fechas para proceder con la consulta.','warning');
+      this.service.notify(this.service.messages.titleRequiredFields,'Favor suministrar las fechas para proceder con la consulta.','warning');
       return false;
     }
 

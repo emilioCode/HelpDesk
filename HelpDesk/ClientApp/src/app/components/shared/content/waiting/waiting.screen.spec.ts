@@ -5,7 +5,7 @@ import { openScreen, USERS } from '../../../../testing/screen-testing';
 
 describe('WaitingComponent, the lists', () => {
   const alertSpy = vi.fn();
-  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('lists every order on the screen of all the orders', () => {
@@ -51,7 +51,7 @@ describe('WaitingComponent, the lists', () => {
     const s = openScreen(WaitingComponent, USERS.admin, [routeWith({ mode: 'all' })]);
     s.detect();
     s.answer(/api\/Ticket\/2\/\*$/, { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('real-time notices', () => {
@@ -93,7 +93,7 @@ describe('WaitingComponent, the lists', () => {
       const s = openOrders({ mode: 'all' });
       s.hub.emit('refresh', 'ticket', 1, 0, 0);
       s.answer(/api\/Ticket\/2\/\*$/, {}, { status: 500 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
       s.hub.emit('refresh', 'costumer', 1, 0, 0);
       s.answer(/api\/Costumer\/2\/\*$/, {}, { status: 500 });
     });

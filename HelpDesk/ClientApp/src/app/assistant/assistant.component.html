@@ -22,13 +22,6 @@
               }
             </div>
           }
-          @case ('question') {
-            <div class="hd-chat-question" role="group" aria-label="Cambios sin guardar">
-              <button hdButton size="sm" variant="primary" type="button" (click)="choose('save')">Guardar y seguir</button>
-              <button hdButton size="sm" type="button" (click)="choose('discard')">Seguir sin guardar</button>
-              <button hdButton size="sm" type="button" (click)="choose('stay')">Quedarme</button>
-            </div>
-          }
           @case ('move') {
             <div class="hd-chat-move">
               <span>Le llevé a <b>{{ entry.to.name }}</b> · <a [href]="href(entry.to.link)" (click)="visit($event, entry.to)">{{ readable(entry.to.link) }}</a> · {{ entry.time }}</span>

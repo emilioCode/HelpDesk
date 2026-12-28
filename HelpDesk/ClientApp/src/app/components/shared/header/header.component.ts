@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../ui/dialog.service';
 import { HdIconComponent } from '../../../ui/hd-icon.component';
 import { ShellState } from '../../../ui/shell-state.service';
 import { ThemeService } from '../../../ui/theme.service';
@@ -15,7 +16,7 @@ import { ThemeService } from '../../../ui/theme.service';
 export class HeaderComponent {
   menuOpen = false;
 
-  constructor(public service: ApiService, public shell: ShellState, public theme: ThemeService) { }
+  constructor(public service: ApiService, public shell: ShellState, public theme: ThemeService, private dialogs: DialogService) { }
 
   get initials(): string {
     const name: string = this.service.getUser().nombre || '';
@@ -42,25 +43,15 @@ export class HeaderComponent {
 
   signOut() {
     this.menuOpen = false;
-    this.service.swal({
+    this.dialogs.confirm({
       title: '¿Cerrar Sesión?',
-      text: "No se guardarán cambios que no han sido guardados previamente.",
-      type: 'info',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33'
-    }).then((result) => {
-      if (result.value) {
-        this.service.swal({
-          title: 'Cerrando Sesión',
-          html: '<i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i> <span class="sr-only">Cargando...</span>',
-          timer: 2000,
-          showCancelButton: false,
-          showConfirmButton: false
-        }).then((result) => {
-          this.service.closeSession();
-        });
+      message: 'No se guardarán cambios que no han sido guardados previamente.',
+      action: 'Cerrar sesión'
+    }).then(yes => {
+      if (yes) {
+        this.service.closeSession();
+        this.service.notify('Sesión cerrada', '', 'success');
       }
-    })
+    });
   }
 }

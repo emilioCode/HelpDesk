@@ -37,15 +37,34 @@ describe('toasts', () => {
     expect(el.querySelector('.hd-toast')).toBeNull();
   });
 
-  it('are used by notify for a success, while anything else stays a window', () => {
+  it('keep an error until the person closes it, and show the same one once', () => {
+    const toast = TestBed.inject(ToastService);
+    toast.stay('Error', 'Sin conexión');
+    toast.stay('Error', 'Sin conexión');
+    ['a', 'b', 'c', 'd'].forEach(t => toast.show(t));
+    vi.advanceTimersByTime(60_000);
+    expect(toast.toasts().map(t => t.title)).toEqual(['Error']);
+    toast.stay('1'); toast.stay('2'); toast.stay('3');
+    expect(toast.toasts().map(t => t.title)).toEqual(['1', '2', '3']);
+    toast.show('Listo');
+    toast.clearStaying();
+    expect(toast.toasts().map(t => t.title)).toEqual(['Listo']);
+  });
+
+  it('are what notify uses: a success fades, an error or an information stays, always as text', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([]), SessionStore, ApiService, { provide: 'BASE_URL', useValue: 'http://app/' }] });
     const service = TestBed.inject(ApiService);
-    const swal = vi.fn();
-    service.swal = swal as any;
+    const fixture = TestBed.createComponent(HdToastsComponent);
     service.notify('Listo', 'ok', 'success');
-    expect(swal).not.toHaveBeenCalled();
-    expect(TestBed.inject(ToastService).toasts().length).toBe(1);
-    service.notify('No', 'Falló', 'warning');
-    expect(swal).toHaveBeenCalledWith('No', 'Falló', 'warning');
+    service.notify('No', '<img src=x>', 'warning');
+    service.notify('Enlace', 'https://x/t/1', 'info');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.hd-toast-error[role=alert]')!.textContent).toContain('<img src=x>');
+    expect(el.querySelector('img')).toBeNull();
+    vi.advanceTimersByTime(60_000);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.hd-toast strong')).map(e => e.textContent)).toEqual(['No', 'Enlace']);
+    expect(el.querySelector('.hd-toast-info')).not.toBeNull();
   });
 });

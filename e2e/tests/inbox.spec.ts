@@ -1,6 +1,6 @@
 import { dayOf, Order, unique } from '../support/api.ts';
 import { expect, test } from '../support/fixtures.ts';
-import { OrdersScreen, signIn } from '../support/orders-screen.ts';
+import { answer, OrdersScreen, signIn } from '../support/orders-screen.ts';
 
 test.describe('Buzón as a technician', () => {
   let order: Order;
@@ -129,7 +129,7 @@ test.describe('Buzón as a technician', () => {
     await expect(inbox.state).toHaveValue('Abierto');
     await inbox.saved(async () => {
       await inbox.state.selectOption('Completado');
-      await page.getByRole('button', { name: 'No, ya está completo' }).click();
+      await answer(page, 'No, ya está completo');
     });
     await expect(inbox.state).toHaveValue('Completado');
 
@@ -166,7 +166,8 @@ test.describe('Buzón as an administrator', () => {
     await expect(inbox.partRow(before)).toHaveCount(0);
 
     await inbox.partRow(after).getByTitle('eliminar').click();
-    await page.locator('#modalclient4').getByRole('button', { name: 'Eliminar' }).click();
+    await expect(page.locator('#modalclient4').getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await answer(page, 'Eliminar parte');
     await expect(inbox.partRow(after)).toHaveCount(0);
 
     await inbox.reloadAndOpen(order);

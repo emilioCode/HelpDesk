@@ -12,7 +12,7 @@ import { internalLink } from './services/return-link.service';
 import { SessionService } from './services/session.service';
 import { SessionStore } from './services/session-store.service';
 import { hideModal } from './ui/page-behaviors';
-import { fakeHub, press, typeIn, USERS } from './testing/screen-testing';
+import { fakeHub, press, typeIn, USERS, reply } from './testing/screen-testing';
 import { orders } from './testing/orders-testing';
 
 // From the link to the screen, through the sign-in: the whole application with its own routes and guard, on the address and the storage
@@ -40,14 +40,13 @@ async function load() {
     ]
   });
   const service = TestBed.inject(ApiService);
-  const swal = vi.fn((..._: any[]) => Promise.resolve({ value: true }));
-  service.swal = swal as any;
+  const notify = vi.spyOn(service, 'notify');
   const reload = vi.spyOn(service, 'reload').mockImplementation(() => { });
   const http = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(AppComponent);
   const app = {
-    service, swal, reload, http, router,
+    service, notify, reload, http, router,
     element: fixture.nativeElement as HTMLElement,
     detect: () => fixture.detectChanges(),
     settle: () => {
@@ -84,6 +83,7 @@ async function signIn(app: App, user: any): Promise<App> {
 async function signOut(app: App) {
   press(app, '.hd-avatar');
   press(app, 'Cerrar sesión');
+  await reply('Cerrar sesión');
   await app.rest();
   expect(loginShown(app)).toBe(true);
 }
@@ -135,7 +135,7 @@ describe('returning to the opened link after signing in', () => {
   it('a wrong password does not lose it', async () => {
     const login = await open('/ticket?orden=5');
     expect(await signIn(login, null)).toBe(login);
-    expect(login.swal).toHaveBeenCalledWith('Acceso Denegado', expect.any(String), 'error');
+    expect(login.notify).toHaveBeenCalledWith('Acceso Denegado', expect.any(String), 'error');
     expect(loginShown(login)).toBe(true);
     await signIn(login, USERS.admin);
     expect(address()).toBe('/ticket?orden=5');
@@ -144,14 +144,14 @@ describe('returning to the opened link after signing in', () => {
   it('a technician goes to the order in the inbox', async () => {
     const app = await signIn(await open('/ticket?orden=5'), USERS.technician);
     expect(address()).toBe('/inbox?orden=5');
-    expect(app.swal).not.toHaveBeenCalled();
+    expect(app.notify).not.toHaveBeenCalled();
   });
 
   it('a technician is still told they cannot see the reports', async () => {
     const app = await signIn(await open('/report?tipo=taller'), USERS.technician);
     expect(address()).toBe('/');
-    expect(app.swal).toHaveBeenCalledTimes(1);
-    expect(app.swal).toHaveBeenCalledWith(app.service.messages.titleAccessDenied, app.service.messages.noPermissionToAccess, 'warning');
+    expect(app.notify).toHaveBeenCalledTimes(1);
+    expect(app.notify).toHaveBeenCalledWith(app.service.messages.titleAccessDenied, app.service.messages.noPermissionToAccess, 'warning');
     app.http.expectNone(r => r.url.endsWith('Ticket/GetJsonTicket'));
   });
 
@@ -187,7 +187,7 @@ describe('returning to the opened link after signing in', () => {
         app.settle();
         await signOut(app);
         app.settle();
-        app.swal.mockClear();
+        app.notify.mockClear();
         typeIn(app, '#login-user', 'alguien');
         typeIn(app, '#login-pwd', 'algo');
         press(app, 'Ingresar');
@@ -195,7 +195,7 @@ describe('returning to the opened link after signing in', () => {
         await app.rest();
         expect(app.reload).toHaveBeenCalledTimes(1);
         expect(alert).not.toHaveBeenCalled();
-        expect(app.swal).not.toHaveBeenCalled();
+        expect(app.notify).not.toHaveBeenCalled();
         app.http.expectNone(() => true);
         expect(app.element.querySelector('app-waiting')).toBeNull();
       });

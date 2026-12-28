@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { device, done, inWindow, openOrders, opened, order, Orders, part, posted, shown, traces } from '../../../../testing/orders-testing';
-import { press, typeIn, USERS } from '../../../../testing/screen-testing';
+import { press, typeIn, USERS, reply, shownDialog } from '../../../../testing/screen-testing';
 
 const rows = (s: Orders) => Array.from(s.element.querySelectorAll('#example2 tbody tr')).map(r => r.querySelector('td')!.textContent!.trim());
 const completed = { estado: 'Completado', fechaTermino: '2026-10-06T00:00:00', horaTermino: '17:00:00' };
@@ -11,8 +11,7 @@ const plus = (s: Orders) => Array.from(s.element.querySelectorAll<HTMLElement>(i
 const inbox = (over: any = {}, user: any = USERS.technician, answers: Record<string, unknown> = {}) => opened({ idUsuario: user.id, ...over }, user, 'inbox', answers);
 
 describe('The inbox (Buzón), pressing the buttons', () => {
-  const confirmSpy = vi.fn(() => true);
-  beforeEach(() => { confirmSpy.mockReset(); confirmSpy.mockReturnValue(true); vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', confirmSpy); });
+  beforeEach(() => { vi.stubGlobal('alert', vi.fn()); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('the list', () => {
@@ -110,10 +109,11 @@ describe('The inbox (Buzón), pressing the buttons', () => {
   describe('a person who manages orders', () => {
     const managed = (over: any = {}, answers: Record<string, unknown> = {}) => inbox(over, USERS.admin, answers);
 
-    it('choosing a technician asks and sends the assignment', () => {
+    it('choosing a technician asks and sends the assignment', async () => {
       const s = managed({ estado: 'Abierto', idUsuario: 0 }, { 'User/2/*': [{ id: 4, nombre: 'Carlos', cuentaUsuario: 'tecnico1' }] });
       typeIn(s, inWindow + ' [formcontrolname=idUsuario]', '4');
-      expect(confirmSpy).toHaveBeenCalledWith(s.service.messages.confirmAssignTicket);
+      expect(shownDialog()).toMatchObject({ text: s.service.messages.confirmAssignTicket, buttons: ['Cancelar', 'Asignar orden'] });
+      await reply('Asignar orden');
       const req = posted(s, 'Ticket/EDIT/USUARIO');
       expect(String(req.request.body.idUsuario)).toBe('4');
       req.flush({ code: '1', data: order({ idUsuario: 4 }) });

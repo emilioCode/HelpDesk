@@ -90,7 +90,7 @@ describe('A date of an order written with the keyboard', () => {
     expect(sent(s)).toHaveLength(0);
     expect(field.value).toBe('2026-10-05');
     expect(s.component.ticket.fechaInicio).toBe('2026-10-05');
-    expect(s.swal.mock.calls.some(call => call[1] === (s.service.messages as any)[message])).toBe(true);
+    expect(s.notify.mock.calls.some(call => call[1] === (s.service.messages as any)[message])).toBe(true);
   });
 
   it('refused by the server says why and shows the saved date', () => {
@@ -100,7 +100,7 @@ describe('A date of an order written with the keyboard', () => {
     posted(s, 'Ticket/EDIT/EDITAR').flush({ errors: [{ detail: 'La fecha de inicio no puede ser anterior.' }] }, { status: 400, statusText: 'Error' });
     s.detect();
     expect(date(s).value).toBe('2026-10-05');
-    expect(s.swal.mock.calls.some(call => call[1] === 'La fecha de inicio no puede ser anterior.')).toBe(true);
+    expect(s.notify.mock.calls.some(call => call[1] === 'La fecha de inicio no puede ser anterior.')).toBe(true);
   });
 
   it('typed and not sent counts as work that is not saved, and saving it sends it', async () => {
