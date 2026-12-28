@@ -19,6 +19,7 @@ services:
         condition: service_completed_successfully
     environment:
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+      E2E_ROOT_PASSWORD: ${E2E_ROOT_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
       E2E_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
       E2E_TECH_PASSWORD: ${E2E_TECH_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
       E2E_MAIL_PASSWORD: ${E2E_MAIL_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}

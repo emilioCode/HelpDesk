@@ -1,7 +1,7 @@
 # End-to-end tests (Playwright)
 
 They open the application in a real browser and do what a person does with an order in **Buzón** (`/inbox`) and **Completadas**
-(`/finished`). They run **only on your computer**: they are not part of the CI and no check depends on them.
+(`/finished`), and switch the assistant of a company off and on. They run **only on your computer**: they are not part of the CI and no check depends on them.
 
 They use their own stack, the Compose project `helpdesk-e2e`, with its own database, mail catcher and secrets. Your usual stack
 (project `helpdesk`) and your `.env` are not read or changed, and both can run at the same time.
@@ -37,7 +37,7 @@ and repeat `npm test`: each test creates its own order. After changing the appli
 | `npm run test:debug` | Step by step with the inspector |
 | `npm run report` | Opens the report of the last run, with a screenshot and a trace of each failure |
 
-To look around by hand, open http://localhost:8093 with `e2e.admin` or `e2e.tecnico` and the password in `.env.e2e`. The messages the
+To look around by hand, open http://localhost:8093 with `e2e.root`, `e2e.admin` or `e2e.tecnico` and the password in `.env.e2e`. The messages the
 application sends are in http://localhost:8094.
 
 ## Environment variables
@@ -48,7 +48,7 @@ All are optional and are read by `stack:up` when it creates `.env.e2e`. To chang
 |---|---|
 | `E2E_PORT` | `8093`, the application |
 | `E2E_MAIL_PORT` | `8094`, the mail catcher |
-| `E2E_ADMIN_PASSWORD`, `E2E_TECH_PASSWORD` | Random. Only letters, digits and `. _ - / :` |
+| `E2E_ROOT_PASSWORD`, `E2E_ADMIN_PASSWORD`, `E2E_TECH_PASSWORD` | Random. Only letters, digits and `. _ - / :` |
 
 The password of SQL Server and the keys of the application are always random. `.env.e2e` is ignored by git and deleted by `stack:down`.
 If it is lost while the database still exists, delete the stack with `docker compose -p helpdesk-e2e down -v`.
@@ -59,7 +59,7 @@ If it is lost while the database still exists, delete the stack with `docker com
 |---|---|
 | `tests/` | The scenarios |
 | `support/` | Sign-in, the orders screen, and the API calls that prepare the order of each test |
-| `db/seed.sql` | One fictional company, an administrator, a technician and a customer |
+| `db/seed.sql` | One fictional company, a root, an administrator, a technician and a customer |
 | `scripts/stack.mjs`, `docker-compose.e2e.yml` | The stack |
 
 ## Writing tests

@@ -1,7 +1,7 @@
 [
   {
     "input": {
-      "Id": 18,
+      "Id": 19,
       "RazonSocial": "RazonSocial-text",
       "SectorComercial": "SectorComercial-text",
       "Rnc": "Rnc-text",
@@ -10,15 +10,16 @@
       "Contrasena": "Contrasena-text",
       "Url": "Url-text",
       "Host": "Host-text",
-      "Port": 22,
+      "Port": 23,
       "Direccion": "Direccion-text",
-      "Image": "AQIT",
+      "Image": "AQIU",
       "NoAutorizacion": "NoAutorizacion-text",
       "Secuenciaticket": "Secuenciaticket-text",
-      "Limit": 20,
+      "Limit": 21,
       "CondicionesTaller": "CondicionesTaller-text",
       "CondicionesDomicilio": "CondicionesDomicilio-text",
-      "Habilitado": true
+      "Habilitado": true,
+      "AsistenteHabilitado": true
     },
     "output": {
       "RazonSocial": "RazonSocial-text",
@@ -29,15 +30,16 @@
       "Contrasena": "Contrasena-text",
       "Url": "Url-text",
       "Host": "Host-text",
-      "Port": 22,
+      "Port": 23,
       "Direccion": "Direccion-text",
-      "Image": "AQIT",
+      "Image": "AQIU",
       "NoAutorizacion": "NoAutorizacion-text",
       "Secuenciaticket": "Secuenciaticket-text",
-      "Limit": 20,
+      "Limit": 21,
       "CondicionesTaller": "CondicionesTaller-text",
       "CondicionesDomicilio": "CondicionesDomicilio-text",
-      "Id": 18,
+      "AsistenteHabilitado": true,
+      "Id": 19,
       "Habilitado": true
     }
   },
@@ -60,7 +62,8 @@
       "Limit": null,
       "CondicionesTaller": null,
       "CondicionesDomicilio": null,
-      "Habilitado": null
+      "Habilitado": null,
+      "AsistenteHabilitado": null
     },
     "output": {
       "RazonSocial": null,
@@ -79,13 +82,14 @@
       "Limit": null,
       "CondicionesTaller": null,
       "CondicionesDomicilio": null,
+      "AsistenteHabilitado": null,
       "Id": 0,
       "Habilitado": null
     }
   },
   {
     "input": {
-      "Id": 18,
+      "Id": 19,
       "RazonSocial": "RazonSocial-text",
       "SectorComercial": "SectorComercial-text",
       "Rnc": "Rnc-text",
@@ -94,15 +98,16 @@
       "Contrasena": "Contrasena-text",
       "Url": "Url-text",
       "Host": "Host-text",
-      "Port": 22,
+      "Port": 23,
       "Direccion": "Direccion-text",
       "Image": null,
       "NoAutorizacion": "NoAutorizacion-text",
       "Secuenciaticket": "Secuenciaticket-text",
-      "Limit": 20,
+      "Limit": 21,
       "CondicionesTaller": "CondicionesTaller-text",
       "CondicionesDomicilio": "CondicionesDomicilio-text",
-      "Habilitado": true
+      "Habilitado": true,
+      "AsistenteHabilitado": true
     },
     "output": {
       "RazonSocial": "RazonSocial-text",
@@ -113,15 +118,16 @@
       "Contrasena": "Contrasena-text",
       "Url": "Url-text",
       "Host": "Host-text",
-      "Port": 22,
+      "Port": 23,
       "Direccion": "Direccion-text",
       "Image": null,
       "NoAutorizacion": "NoAutorizacion-text",
       "Secuenciaticket": "Secuenciaticket-text",
-      "Limit": 20,
+      "Limit": 21,
       "CondicionesTaller": "CondicionesTaller-text",
       "CondicionesDomicilio": "CondicionesDomicilio-text",
-      "Id": 18,
+      "AsistenteHabilitado": true,
+      "Id": 19,
       "Habilitado": true
     }
   },

@@ -18,5 +18,7 @@
         public int? Limit { get; set; }
         public string CondicionesTaller { get; set; }
         public string CondicionesDomicilio { get; set; }
+        // Whether the people of the company see the floating assistant. Only ROOT changes it. Null only on the way in: "not said".
+        public bool? AsistenteHabilitado { get; set; } = true;
     }
 }

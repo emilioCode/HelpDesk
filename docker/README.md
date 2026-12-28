@@ -41,6 +41,12 @@ starts and does not start while one is missing or wrong. Never reuse the example
 
 The company mail password is stored encrypted and needs a wider column. Databases created before this change must run `db/migrations/001-widen-company-mail-password.sql` once. Plain-text user passwords are converted to hashes the first time each user signs in; a stored mail password is encrypted the next time its company is saved. The customer tracking page needs `db/migrations/002-order-tracking.sql` (a new table and a column of the activities); run it once too.
 
+The assistant switch of each company needs `db/migrations/003-company-assistant.sql` (a new column of the companies; every existing company keeps the assistant). Run it **before** starting the new version: without the column the new version cannot read the companies and nobody can sign in. The version that is running ignores the column, so it can stay up meanwhile.
+
+```sh
+docker compose exec -T db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -i /dev/stdin' < db/migrations/003-company-assistant.sql
+```
+
 ### Reading the e-mails the application sends
 
 Tickets send e-mail (assigned, completed, approved) through the mail server saved in each company. To see those messages without sending anything out, start the stack with the mail catcher:

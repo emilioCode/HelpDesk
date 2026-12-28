@@ -20,5 +20,7 @@
         public string CondicionesTaller { get; set; }
         public string CondicionesDomicilio { get; set; }
         public bool? Habilitado { get; set; }
+        // Missing keeps what is stored (and means true for a new company).
+        public bool? AsistenteHabilitado { get; set; }
     }
 }

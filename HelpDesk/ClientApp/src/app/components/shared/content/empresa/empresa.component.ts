@@ -54,8 +54,15 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       port: [null],
       direccion: ['', Validators.maxLength(150)],
       condicionesTaller: [''],
-      condicionesDomicilio: ['']
+      condicionesDomicilio: [''],
+      // Not nullable, so a new company starts with it on.
+      asistenteHabilitado: this.formBuilder.nonNullable.control(true)
     });
+  }
+
+  // Only ROOT sees and changes the assistant switch; the server ignores it from anybody else.
+  isRoot(): boolean {
+    return this.service.getUser()?.acceso === this.service.roles.root;
   }
 
   // The form holds what the person types; the rest of the company (id, image, limit...) stays in this.empresa.

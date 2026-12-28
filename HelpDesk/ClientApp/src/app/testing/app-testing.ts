@@ -65,6 +65,7 @@ export async function openApp(url: string, user: any = USERS.admin) {
   const mine = ALL_ORDERS.filter(o => o.idUsuario === 4);
 
   const bodies: [RegExp, unknown][] = [
+    [/Business\/Assistant$/, { asistenteHabilitado: true }],
     [/Ticket\/2\/\*$/, ALL_ORDERS], [/Ticket\/\d+\/unique$/, mine], [/Costumer\/\d+\/\*$/, CUSTOMERS], [/User\/2\/\*$/, PEOPLE],
     [/numbersOfTickets/, { data: {} }], [/Trace\/\d+\/\d+$/, { data: [] }], [/GetJsonTicket$/, []], [/api\/Event$/, { data: [] }], [/Tracking\//, TRACKED]
   ];

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ApiService } from './services/api.service';
 import { SessionService } from './services/session.service';
 import { ReturnLink } from './services/return-link.service';
@@ -26,11 +26,19 @@ export class AppComponent implements OnInit {
   // The tracking page of an order (/t/<token>) is open to the customer: no sign in, no menu.
   publicPage = location.pathname.startsWith('/t/');
   private returnLink = inject(ReturnLink);
+  // Whether the company of the person has the assistant. Asked on every load and never kept: the sign-in loads the page again, so a
+  // change shows on reload or on signing in. While it is not known (asking, or the request failed) there is no chat.
+  assistantOn = signal(false);
 
   ngOnInit(){
     if (!this.publicPage) {
       this.returnLink.start();
       this.session.start();
+      if (this.service.getUser()) {
+        this.service.get('Business/Assistant').subscribe(
+          (res: any) => this.assistantOn.set(res?.asistenteHabilitado === true),
+          () => { /* without an answer there is no chat until the next load */ });
+      }
     }
     // Any image that fails to load (corrupt data, missing file) shows the default photo instead of a broken icon.
     document.addEventListener('error', (event: any) => {

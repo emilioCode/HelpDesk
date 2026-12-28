@@ -46,6 +46,7 @@ namespace HelpDesk.Core.Services
             }
             business.Contrasena = _secretProtector.Protect(business.Contrasena);
             business.Habilitado = true;
+            business.AsistenteHabilitado ??= true;
             await _unitOfWork.BusinessRepository.Add(business);
             await _unitOfWork.SaveChangeAsync();
             return business;
@@ -83,15 +84,25 @@ namespace HelpDesk.Core.Services
                     : _secretProtector.Protect(business.Contrasena);
                 if (user.Acceso != Roles.Root)
                 {
-                    // The user limit and the enabled flag are only managed by ROOT.
+                    // The user limit, the enabled flag and the assistant are only managed by ROOT.
                     business.Limit = existing.Limit;
                     business.Habilitado = existing.Habilitado;
+                    business.AsistenteHabilitado = existing.AsistenteHabilitado;
                 }
+                // A client that does not send it leaves it as it is.
+                business.AsistenteHabilitado ??= existing.AsistenteHabilitado;
             }
             _unitOfWork.BusinessRepository.Update(business);
             await _unitOfWork.SaveChangeAsync();
 
             return true;
+        }
+
+        // Whether the company of the signed-in person has the assistant, read now: the token may be older than the last change.
+        public async Task<bool> IsAssistantEnabled()
+        {
+            var business = await _unitOfWork.BusinessRepository.GetById(_currentUser.CompanyId);
+            return business?.AsistenteHabilitado == true;
         }
 
         public async Task<Empresa> GetById(int businessId)
