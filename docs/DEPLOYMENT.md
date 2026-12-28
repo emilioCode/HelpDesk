@@ -57,16 +57,11 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Edit `.env`. These are the values to set on a server:
-
-| Variable | What to put |
-|---|---|
-| `MSSQL_SA_PASSWORD` | A long random password: **letters, digits, `_` and `-` only**. Other symbols (`;` `=` `'` `$`) break the connection string the app builds from it. |
-| `JWT_KEY` | A random value of at least 32 characters. Signs the sign-in tokens. Changing it signs everybody out. |
-| `SECRETS_KEY` | A random value of at least 32 characters. Encrypts the companies' mail password in the database. **If you lose or change it, the saved mail passwords cannot be read again.** |
-| `DOMAIN` | The public name, without `https://`: `soporte.example.com`. |
-| `TZ` | The time zone of the business as an IANA name, for example `America/Santo_Domingo`. The app dates new orders with it. |
-| `COMPOSE_FILE` | `docker-compose.yml:docker-compose.prod.yml`. With this line every `docker compose` command in this guide, and the backup script, uses the production setup. |
+Edit `.env`. On a server set `MSSQL_SA_PASSWORD`, `JWT_KEY`, `SECRETS_KEY`, `DOMAIN`, `TZ` and
+`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` (with that line every `docker compose` command in this guide, and the backup
+script, uses the production setup). What each one is for and which values are valid: [`ENVIRONMENT.md`](ENVIRONMENT.md). Two warnings:
+the database password may only have letters, digits, `_` and `-`, and **if you lose or change `SECRETS_KEY`, the saved mail passwords
+cannot be read again.**
 
 Generate a random value with `openssl rand -base64 48 | tr -d '+/=\n'`.
 
@@ -109,12 +104,8 @@ If an e-mail is not sent, the order is still saved and the reason is in `docker 
 ## 6. The customer tracking link
 
 Customers open the link without signing in. `docker-compose.prod.yml` sets `Tracking__PublicBaseUrl` to `https://<DOMAIN>`, so the e-mail
-and the QR carry your public address. Two more settings can be added under `web` → `environment` in a compose override if you need them:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `Tracking__DaysAfterApproval` | `30` | How long a link keeps working after the order is approved. |
-| `Tracking__RequestsPerMinute` | `30` | Calls to the public page allowed per minute from one address. |
+and the QR carry your public address. How long a link works and how many calls are allowed per minute can be changed with
+`Tracking__DaysAfterApproval` and `Tracking__RequestsPerMinute` (see [`ENVIRONMENT.md`](ENVIRONMENT.md)).
 
 The limit is counted per visitor address. That only works because the app reads the real address that Caddy passes in `X-Forwarded-For`
 (`ForwardedHeaders__Enabled=true`, already set by the production file). Without it, every customer would share one limit.

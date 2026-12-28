@@ -26,12 +26,6 @@ namespace HelpDesk.Security
                 Enforce = !string.Equals(configuration["Auth:Enforce"], "false", StringComparison.OrdinalIgnoreCase)
             };
 
-            if (string.IsNullOrEmpty(options.Key) || options.Key.Length < AuthOptions.MinimumKeyLength)
-            {
-                throw new InvalidOperationException(
-                    $"Jwt:Key must be set to at least {AuthOptions.MinimumKeyLength} characters (environment variable Jwt__Key).");
-            }
-
             services.AddSingleton(Microsoft.Extensions.Options.Options.Create(options));
             services.AddSingleton<ITokenService, JwtTokenService>();
             services.AddHttpContextAccessor();

@@ -34,21 +34,8 @@ docker compose down -v          # stop and delete the database
 The app reads its connection string from `ConnectionStrings__HelpDesk`, set in `docker-compose.yml`.
 For another environment (cloud, managed SQL), override that variable; no code change is needed.
 
-### Security settings
-
-| Variable | Purpose |
-|----------|---------|
-| `JWT_KEY` (`Jwt__Key`) | Signs the access tokens. Required, at least 32 characters, keep it secret. |
-| `SECRETS_KEY` (`Secrets__Key`) | Encrypts the companies' mail password in the database. Required, at least 32 characters. Changing it makes the stored mail passwords unreadable. |
-| `AUTH_ENFORCE` (`Auth__Enforce`) | `true` (default) rejects requests without a valid token. `false` is a transition mode that lets anonymous requests through; use it only for testing. |
-| `JWT_EXPIRES_MINUTES` (`Jwt__ExpiresMinutes`) | Token lifetime, 60 minutes by default. The front end asks for a new token while the user is active. |
-| `Jwt__ActiveCheckSeconds` | A valid token is also checked against the database so a disabled or deleted user stops working before it expires. The answer is remembered this many seconds per user, 30 by default (0 checks on every request). |
-| `Auth__MaxFailedAttempts`, `Auth__LockoutMinutes` | Sign-in lockout, 5 attempts and 15 minutes by default. |
-| `ForwardedHeaders__Enabled` (`FORWARDED_HEADERS_ENABLED`) | `false` by default. Set it to `true` only behind a reverse proxy that is the only way to reach the app: the app then trusts `X-Forwarded-For` and `X-Forwarded-Proto`, so the visitor limit of the tracking page counts real addresses. |
-| `Tracking__PublicBaseUrl` (`TRACKING_PUBLIC_BASE_URL`) | The address customers open, used in the e-mail link and the QR. Empty uses the address of the request. |
-| `Cors__AllowedOrigins` | Comma separated origins allowed to call the API from another site. Empty by default because the front end is served by the API itself. |
-
-The app does not start without `Jwt__Key` and `Secrets__Key`. Never reuse the example values.
+Every variable, its default and its valid format are in [`docs/ENVIRONMENT.md`](../docs/ENVIRONMENT.md). The app checks them when it
+starts and does not start while one is missing or wrong. Never reuse the example values.
 
 ### Existing databases
 
