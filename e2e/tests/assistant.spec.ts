@@ -3,7 +3,7 @@ import { Api, COMPANY } from '../support/api.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { signIn } from '../support/orders-screen.ts';
 
-// Root switches the assistant of the company of the tests off and on; its administrator sees it go and come back.
+// Root switches the assistant of the company of the tests off and on; its administrator sees it go and come back, without loading again.
 
 const chat = (page: Page) => page.locator('app-assistant .hd-fab');
 
@@ -31,7 +31,39 @@ test.describe('The assistant of a company', () => {
   // Whatever happens here, the other tests find the company as it was.
   test.afterEach(async ({ request }) => (await Api.signIn(request, 'root')).setAssistant(true));
 
-  test('root switches it off and on, and the administrator of the company sees it after loading again', async ({ page, browser }) => {
+  test('the screen of the administrator follows the switch without loading again, with the chat open or closed', async ({ page, browser }) => {
+    const theirs = await browser.newContext();
+    const administrator = await theirs.newPage();
+    await loaded(administrator, () => signIn(administrator, 'admin'));
+    // Lost if the page were loaded again.
+    await administrator.evaluate(() => { (window as any).sameDocument = true; });
+    await chat(administrator).click();
+    await expect(administrator.locator('app-assistant .hd-chat')).toBeVisible();
+    const said = administrator.getByText('El asistente fue desactivado por el administrador');
+
+    await signIn(page, 'root');
+    await switchAssistant(page, false);
+    await expect(administrator.locator('app-assistant')).toHaveCount(0);
+    await expect(said).toBeVisible();
+    await administrator.getByRole('button', { name: 'Cerrar aviso' }).click();
+    await expect(said).toHaveCount(0);
+
+    await switchAssistant(page, true);
+    await expect(chat(administrator)).toBeVisible();
+    await expect(administrator.locator('app-assistant .hd-chat')).toHaveCount(0);
+
+    // With the chat closed it only goes.
+    await switchAssistant(page, false);
+    await expect(administrator.locator('app-assistant')).toHaveCount(0);
+    await expect(said).toHaveCount(0);
+    await switchAssistant(page, true);
+    await expect(chat(administrator)).toBeVisible();
+
+    expect(await administrator.evaluate(() => (window as any).sameDocument)).toBe(true);
+    await theirs.close();
+  });
+
+  test('root switches it off and on, and it stays that way after loading again and signing in', async ({ page, browser }) => {
     const theirs = await browser.newContext();
     const administrator = await theirs.newPage();
     await loaded(administrator, () => signIn(administrator, 'admin'));

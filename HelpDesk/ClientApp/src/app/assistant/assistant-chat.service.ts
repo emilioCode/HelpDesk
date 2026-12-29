@@ -36,6 +36,7 @@ export class AssistantChat implements OnDestroy {
   readonly busy = signal(false);
   readonly suggestions: string[];
   private next = 1;
+  private gone = false;
 
   constructor() {
     const user = this.service.getUser();
@@ -67,7 +68,10 @@ export class AssistantChat implements OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { this.dialogs.withdraw(this); }
+  ngOnDestroy(): void {
+    this.gone = true;
+    this.dialogs.withdraw(this);
+  }
 
   // The same rule as the menu and the address bar (AuthGuard), without asking the server for anything the role does not have.
   private reachable(intent: Intent): boolean {
@@ -178,6 +182,8 @@ export class AssistantChat implements OnDestroy {
       saved: () => arrive('Se guardó. Sigo.'),
       failed: name => arrive(`No se pudo guardar. Sigue en ${name}.`),
       ask: async name => {
+        // The chat was switched off while it waited for a save: it asks nothing and takes nobody anywhere.
+        if (this.gone) { return 'stay'; }
         this.say(`Tiene cambios sin guardar en ${name}. ¿Qué hago antes de salir?`);
         const answer = await askToLeave(this.dialogs, name, this);
         this.add({ kind: 'me', text: { save: 'Guardar y seguir', discard: 'Seguir sin guardar', stay: 'Quedarme' }[answer] });
