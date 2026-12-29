@@ -146,7 +146,7 @@ namespace HelpDesk.Tests.Services
         public async Task TheCompanyCanStillBeSaved_WithAnotherCounter()
         {
             using var db = Open();
-            var service = new BusinessService(new UnitOfWork(db), Mock.Of<ICurrentUser>(u => u.IsAuthenticated == true && u.Id == 1), Mock.Of<ISecretProtector>());
+            var service = new BusinessService(new UnitOfWork(db), Mock.Of<ICurrentUser>(u => u.IsAuthenticated == true && u.Id == 1), Mock.Of<ISecretProtector>(), Mock.Of<ICompanyNotices>());
 
             Assert.IsTrue(await service.UpdateBusiness(1, new Empresa { Id = 1, RazonSocial = "Renamed", Secuenciaticket = "50", Habilitado = true }));
 

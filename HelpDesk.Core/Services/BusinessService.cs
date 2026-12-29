@@ -14,8 +14,10 @@ namespace HelpDesk.Core.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUser _currentUser;
         private readonly ISecretProtector _secretProtector;
-        public BusinessService(IUnitOfWork unitOfWork, ICurrentUser currentUser, ISecretProtector secretProtector)
+        private readonly ICompanyNotices _notices;
+        public BusinessService(IUnitOfWork unitOfWork, ICurrentUser currentUser, ISecretProtector secretProtector, ICompanyNotices notices)
         {
+            _notices = notices;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _secretProtector = secretProtector;
@@ -76,6 +78,7 @@ namespace HelpDesk.Core.Services
             }
 
             var existing = _unitOfWork.BusinessRepository.GetAll().FirstOrDefault(x => x.Id == business.Id);
+            var assistantChanged = false;
             if (existing != null)
             {
                 // The mail password is never returned to the client: an empty value keeps the stored one.
@@ -91,9 +94,12 @@ namespace HelpDesk.Core.Services
                 }
                 // A client that does not send it leaves it as it is.
                 business.AsistenteHabilitado ??= existing.AsistenteHabilitado;
+                assistantChanged = business.AsistenteHabilitado != existing.AsistenteHabilitado;
             }
             _unitOfWork.BusinessRepository.Update(business);
             await _unitOfWork.SaveChangeAsync();
+            // Only once it is saved, and only when it really changed.
+            if (assistantChanged) await _notices.AssistantChanged(business.Id);
 
             return true;
         }

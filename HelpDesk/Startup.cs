@@ -50,6 +50,7 @@ namespace HelpDesk
             services.AddHelpDeskAuthentication(Configuration);
 
             services.AddSignalR();
+            services.AddSingleton<HelpDesk.Core.Interfaces.ICompanyNotices, Hubs.HubCompanyNotices>();
             services.AddRazorPages();
             services
                 .AddControllersWithViews(options =>
