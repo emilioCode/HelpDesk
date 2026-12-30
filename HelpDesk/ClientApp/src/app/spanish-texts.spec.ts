@@ -84,8 +84,8 @@ describe('The texts people read are in Spanish and well written', () => {
 
   it('"Órdenes" has its accent on the start page and in the titles of the lists', () => {
     const s = openScreen(HomeComponent); s.detect();
-    const cards = texts(s, '.small-box p');
-    expect(cards.filter(t => /rdenes/.test(t)).length).toBe(4);
+    const cards = texts(s, '.home-figure-label, .home-actions a, .home a.home-link');
+    expect(cards.filter(t => /rdenes|rden\b/.test(t)).length).toBe(3);
     const titles = routes.map(r => r.data?.['title'] as string).filter(t => /rdenes/.test(t ?? ''));
     expect(titles.length).toBe(5);
     [...cards, ...titles].forEach(text => expect(text).not.toMatch(/^Ordenes/));

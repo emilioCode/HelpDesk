@@ -9,7 +9,7 @@ export async function signIn(page: Page, role: Role): Promise<void> {
   const loaded = page.waitForEvent('load');
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await loaded;
-  await expect(page.getByRole('link', { name: 'Buzón' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buzón', exact: true })).toBeVisible();
 }
 
 // The button of the dialog that is open (a question of the application).
