@@ -51,7 +51,8 @@ namespace HelpDesk.Tests.Integration
             // starts it reads the configuration before ConfigureAppConfiguration is applied, so they go in as settings of the host.
             builder.UseSetting("Jwt:Key", JwtKey);
             builder.UseSetting("Secrets:Key", SecretsKey);
-            builder.UseSetting("ConnectionStrings:HelpDesk", "unused");
+            // Never opened: the context is replaced by an in-memory one. It only has to look like one.
+            builder.UseSetting("ConnectionStrings:HelpDesk", "Server=unused;Database=unused;");
             builder.UseSetting("Jwt:ActiveCheckSeconds", _activeCheckSeconds.ToString());
             if (_trackingRequestsPerMinute > 0) builder.UseSetting("Tracking:RequestsPerMinute", _trackingRequestsPerMinute.ToString());
             if (_enforce.HasValue)
@@ -191,8 +192,12 @@ namespace HelpDesk.Tests.Integration
         {
             public List<(string To, string Subject, string Body)> Sent { get; } = new List<(string To, string Subject, string Body)>();
 
+            // As the real service when the mail server is down: it answers false, it does not throw.
+            public bool ServerDown { get; set; }
+
             public bool Send(string host, int port, SmtpDeliveryMethod method, bool useDefaultCredentials, bool enableSsl, string emailFrom, string password, string emailTo, string subject, string message, bool isBodyHtml)
             {
+                if (ServerDown) return false;
                 lock (Sent) { Sent.Add((emailTo, subject, message)); }
                 return true;
             }

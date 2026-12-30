@@ -1,18 +1,25 @@
-import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject, ViewChild } from '@angular/core';
 import { HdBadgeComponent, HdTone } from '../../../../ui/hd-badge.component';
 import { HdProgressComponent } from '../../../../ui/hd-progress.component';
 import { HdEmptyComponent } from '../../../../ui/hd-empty.component';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
-import { showFirstTab } from '../../../../ui/page-behaviors';
+import { showFirstTab, showModal, hideModal, isModalOpen } from '../../../../ui/page-behaviors';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { followQuery } from '../../../../services/follow-query';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
+import { OpenWork, PendingWork } from '../../../../services/pending-work.service';
+import { listedOrders, orderBadge } from '../ticket-shared/orders';
+import { dateOnly } from '../../../../services/date-only';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor, DatePipe } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
 import { TicketTimelineComponent } from '../ticket-shared/ticket-timeline.component';
 import { TicketPartsComponent } from '../ticket-shared/ticket-parts.component';
+import { DialogService } from '../../../../ui/dialog.service';
 import { TicketItemDialogsComponent } from '../ticket-shared/ticket-item-dialogs.component';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 
@@ -35,7 +42,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   requestType: string = null;
   title: string = '';
 
-  constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder) { 
+  constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder, private router: Router) { 
     this.initializeForms();
     const data = this.activatedRoute.snapshot.data;
     this.requestType = data.requestType ? this.service.requestTypes[data.requestType] : null;
@@ -174,12 +181,44 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addPart=false;
   hubConnection: signalR.HubConnection;
 
+  private address: Subscription;
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private leaving = false;
+  // The order the address asks for (?orden=, the number people see) while it is not open yet, and whether the window was opened that way.
+  private pendingOrder: string | null = null;
+  private openedByLink = false;
+
+  private dialogs = inject(DialogService);
+  // The fields just chosen that wait for an answer.
+  private asking: string[] = [];
+  private pending = inject(PendingWork);
+  private stopWatching = this.pending.register(this.openWork());
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
-    this.hubConnection.stop().catch(() => {});
+    this.stopWatching();
+    this.interrupt();
+    this.address.unsubscribe();
+    // A window left open would leave its dimmed background over the next screen.
+    this.leaving = true;
+    this.host.nativeElement.querySelectorAll<HTMLElement>('.modal').forEach(hideModal);
+    closeHub(this.hubConnection);
   }
 
   ngOnInit() {
+    this.address = followQuery(this.activatedRoute, this.router, ['q'], ([q]) => this.search = q || '');
+    // Only the full list and the inbox open an order from the address.
+    if(this.mode == 'all' || this.mode == 'inbox'){
+      this.address.add(followQuery(this.activatedRoute, this.router, ['orden'], ([orden]) => {
+        this.pendingOrder = orden;
+        // The address stopped asking for the order (the browser went back): the window it opened closes.
+        if(orden === null && this.openedByLink){
+          this.openedByLink = false;
+          hideModal(this.orderWindow());
+        }
+        this.openPendingOrder();
+      }));
+    }
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'
@@ -203,6 +242,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
             var id = this.ticket.id===null?0:this.ticket.id;
             if((this.mode != 'inbox' || idUsuario >0) &&  id== idOther){
               
+              // What is being typed in the description or in a date is not lost because somebody else saved something.
+              const typed = ['descripcion', ...this.dateFields].filter(n => this.changed(n)).map(n => [n, this.ticket[n]]);
               this.ticket = this.tickets.filter(c=>c.id==idOther)[0];
               // console.log(this.ticket)
               if(this.ticket === undefined && this.mode != 'all'){
@@ -212,6 +253,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
                 document.getElementById('btnClose').click();
               }else{
                 this.fillModal('edit',this.ticket,false);
+                if(this.ticket) typed.forEach(([name, value]) => this.ticket[name] = value);
               }
               // debugger
               // var element = document.getElementById('divScroll');
@@ -250,16 +292,295 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.hubConnection.start().catch(err => console.error(err.toString()));
   }
 
-  savedDates: any;
+  private orderWindow(): HTMLElement {
+    return this.host.nativeElement.querySelector<HTMLElement>('#modal-default');
+  }
+
+  // Waits for the list: what the person can see is what the server sent for their role.
+  private openPendingOrder(){
+    if(this.pendingOrder === null || !this.tickets) return;
+    const wanted = this.pendingOrder.trim();
+    this.pendingOrder = null;
+    // Already in the window: opening it again would drop what is half written.
+    if(this.orderOpen && this.option == 'edit' && String(this.ticket.noSecuencia) === wanted && isModalOpen(this.orderWindow())){
+      this.openedByLink = true;
+      return;
+    }
+    const found = this.tickets.filter(t => String(t.noSecuencia) === wanted)[0];
+    if(found){
+      this.fillModal('edit', found);
+      showModal(this.orderWindow());
+      this.openedByLink = true;
+    }else{
+      this.service.notify(this.service.messages.titleOrderNotFound, this.service.messages.orderNotFound, 'warning');
+      // With the window of another order open, closing it takes the number out of the address.
+      if(this.orderWindow().classList.contains('in')) hideModal(this.orderWindow());
+      else this.orderClosed();
+    }
+  }
+
+  // The order window was closed: the address no longer says which order is open.
+  orderClosed(){
+    this.interrupt();
+    if(this.leaving) return;
+    this.openedByLink = false;
+    this.orderOpen = false;
+    if(!this.pending.busy) this.drop();
+    const address = this.router.parseUrl(this.router.url);
+    if(!('orden' in address.queryParams)) return;
+    const { orden, ...others } = address.queryParams;
+    address.queryParams = others;
+    this.router.navigateByUrl(address, { replaceUrl: true });
+  }
+
+  // What the server has of the order in the window. The form writes on the order as soon as something is chosen, so this is what
+  // it goes back to when the change is not saved, and what tells whether something in it is not saved.
+  private savedOrder: any = null;
+
+  private keepSaved(){
+    this.savedOrder = { id: this.ticket.id };
+    Object.keys(this.ticketForm.controls).forEach(name => this.savedOrder[name] = this.ticket[name]);
+  }
+
+  // ---- What is not saved ----
+  // In an order that exists every field is sent when it changes (putTicket), and one the server refuses goes back to what it was. So what can be
+  // left behind is: a field that was still being typed or chosen, and what waits for its own button (an activity, a device or a part).
+  // An order or a customer being created is not on the server until "Crear".
+  private orderOpen = false;
+  private savedItem: any = null;
+  private unsentDevices: any[] = null;
+  private readonly dateFields = ['fechaInicio', 'fechaTermino'];
+  private readonly watched = ['idCliente', 'tipoServicio', 'descripcion', 'estado', ...this.dateFields];
+
+  @ViewChild(TicketPartsComponent) private partsTab: TicketPartsComponent;
+
+  private openWork(): OpenWork {
+    return {
+      name: () => this.option == 'add' ? 'la orden nueva' : 'la orden No. ' + this.ticket.noSecuencia,
+      unsaved: () => this.unsaved(),
+      save: () => this.saveAll(),
+      drop: () => this.drop(),
+      keeps: to => this.keeps(to),
+      interrupt: () => this.interrupt(),
+      address: () => this.orderOpen && this.option == 'edit' && (this.mode == 'all' || this.mode == 'inbox')
+        ? this.path(this.router.url) + '?orden=' + this.ticket.noSecuencia : null
+    };
+  }
+
+  // Takes back what is being asked about the order: what had been chosen for it goes back to what the server has.
+  private interrupt(){
+    if(this.savedOrder && this.savedOrder.id === this.ticket?.id) this.asking.forEach(name => this.ticket[name] = this.savedOrder[name]);
+    this.asking = [];
+    this.dialogs.withdraw(this);
+  }
+
+  // Goes on with the answer to a question about the order in the window. `fields` are what was just chosen for it.
+  private async afterAsking<T>(fields: string[], question: Promise<T | null | undefined>, then: (answer: T | null) => void){
+    const order = this.ticket;
+    const chosen = fields.map(name => [name, order[name]] as const);
+    this.asking = fields;
+    const answer = await question;
+    // Taken back: nothing is done.
+    if(answer === undefined || this.ticket?.id !== order.id) return;
+    this.asking = [];
+    // A notice may have put a newer copy of the order in the window while the question was open.
+    chosen.forEach(([name, value]) => this.ticket[name] = value);
+    then(answer);
+  }
+
+  private confirmChange(fields: string[], title: string, message: string, action: string, then: (yes: boolean) => void){
+    return this.afterAsking(fields, this.dialogs.confirm({ title, message, action, owner: this }), answer => then(answer === true));
+  }
+
+  private path(url: string): string { return url.split('?')[0]; }
+
+  // Going there leaves the window as it is: the same screen, asking for the same order (or for none, if it was not opened by a link).
+  private keeps(to: string): boolean {
+    if(this.path(to) !== this.path(this.router.url)) return false;
+    const wanted = this.router.parseUrl(to).queryParamMap.get('orden');
+    if(wanted === null) return !this.openedByLink;
+    return this.option == 'edit' && String(this.ticket.noSecuencia) === wanted.trim();
+  }
+
+  private changed(name: string): boolean {
+    if(!this.savedOrder || this.option != 'edit' || this.savedOrder.id !== this.ticket.id) return false;
+    const now = String(this.ticket[name] ?? '');
+    // "NOCHANGEPLEASE" is not a state: it is how the screen asks for the order again.
+    if(name == 'estado' && !this.service.getStatuses().some(x => x.value == now)) return false;
+    return now !== String(this.savedOrder[name] ?? '');
+  }
+
+  private written(item: any, names: string[]): boolean {
+    return !!item && names.some(name => !this.service.isNullorEmpty(item[name]) && String(item[name]).trim() !== '');
+  }
+
+  private readonly deviceFields = ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'];
+  private readonly partFields = ['cantidad', 'noSerial', 'descripcion'];
+
+  private get writingDevice(): boolean { return this.addDevice && this.written(this.device, this.deviceFields); }
+  private get writingPart(): boolean { return this.addPart && this.written(this.part, this.partFields); }
+  private get writingTrace(): boolean { return !this.service.validateTrim(this.trace.texto); }
+  private get writingCostumer(): boolean {
+    return isModalOpen(this.window('#modalclient2')) && this.written(this.costumer, Object.keys(this.costumerForm.controls).filter(n => n != 'idEmpresa'));
+  }
+
+  private window(id: string): HTMLElement { return this.host.nativeElement.querySelector<HTMLElement>(id); }
+
+  // A saved device or part whose own window was used to change it. It is the object of the list, so it stays changed until the list is read again.
+  private editing(item: any, list: any[], dialog: string, names: string[]): boolean {
+    return !!this.savedItem && this.savedItem.item === item && (isModalOpen(this.window(dialog)) || (list || []).includes(item))
+      && names.some(name => String(item[name] ?? '') !== String(this.savedItem[name] ?? ''));
+  }
+  private get editingPart(): boolean { return this.editing(this.parToEdit, this.parts, '#modalclient3', this.partFields); }
+  private get editingDevice(): boolean { return this.editing(this.deviceToEdit, this.devices, '#modalclient5', this.deviceFields); }
+
+  // ---- The start and end dates ----
+  // Chrome fires "change" on a date field at every key once the value is a valid date (typing 2026 goes through 0002, 0020 and 0202),
+  // so a date typed with the keyboard is sent when the person is done with it: Enter, or leaving the field. One chosen in the calendar
+  // arrives complete, with no keys before it, and is sent at once.
+  typingDate = false;
+  private dateToSend = false;
+
+  dateKey(name: string, event: KeyboardEvent){
+    if(event.key === 'Enter') this.finishDate(name, event.target as HTMLInputElement);
+    else if(/^(\d|ArrowUp|ArrowDown|Backspace|Delete)$/.test(event.key)) this.typingDate = true;
+  }
+
+  dateChanged(name: string, field: EventTarget){
+    const input = field as HTMLInputElement;
+    this.dateToSend = true;
+    if(!this.typingDate && !input.validity.badInput && !this.absurdDate(input.value)) this.sendDate(name);
+  }
+
+  dateLeft(name: string, field: EventTarget){
+    // The window of the browser lost the focus, not the field: the person has not finished.
+    if(document.activeElement === field) return;
+    this.finishDate(name, field as HTMLInputElement);
+  }
+
+  private finishDate(name: string, input: HTMLInputElement){
+    this.typingDate = false;
+    if(!this.orderOpen) return;
+    const incomplete = input.validity.badInput;
+    if(!incomplete && !this.absurdDate(input.value)){
+      if(this.dateToSend) this.sendDate(name);
+      return;
+    }
+    // Half written, or with a year nobody means: it is not sent, and the field shows again what is saved.
+    this.dateToSend = false;
+    this.ticket[name] = this.savedOrder?.[name] ?? null;
+    input.value = this.ticket[name] ?? '';
+    this.service.notify(this.service.messages.titleDateNotApplied,
+      incomplete ? this.service.messages.incompleteDate : this.service.messages.invalidDateYear, 'warning');
+  }
+
+  private sendDate(name: string){
+    this.dateToSend = false;
+    if(this.changed(name)) this.edit();
+  }
+
+  private absurdDate(value: string): boolean {
+    const year = Number(value.split('-')[0]);
+    return value !== '' && (year < 1900 || year > 2100);
+  }
+
+  private get halfWrittenDate(): boolean {
+    return Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('#modal-default input[type=date]')).some(x => x.validity.badInput);
+  }
+
+  private rememberItem(item: any){ this.savedItem = Object.assign({}, item, { item }); }
+
+  private unsaved(): boolean {
+    if(!this.orderOpen) return false;
+    if(this.writingDevice || this.writingCostumer) return true;
+    if(this.option == 'add') return this.devices.length > 0 || this.written(this.ticket, ['idCliente', 'tipoSolicitud', 'tipoServicio', 'descripcion']) || Number(this.ticket.idUsuario) > 0;
+    return this.watched.some(name => this.changed(name)) || !!this.unsentDevices
+      || this.writingTrace || this.writingPart || this.editingPart || this.editingDevice || this.halfWrittenDate;
+  }
+
+  // Saves everything that is pending with the same calls the buttons of the window make, one after the other. It stops at the first one that fails.
+  private async saveAll(): Promise<boolean> {
+    const sent = (action: () => unknown) => this.pending.sent(action);
+
+    // Sending it would empty the date.
+    if(this.halfWrittenDate){
+      this.service.notify(this.service.messages.titleDateNotApplied, this.service.messages.incompleteDate, 'warning');
+      return false;
+    }
+    if(this.writingCostumer){
+      if(this.costumerForm.invalid){
+        this.costumerForm.markAllAsTouched();
+        this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.fillRequiredFields, 'warning');
+        return false;
+      }
+      if(!await sent(() => this.addClient())) return false;
+    }
+
+    if(this.option == 'add'){
+      // The devices of a workshop order go with it; one of an order on site needs the order to exist.
+      if(this.writingDevice && this.ticket.tipoSolicitud != this.service.requestTypes.onSite && this.addDeviceList(this.device) === false) return false;
+      if(!await sent(() => this.add())) return false;
+    }
+    if(this.unsentDevices){
+      this.devices = this.unsentDevices;
+      if(!await sent(() => this.addDevices(this.ticket.id))) return false;
+    }
+    // Before the order: it cannot be completed without an activity.
+    if(this.writingTrace && !await sent(() => this.addTrace())) return false;
+    if(this.writingDevice && !await sent(() => this.addDeviceOne(this.device))) return false;
+    if(this.writingPart && !await sent(() => this.partsTab.onSave())) return false;
+    if(this.editingPart){
+      if(!await sent(() => this.editPartUsed(this.parToEdit))) return false;
+      hideModal(this.window('#modalclient3'));
+    }
+    if(this.editingDevice){
+      if(!await sent(() => this.editDevice(this.deviceToEdit))) return false;
+      hideModal(this.window('#modalclient5'));
+    }
+    if(this.watched.some(name => this.changed(name))){
+      const estado = this.ticket.estado;
+      if(!await sent(() => this.putTicket(this.changed('estado') ? 'ESTADO' : 'EDITAR'))) return false;
+      // The state could not be changed (an order without a technician, for example): the order went back and nothing was saved.
+      if(this.ticket.estado !== estado) return false;
+    }
+    return !this.unsaved();
+  }
+
+  // Forgets what is not saved. The order is an object of the list, so its fields go back to what the server has.
+  private drop(){
+    if(this.option == 'edit' && this.savedOrder && this.savedOrder.id === this.ticket.id) Object.assign(this.ticket, this.savedOrder);
+    if(this.option == 'add') this.ticket = {};
+    if(this.savedItem){
+      const { item, ...fields } = this.savedItem;
+      Object.assign(item, fields);
+    }
+    this.clearRows();
+    this.costumer = {};
+  }
+
+  private clearRows(){
+    this.trace = {};
+    this.addDevice = false;
+    this.device = {};
+    this.addPart = false;
+    this.part = {};
+    this.unsentDevices = null;
+    this.savedItem = null;
+    this.typingDate = false;
+    this.dateToSend = false;
+  }
 
   fillModal(option='add',object,doProcess=true){
     // Opening the window starts on the General tab; a refresh of the open window (doProcess false) keeps the tab the person is on.
-    if (doProcess) showFirstTab('#modal-default');
-    this.addDevice=false;
+    // The refresh also keeps the rows and the activity that are being written.
+    if (doProcess) {
+      showFirstTab('#modal-default');
+      this.clearRows();
+      this.orderOpen = true;
+    }
     this.option = option;
     this.ticket = object;
 
-    this.trace = {};
     if(option=='add'){
       this.ticket.idEmpresa = this.service.getUser().idEmpresa;
       // this.ticket.tipoSolicitud = this.service.getStatuses()[0].value;
@@ -287,9 +608,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     else{
     
-        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = new Date(this.ticket.fechaInicio).toISOString().split('T')[0];
-        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = new Date(this.ticket.fechaTermino).toISOString().split('T')[0];
-        this.savedDates = { fechaInicio: this.ticket.fechaInicio, horaInicio: this.ticket.horaInicio, fechaTermino: this.ticket.fechaTermino, horaTermino: this.ticket.horaTermino };
+        if(this.ticket.fechaInicio!=null)this.ticket.fechaInicio = dateOnly(this.ticket.fechaInicio);
+        if(this.ticket.fechaTermino!=null)this.ticket.fechaTermino = dateOnly(this.ticket.fechaTermino);
+        this.keepSaved();
       
     }
 
@@ -350,11 +671,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }else if(this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
       if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
       ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-        this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
         return false;
       }
       if(this.deviceForm.invalid){
-        this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
         return false;
       }
       item.id =  this.i++;
@@ -375,17 +696,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   // The tickets this screen lists.
   private listed(tickets){
-    switch(this.mode){
-      case 'inbox':
-        return tickets.filter(t=>t.aprobadoPor == null);
-      case 'finished':
-        return tickets.filter(x=>x.estado == this.service.ticketStatuses.completed && x.aprobadoPor==null);
-      case 'all':
-        return tickets;
-      default:
-        // No technician yet, and of the type this screen shows.
-        return tickets.filter(x=>x.idUsuario ==0 && (this.requestType == null || x.tipoSolicitud == this.requestType));
-    }
+    return listedOrders(tickets, this.mode, this.service, this.requestType);
   }
 
   getTickets(id,option){
@@ -399,6 +710,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
           if(element.horaTermino != null)element.horaTermino = element.horaTermino; //this.service.fillZeroWithNumber(element.horaTermino/*.value.hours*/) + ":" + this.service.fillZeroWithNumber(element.horaTermino.value.minutes) + ":" + this.service.fillZeroWithNumber(element.horaTermino.value.seconds); 
         });
         this.service.isLoading = false;
+        this.openPendingOrder();
       },error => {
         this.service.handleHttpError(error);
         this.service.isLoading = false;
@@ -408,28 +720,28 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   add(){
     // The customer, the type of request and the type of service are required (the form says so); the state is always set.
     if(this.ticketForm.invalid || this.service.validate(this.ticket.estado)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
       return false;
     }
     if(this.ticket.tipoSolicitud == this.service.requestTypes.onSite && this.service.validate(this.ticket.descripcion)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.enterReportedFailure,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.enterReportedFailure,'warning');
       return false;
     }
 
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
 
     if(this.devices.length == 0 && this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
-      this.service.swal(this.service.messages.mustHaveDevice,'','warning');
+      this.service.notify(this.service.messages.mustHaveDevice,'','warning');
       return false;
     }
     this.ticket.idUsuario = parseInt(this.ticket.idUsuario);
     // console.log('--TICKET REQUEST--')
     // console.log(this.ticket)
     this.service.isLoading = true;
-     this.service.post('Ticket', this.ticket)
+     this.pending.saving<any>(this.service.post('Ticket', this.ticket))
       .subscribe(res=>{
       // console.log( res )
       this.service.notify(res.title,res.message,res.icon);
@@ -437,13 +749,14 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.option = 'edit';
         var idSolicitud = res.data.id;
         if(this.devices.length > 0)this.addDevices(idSolicitud);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,0)
         this.ticket.id = res.data.id;
         this.ticket.noSecuencia = res.data.noSecuencia;
-        this.ticket.fechaCreacion = res.data.fechaCreacion;
+        this.ticket.fechaCreacion = dateOnly(res.data.fechaCreacion);
         this.ticket.fechaInicio = res.data.fechaInicio;
         this.ticket.fechaTermino = res.data.fechaTermino;
         this.ticket.horaTermino = res.data.horaTermino;
+        this.keepSaved();
         this.service.notify('No:'+ this.ticket.noSecuencia,'','success')
       }
       this.service.isLoading =false;
@@ -455,17 +768,19 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   addDevices(idSolicitud){
     if(this.devices.length == 0){
-      this.service.swal(this.service.messages.mustHaveDevice,'','warning');
+      this.service.notify(this.service.messages.mustHaveDevice,'','warning');
       return false;
     }
     this.service.isLoading = true;
     var temp = this.devices;
+    // Until the server answers they are not saved, even if the order already is.
+    this.unsentDevices = this.devices;
     this.devices.forEach(element => {
       element.idSolicitud = idSolicitud;
     });
     // console.log('devices')
     // console.log(this.devices)
-     this.service.post('Device/PostArray', this.devices)
+     this.pending.saving<any>(this.service.post('Device/PostArray', this.devices))
       .subscribe(res=>{
       // console.log( res )
       
@@ -473,6 +788,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         // console.log('devices saved')
         
 
+        this.unsentDevices = null;
         // The devices of a new order are already in the list; nothing to ask for.
       }else{
         this.devices = temp;
@@ -487,8 +803,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   getDevices(id){
     this.service.isLoading = true;
-    // The inbox has always asked with the company in the address too.
-    this.service.get('Device/'+ id + (this.mode == 'inbox' ? '/' + this.service.getUser().idEmpresa : ''))
+    this.service.get('Device/'+ id)
       .subscribe(res=>{
         this.devices = res;
         // console.log(  this.devices )
@@ -525,11 +840,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.trace.idSolicitud = this.ticket.id;
 
     this.service.isLoading = true;
-    this.service.post('Trace', this.trace)
+    this.pending.saving<any>(this.service.post('Trace', this.trace))
       .subscribe(res=>{
         if(this.mode == 'inbox' || this.mode == 'all'){
           // The inbox and the full list let the notice bring the activities back instead of asking for them.
-          this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+          sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         }else{
           this.getTraces(this.ticket.id,this.ticket.idEmpresa)
         }
@@ -546,11 +861,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   // The state of an order as the badge of the design shows it.
   badge(item: any): { tone: HdTone, label: string } {
-    const s = this.service.ticketStatuses;
-    if (item.estado == s.completed && item.aprobadoPor != null) { return { tone: 'appr', label: 'Aprobado' }; }
-    if (item.estado == s.completed) { return { tone: 'done', label: 'Completado' }; }
-    if (item.estado == s.inProgress) { return { tone: 'prog', label: 'En proceso' }; }
-    return { tone: 'open', label: 'Abierto' };
+    return orderBadge(item, this.service);
   }
 
   // Four steps: open, in progress, completed, approved.
@@ -566,7 +877,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(value=="visibleAlCliente"){
       const show = !trace.visibleAlCliente;
       this.service.isLoading = true;
-      this.service.post('Trace/Visible/'+trace.id+'/'+show)
+      this.pending.saving<any>(this.service.post('Trace/Visible/'+trace.id+'/'+show))
         .subscribe(res=>{
           trace.visibleAlCliente = show;
           this.service.isLoading = false;
@@ -587,10 +898,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         break;
     }
     this.service.isLoading = true;
-    this.service.post('Trace/Put', trace)
+    this.pending.saving<any>(this.service.post('Trace/Put', trace))
       .subscribe(res=>{
         // this.getTraces(this.ticket.id,this.ticket.idEmpresa)
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
 
         this.service.isLoading = false;
       },error => {
@@ -624,9 +935,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         const url = res.data.url;
         const done = () => this.service.notify('Enlace copiado','Compártalo con el cliente: '+url,'success');
         if(navigator.clipboard){
-          navigator.clipboard.writeText(url).then(done,()=>this.service.swal('Enlace de seguimiento',url,'info'));
+          navigator.clipboard.writeText(url).then(done,()=>this.service.notify('Enlace de seguimiento',url,'info'));
         }else{
-          this.service.swal('Enlace de seguimiento',url,'info');
+          this.service.notify('Enlace de seguimiento',url,'info');
         }
       },error => {
         this.service.handleHttpError(error);
@@ -634,12 +945,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       });
   }
 
+  // Saves the order. A change of state or of technician and the approval are asked first: then it returns the promise of the question.
   putTicket(value){
     var option =value.toUpperCase();
-    // The status the order has when the change starts; an error puts it back (it used to be kept only when reopening).
-    var temp = this.ticket.estado;
-    var idSolicitud = this.ticket.id;
-    
+    const number = this.ticket.noSecuencia;
+    const unchanged = "NOCHANGEPLEASE";
+
     if(option =='ESTADO'){
       var variable = this.ticket.estado.toUpperCase();
       if(this.ticket.idUsuario == '0'){
@@ -647,84 +958,53 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         variable = '';
       }
       switch (variable) {
-
         case this.service.ticketStatuses.open.toUpperCase():
-        var response = confirm(this.service.messages.confirmReopenTicket);
-        if(!response){
-    
-          // this.getTickets(this.service.getUser().id,"*")
-          // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-          option = "NOCHANGEPLEASE";
-         
-        }
+          return this.confirmChange(['estado'], 'Reabrir la orden No. ' + number, this.service.messages.confirmReopenTicket, 'Reabrir orden',
+            yes => this.sendOrder(yes ? option : unchanged));
         case this.service.ticketStatuses.inProgress.toUpperCase():
-          // var response = confirm(this.service.messages.confirmReopenTicket);
-          // if(!response){
-      
-          //   // this.getTickets(this.service.getUser().id,"*")
-          //   // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-          //   option = "NOCHANGEPLEASE";
-          
-          // }
-          break;
         case this.service.ticketStatuses.completed.toUpperCase():
-        
-        // var response = confirm('Utilizó partes o repuestos?\nDesea cerrar la orden?');
-        // if(!response){
-         
-        //   option = "NOCHANGEPLEASE";
-        // }
           break;
         default:
-          option = "NOCHANGEPLEASE";
+          option = unchanged;
           break;
       }
     }else if(option =='USUARIO'){
       // A new order (no number yet) is not assigned until it is created.
-      if(!this.ticket.noSecuencia){
+      if(!number){
         return false;
       }
-
-      var response = confirm(this.service.messages.confirmAssignTicket);
-      if(!response){
-  
-        // this.getTickets(this.service.getUser().id,"*")
-        // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-        // this.fillModal('edit',this.ticket)
-        option = "NOCHANGEPLEASE";
-      }
-    }else if(option =='EDITAR'){
-
+      return this.confirmChange(['idUsuario'], 'Asignar la orden No. ' + number, this.service.messages.confirmAssignTicket, 'Asignar orden',
+        yes => this.sendOrder(yes ? option : unchanged));
     }else if(option =='APROBAR'){
-      var response = confirm(this.service.messages.confirmCompleteTicket);
-      // option ='EDITAR';
-      if(!response){
-        
-        // this.getTickets(this.service.getUser().id,"*")
-        // this.ticket = this.tickets.filter(x=>x.id == idSolicitud)[0];
-        // this.fillModal('edit',this.ticket)
-        option = "NOCHANGEPLEASE";
-      }else{
-        this.ticket.aprobadoPor = this.service.getUser().id;
-      }
-    }else{
-      this.service.swal(this.service.messages.optionRequired,'','error');
-      option = "NOCHANGEPLEASE";
+      return this.confirmChange([], 'Completar la orden No. ' + number, this.service.messages.confirmCompleteTicket, 'Confirmar completado', yes => {
+        if(yes) this.ticket.aprobadoPor = this.service.getUser().id;
+        this.sendOrder(yes ? option : unchanged);
+      });
+    }else if(option !='EDITAR'){
+      this.service.notify(this.service.messages.optionRequired,'','error');
+      option = unchanged;
     }
+    this.sendOrder(option);
+  }
+
+  private sendOrder(option: string){
+    const order = this.ticket;
+    const saved = this.savedOrder;
     this.service.isLoading = true;
-    this.service.post('Ticket/EDIT/'+option, this.ticket)
+    this.pending.saving<any>(this.service.post('Ticket/EDIT/'+option, this.ticket))
       .subscribe(res=>{
         // console.log(res.data)
 
         if(res.code == '5'){
-          this.ticket.estado  = temp;
           this.service.notify(res.title,res.message,res.icon);
         }
          
         // this.getTickets(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
         // debugger;
         var item = res.data;
+        // Nothing was saved: the server gives back what it was sent.
+        if(res.code == '5' || option == 'NOCHANGEPLEASE') Object.assign(item, saved);
         
         if(item.horaInicio !=null)item.horaInicio = item.horaInicio.split('.')[0];
         if(item.horaTermino !=null)item.horaTermino = item.horaTermino.split('.')[0];          
@@ -737,13 +1017,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.service.isLoading = false;
       },error => {
         this.service.handleHttpError(error);
-        this.ticket.estado = temp;
-        if (this.savedDates) {
-          this.ticket.fechaInicio = this.savedDates.fechaInicio;
-          this.ticket.horaInicio = this.savedDates.horaInicio;
-          this.ticket.fechaTermino = this.savedDates.fechaTermino;
-          this.ticket.horaTermino = this.savedDates.horaTermino;
-        }
+        Object.assign(order, saved);
+        // A notice may have put a newer copy of the same order in the window while it was being saved, with what was typed still on it.
+        if(this.ticket !== order && this.ticket?.id === order.id) Object.assign(this.ticket, this.savedOrder);
+        // The window was closed while it was being saved: what was half written in it goes too.
+        if(!this.orderOpen) this.drop();
         this.service.isLoading = false;
       });
   }
@@ -762,12 +1040,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   editAsAdministrator(){
     var todo='EDITAR';
     if(this.option =='edit' && this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase()){
-      this.service.swal(this.service.messages.titleClosedOrder,this.service.messages.closedOrderAdjustment, 'warning');
+      this.service.notify(this.service.messages.titleClosedOrder,this.service.messages.closedOrderAdjustment, 'warning');
       this.ticket.estado = "NOCHANGEPLEASE";
       todo = 'ESTADO';
     }else if(this.option =='edit'){
       if( !(this.service.getLevel(this.service.getUser().acceso)>1) ){
-        this.service.swal(this.service.messages.titleAdjustmentNotApplied,this.service.messages.noAdminPermissionToAdjust, 'error');
+        this.service.notify(this.service.messages.titleAdjustmentNotApplied,this.service.messages.noAdminPermissionToAdjust, 'error');
         this.ticket.estado = "NOCHANGEPLEASE";
         todo = 'ESTADO';
       }
@@ -782,7 +1060,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   setEstatus(){
     if(this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase() && this.traces.length == 0){
-      this.service.swal(this.service.messages.titleRequiredActivities,this.service.messages.activityRequired,'warning');
+      this.service.notify(this.service.messages.titleRequiredActivities,this.service.messages.activityRequired,'warning');
       this.ticket.estado = "NOCHANGEPLEASE";
       this.putTicket('ESTADO');
       document.getElementById("li_activity").classList.remove('active');
@@ -791,52 +1069,28 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       document.getElementById("activity").classList.remove('active');
       document.getElementById("timeline").classList.add('active');
     } else if(this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase()){
-      this.service.swal({
+      this.afterAsking(['estado'], this.dialogs.choose<'yes' | 'no' | 'cancel'>({
         title: this.service.messages.usedPartsQuestion,
-        text: this.service.messages.addPartQuestion,
-        type: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: this.service.messages.yes,
-        cancelButtonText:this.service.messages.noOrderIsComplete
-      }).then((result) => {
-        // debugger;
-        var res = String(result.dismiss);
-        if(res =="undefined") res = String(result.value);
-        // console.log(result);
-        switch(res){
-  
-          case 'overlay':
-          this.ticket.estado = "NOCHANGEPLEASE";
-          this.putTicket('ESTADO');
-            break;
-  
-          case 'cancel':
-          this.putTicket('ESTADO');
-            break;
-  
-          case 'true':
-          this.ticket.estado = "NOCHANGEPLEASE";
-          /* */
+        message: this.service.messages.addPartQuestion,
+        tone: 'question',
+        owner: this,
+        buttons: [
+          { label: 'Cancelar', value: 'cancel', variant: 'ghost' },
+          { label: this.service.messages.noOrderIsComplete, value: 'no', variant: 'secondary' },
+          { label: this.service.messages.yes, value: 'yes', variant: 'primary', focus: true }
+        ]
+      }), answer => {
+        // Only "No, ya está completo" completes the order; "Sí" goes to the parts, and anything else leaves it as it was.
+        if(answer !== 'no') this.ticket.estado = "NOCHANGEPLEASE";
+        if(answer === 'yes'){
           document.getElementById("li_activity").classList.remove('active')
           document.getElementById("li_settings").classList.add('active')
-          
+
           document.getElementById("activity").classList.remove('active')
           document.getElementById("settings").classList.add('active')
-          
-          /* */
-          this.putTicket('ESTADO');
-            break;
-  
-          default:
-          this.ticket.estado = "NOCHANGEPLEASE";
-          this.putTicket('ESTADO');
-            break;
         }
-  
-  
-      })
+        this.putTicket('ESTADO');
+      });
     }else{
       this.putTicket('ESTADO');
     }
@@ -869,18 +1123,18 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.costumer.idEmpresa = this.service.getUser().idEmpresa;
 
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
      // The empty fields are not sent, as before.
      const body = Object.assign({}, this.costumer);
      Object.keys(body).forEach(k => { if(body[k] === '' || body[k] === null) delete body[k]; });
-     this.service.post('Costumer', body)
+     this.pending.saving<any>(this.service.post('Costumer', body))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0);
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0);
         document.getElementById('btnCloseClient2').click();
         document.getElementById('btnCloseClient').click();
 
@@ -910,7 +1164,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addPartOne(part){
     if(part.cantidad <1 || this.service.isNullorEmpty(part.noSerial) || this.service.isNullorEmpty(part.descripcion)
     || this.service.isNullorEmpty(part.cantidad) ){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
       return false;
     }
     this.service.isLoading = true;
@@ -918,7 +1172,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     part.idEmpresa = this.ticket.idEmpresa;
     // console.log('devices')
     // console.log(this.devices)
-     this.service.post('Part', part)
+     this.pending.saving<any>(this.service.post('Part', part))
       .subscribe(res=>{
       // console.log( res )
       
@@ -927,7 +1181,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.addPart = false;
         this.part = {};
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       }else{
         this.parts = [];
         this.service.notify(res.title,res.message,res.icon);
@@ -943,20 +1197,22 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.service.isLoading = true;
     // console.log('devices')
     // console.log(this.devices)
-     this.service.post('Device/PostOne', device)
+     this.pending.saving<any>(this.service.post('Device/PostOne', device))
       .subscribe(res=>{
       // console.log( res )
       
       if(res.code=="1") {
         // console.log('devices saved')
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-        this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+        sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       }else{
         this.devices = [];
+        this.addDevice = true;   // what was typed is still there to try again
         this.service.notify(res.title,res.message,res.icon);
       }
       this.service.isLoading =false;
       },error => {
+        this.addDevice = true;
         this.service.handleHttpError(error);
         this.service.isLoading =false;
       });
@@ -965,11 +1221,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addDeviceOne(item){
     if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
     ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
     if(this.deviceForm.invalid){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
       return false;
     }
     item.id = 0;
@@ -983,26 +1239,28 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   parToEdit:any={};
   partChoosen(item){
     this.parToEdit = item;
+    this.rememberItem(item);
 
   }
 
   editPartUsed(part){
     if(part.cantidad <1 || this.service.isNullorEmpty(part.noSerial) || this.service.isNullorEmpty(part.descripcion)
     || this.service.isNullorEmpty(part.cantidad) ){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
       return false;
     }
     this.service.isLoading = true;
     
-    this.service.post('Part/Put', part)
+    this.pending.saving<any>(this.service.post('Part/Put', part))
     .subscribe(res=>{
     // console.log( res )
     
     if(res.code=="1") {
       // console.log('part edited')
+      this.savedItem = null;
       this.addPart = false;
       this.part = {};
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);
@@ -1017,7 +1275,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   deletePartUsed(part){
     // console.log(part);
-    this.service.post('Part/Delete/'+part.id)
+    this.pending.saving<any>(this.service.post('Part/Delete/'+part.id))
     .subscribe(res=>{
     // console.log( res )
     
@@ -1026,7 +1284,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.addPart = false;
       this.part = {};
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);
@@ -1043,11 +1301,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   deviceChoosen(item){
     // console.log(item);
     this.deviceToEdit = item;
+    this.rememberItem(item);
   }
 
   deleteDevice(part){
     // console.log(part);
-    this.service.post('Device/Delete/'+part.id)
+    this.pending.saving<any>(this.service.post('Device/Delete/'+part.id))
     .subscribe(res=>{
     // console.log( res )
     
@@ -1056,7 +1315,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.addPart = false;
       this.part = {};
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getDevices(this.ticket.id);
@@ -1072,20 +1331,21 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   editDevice(part){
     if(this.service.validateTrim(part.marca) || this.service.validateTrim(part.fallaReportada)
     ||this.service.validateTrim(part.modelo) ||this.service.validateTrim(part.noSerial)){
-      this.service.swal(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
+      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
     this.service.isLoading = true;
     
-    this.service.post('Device/Put' + (this.mode == 'inbox' ? '/' : ''), part)
+    this.pending.saving<any>(this.service.post('Device/Put' + (this.mode == 'inbox' ? '/' : ''), part))
     .subscribe(res=>{
     // console.log( res )
     
     if(res.code=="1") {
       // console.log('part edited')
+      this.savedItem = null;
       this.addPart = false;
       this.part = {};
-      this.hubConnection.invoke('refresh', 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
+      sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
       this.getParts(this.ticket.id,this.service.getUser().idEmpresa);

@@ -13,7 +13,7 @@
               <br/>
               <div class="box-tools">
                 <div class="input-group input-group-sm" style="width: 25%; float:right; z-index: 2">
-                  <input type="text" name="table_search" class="form-control pull-right" placeholder="Search" [(ngModel)]="search">
+                  <input type="text" name="table_search" class="form-control pull-right" placeholder="Buscar" [(ngModel)]="search">
         
                   <div class="input-group-btn">
                     <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
@@ -82,11 +82,11 @@
 <!-- /.content -->
 
 <!-- Modals -->
-<div class="modal fade" id="modal-default" data-backdrop="static" data-keyboard="false">
+<div class="modal fade" id="modal-default" data-backdrop="static" data-keyboard="false" (hdhidden)="orderClosed()">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getTickets(service.getUser().id,"*")'-->
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getTickets(service.getUser().id,"*")'-->
           <span aria-hidden="true">&times;</span></button>
           <h4 class="modal-title">Orden No.<u>{{ ticket.noSecuencia }}</u></h4>
         <div class="hd-modal-actions"><a hdButton variant="secondary" size="sm" *ngIf="option=='edit'" href="#" title="Enviar el seguimiento al correo del cliente" (click)="sendTracking(); $event.preventDefault()"><i class="fa fa-paper-plane"></i> Enviar al cliente</a> <a hdButton variant="secondary" size="sm" *ngIf="option=='edit'" href="#" title="Copiar el enlace de seguimiento" (click)="copyTrackingLink(); $event.preventDefault()"><i class="fa fa-link"></i> Copiar enlace</a> <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.onSite && option=='edit'" href="/OrderReport?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a>  <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop && ticket.aprobadoPor != null  && option=='edit'" href="/OrderReportF?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a> <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop && ticket.aprobadoPor == null  && option=='edit'" href="/OrderReport1?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a></div>
@@ -158,7 +158,7 @@
                         <label>Fecha inicio:</label>
                         <div class="input-group">
                           <!-- <input type="date" class="form-control" [(ngModel)]="ticket.fechaInicio" disabled> -->
-                          <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="edit()">
+                          <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="dateChanged('fechaInicio', $event.target)" (keydown)="dateKey('fechaInicio', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaInicio', $event.target)">
                           <small class="text-muted" *ngIf="option!='add' && ticket.fechaCreacion">Desde el {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</small>
                           
                         </div>
@@ -172,7 +172,7 @@
                       <div class="form-group">
                         <label>Fecha fin:</label>
                         <div class="input-group">
-                          <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="edit()">
+                          <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="dateChanged('fechaTermino', $event.target)" (keydown)="dateKey('fechaTermino', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaTermino', $event.target)">
                           <small class="text-muted" *ngIf="option!='add' && ticket.fechaInicio">Desde el {{ ticket.fechaInicio | date:'dd/MM/yyyy' }}</small>
                         </div>
                       </div>
@@ -331,7 +331,7 @@
                 <!-- /.tab-pane -->
   
                 <div class="tab-pane" id="settings">
-<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
+<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
   (startAdd)="addPart=true;part={}" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"></app-ticket-parts>
                 </div>
                 <!-- /.tab-pane -->
@@ -366,14 +366,14 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
           <span aria-hidden="true">&times;</span></button>
         <h4 class="modal-title">Histórico de clientes</h4>
       </div>
       <div class="modal-body">
         <a class="btn-link" data-toggle="modal" data-target="#modalclient2" (click)="newClient()"><i class="fa fa-user-plus"></i> agregar cliente</a>
         <div class="input-group input-group-sm">
-          <input type="text" name="table_search" class="form-control pull-right" placeholder="search" [(ngModel)]="search2">
+          <input type="text" name="table_search" class="form-control pull-right" placeholder="Buscar" [(ngModel)]="search2">
 
           <div class="input-group-btn">
             <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
@@ -387,8 +387,8 @@
               <tr>
                 <th>Nombre</th>
                 <th>Rnc</th>
-                <th>Telefono</th>
-                <th>Extension</th>
+                <th>Teléfono</th>
+                <th>Extensión</th>
                 <th>Departamento</th>
                 <th class="text-center"><i class="fa fa-fw fa-list-alt"></i></th>
               </tr>
@@ -427,7 +427,7 @@
     <div class="modal-dialog ">
       <div class="modal-content">
         <div class="modal-header">
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getCostumers(this.service.getUser().id,"*")'-->
             <span aria-hidden="true">&times;</span></button>
           <!-- <h4 class="modal-title">Default Modal</h4> -->
           <h4 class="modal-title" ><b>Nuevo Cliente</b></h4><!--*ngIf="option=='add'"-->
@@ -453,15 +453,15 @@
             <input type="text" class="form-control" placeholder="Contacto" formControlName="contacto">
           </div>
           <div class="form-group hd-col-4">
-            <label for="correo">Telefono</label>
-            <input type="text" class="form-control" placeholder="Telefono" formControlName="telefono">
+            <label for="correo">Teléfono</label>
+            <input type="text" class="form-control" placeholder="Teléfono" formControlName="telefono">
           </div>
           <div class="form-group hd-col-3">
-            <label for="correo">Extension</label>
-            <input type="text" class="form-control" placeholder="Extension" formControlName="extension">
+            <label for="correo">Extensión</label>
+            <input type="text" class="form-control" placeholder="Extensión" formControlName="extension">
           </div>
           <div class="form-group hd-col-6">
-            <label for="correo">Correo Electronico</label>
+            <label for="correo">Correo Electrónico</label>
             <input type="text" class="form-control" placeholder="Correo Electrónico" formControlName="correo">
           </div>
           <div class="form-group hd-col-6">

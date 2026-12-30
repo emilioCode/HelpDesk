@@ -37,7 +37,18 @@ namespace HelpDesk.Tests.Integration
             var response = await client.GetAsync(url);
 
             Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, url);
-            StringAssert.Contains("Service Order No.1", await response.Content.ReadAsStringAsync());
+            StringAssert.Contains("Orden de servicio No.1", await response.Content.ReadAsStringAsync());
+        }
+
+        [Test]
+        public async Task TheReportOfTheWorkshop_WritesItsLabelsWithTheirAccents()
+        {
+            var client = await SignedInWithCookie("admin");
+
+            var page = await client.GetStringAsync("/OrderReport1?value=1-1");
+
+            StringAssert.Contains("Teléfono: <span", page);
+            StringAssert.Contains("Extensión: <span", page);
         }
 
         [TestCase("/OrderReport?value=1-1")]

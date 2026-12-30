@@ -8,12 +8,12 @@
         <div class="inner">
           <h3 [hidden]="service.isLoading">{{ numbers.abiertos + numbers.enproceso }}</h3>
           <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-          <p>Ordenes pendientes</p>
+          <p>Órdenes pendientes</p>
         </div>
         <div class="icon">
           <i class="fa fa-inbox"></i>
         </div>
-        <a href="#" class="small-box-footer" routerLink='/inbox'>More info <i class="fa fa-arrow-circle-right"></i></a>
+        <a href="#" class="small-box-footer" routerLink='/inbox' aria-label="Ver más: Órdenes pendientes">Ver más <i class="fa fa-arrow-circle-right"></i></a>
       </div>
 
     </div>
@@ -24,12 +24,12 @@
         <div class="inner">
           <h3>&nbsp;</h3>
 
-          <p>Ordenes de servicio</p>
+          <p>Órdenes de servicio</p>
         </div>
         <div class="icon">
           <i class="fa fa-ticket" ></i>
         </div>
-        <a href="#" class="small-box-footer" routerLink='/ticket'>More info <i class="fa fa-arrow-circle-right"></i></a>
+        <a href="#" class="small-box-footer" routerLink='/ticket' aria-label="Ver más: Órdenes de servicio">Ver más <i class="fa fa-arrow-circle-right"></i></a>
       </div>
     </div>
 
@@ -45,7 +45,7 @@
         <div class="icon">
           <i class="fa fa-user-plus"></i>
         </div>
-        <a href="#" class="small-box-footer" routerLink='/costumer'>More info <i class="fa fa-arrow-circle-right"></i></a>
+        <a href="#" class="small-box-footer" routerLink='/costumer' aria-label="Ver más: Clientes Registrados">Ver más <i class="fa fa-arrow-circle-right"></i></a>
       </div>
     </div>
 
@@ -56,12 +56,12 @@
               <h3 [hidden]="service.isLoading">{{ numbers.waitingToAttend }}</h3>
               <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
     
-            <p>Ordenes sin asignar</p>
+            <p>Órdenes sin asignar</p>
           </div>
           <div class="icon">
             <i class="fa fa-warning"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/waiting' aria-label="Ver más: Órdenes sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 
@@ -77,7 +77,7 @@
           <div class="icon">
             <i class="fa fa-ticket"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting2'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/waiting2' aria-label="Ver más: Servicios de Taller sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 
@@ -93,7 +93,7 @@
           <div class="icon">
             <i class="fa fa-ticket"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting3'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/waiting3' aria-label="Ver más: Servicios a Domicilio sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 
@@ -104,12 +104,12 @@
               <h3 [hidden]="service.isLoading">{{ numbers.finishedToAttend }}</h3>
               <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
     
-            <p>Ordenes Completadas</p>
+            <p>Órdenes Completadas</p>
           </div>
           <div class="icon">
             <i class="fa fa-check-square-o"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/finished'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/finished' aria-label="Ver más: Órdenes Completadas">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 
@@ -124,7 +124,7 @@
           <div class="icon">
             <i class="fa fa-pie-chart"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/report'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/report' aria-label="Ver más: Reportes">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 
@@ -139,7 +139,7 @@
           <div class="icon">
             <i class="fa fa-calendar"></i>
           </div>
-          <a href="#" class="small-box-footer" routerLink='/calendar'>More info <i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="small-box-footer" routerLink='/calendar' aria-label="Ver más: Calendario">Ver más <i class="fa fa-arrow-circle-right"></i></a>
         </div>
       </div>
 

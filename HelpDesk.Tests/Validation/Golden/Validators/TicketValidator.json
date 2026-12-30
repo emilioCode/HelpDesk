@@ -5,32 +5,32 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdCliente",
-        "ErrorMessage": "'Id Cliente' must be greater than '0'.",
+        "ErrorMessage": "'Cliente' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "TipoSolicitud",
-        "ErrorMessage": "'Tipo Solicitud' must not be empty.",
+        "ErrorMessage": "'Tipo de solicitud' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "TipoSolicitud",
-        "ErrorMessage": "'Tipo Solicitud' must not be empty.",
+        "ErrorMessage": "'Tipo de solicitud' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       },
       {
         "PropertyName": "TipoServicio",
-        "ErrorMessage": "'Tipo Servicio' must not be empty.",
+        "ErrorMessage": "'Tipo de servicio' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "TipoServicio",
-        "ErrorMessage": "'Tipo Servicio' must not be empty.",
+        "ErrorMessage": "'Tipo de servicio' no debe estar vacío.",
         "ErrorCode": "NotNullValidator"
       }
     ]
@@ -51,12 +51,12 @@
     "failures": [
       {
         "PropertyName": "TipoSolicitud",
-        "ErrorMessage": "'Tipo Solicitud' must not be empty.",
+        "ErrorMessage": "'Tipo de solicitud' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "TipoServicio",
-        "ErrorMessage": "'Tipo Servicio' must not be empty.",
+        "ErrorMessage": "'Tipo de servicio' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -67,12 +67,12 @@
     "failures": [
       {
         "PropertyName": "TipoSolicitud",
-        "ErrorMessage": "'Tipo Solicitud' must not be empty.",
+        "ErrorMessage": "'Tipo de solicitud' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       },
       {
         "PropertyName": "TipoServicio",
-        "ErrorMessage": "'Tipo Servicio' must not be empty.",
+        "ErrorMessage": "'Tipo de servicio' no debería estar vacío.",
         "ErrorCode": "NotEmptyValidator"
       }
     ]
@@ -83,12 +83,12 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdCliente",
-        "ErrorMessage": "'Id Cliente' must be greater than '0'.",
+        "ErrorMessage": "'Cliente' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]
@@ -99,12 +99,12 @@
     "failures": [
       {
         "PropertyName": "IdEmpresa",
-        "ErrorMessage": "'Id Empresa' must be greater than '0'.",
+        "ErrorMessage": "'Empresa' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       },
       {
         "PropertyName": "IdCliente",
-        "ErrorMessage": "'Id Cliente' must be greater than '0'.",
+        "ErrorMessage": "'Cliente' debe ser mayor que '0'.",
         "ErrorCode": "GreaterThanValidator"
       }
     ]

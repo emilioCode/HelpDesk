@@ -3,84 +3,84 @@
     "body": "nothing_filled",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' must not be empty.\",\"'Acceso' must not be empty.\"],\"Nombre\":[\"'Nombre' must not be empty.\",\"'Nombre' must not be empty.\"],\"IdEmpresa\":[\"'Id Empresa' must not be empty.\"],\"Contrasena\":[\"'Contrasena' must not be empty.\",\"'Contrasena' must not be empty.\"],\"NumDocumento\":[\"'Num Documento' must not be empty.\"],\"CuentaUsuario\":[\"'Cuenta Usuario' must not be empty.\",\"'Cuenta Usuario' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' no debería estar vacío.\",\"'Acceso' no debe estar vacío.\"],\"Nombre\":[\"'Nombre' no debería estar vacío.\",\"'Nombre' no debe estar vacío.\"],\"IdEmpresa\":[\"'Empresa' no debe estar vacío.\"],\"Contrasena\":[\"'Contraseña' no debe estar vacío.\",\"'Contraseña' no debería estar vacío.\"],\"NumDocumento\":[\"'Número de documento' no debería estar vacío.\"],\"CuentaUsuario\":[\"'Cuenta de usuario' no debería estar vacío.\",\"'Cuenta de usuario' no debe estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "everything_filled",
     "status": 200,
     "type": "application/json",
-    "answer": "{\"title\":\"Saved\",\"message\":\"has been saved successfully\",\"icon\":\"success\",\"code\":\"1\",\"data\":true}"
+    "answer": "{\"title\":\"Guardado\",\"message\":\"Se guardó correctamente.\",\"icon\":\"success\",\"code\":\"1\",\"data\":true}"
   },
   {
     "body": "long_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Acceso\":[\"The length of 'Acceso' must be 20 characters or fewer. You entered 300 characters.\"],\"Correo\":[\"The length of 'Correo' must be 50 characters or fewer. You entered 300 characters.\",\"'Correo' is not a valid email address.\"],\"Nombre\":[\"The length of 'Nombre' must be 255 characters or fewer. You entered 300 characters.\"],\"NumDocumento\":[\"The length of 'Num Documento' must be 30 characters or fewer. You entered 300 characters.\"],\"CuentaUsuario\":[\"The length of 'Cuenta Usuario' must be 20 characters or fewer. You entered 300 characters.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' debe ser menor o igual que 20 caracteres. Ingresó 300 caracteres.\"],\"Correo\":[\"'Correo' debe ser menor o igual que 50 caracteres. Ingresó 300 caracteres.\",\"'Correo' no es una dirección de correo electrónico válida.\"],\"Nombre\":[\"'Nombre' debe ser menor o igual que 255 caracteres. Ingresó 300 caracteres.\"],\"NumDocumento\":[\"'Número de documento' debe ser menor o igual que 30 caracteres. Ingresó 300 caracteres.\"],\"CuentaUsuario\":[\"'Cuenta de usuario' debe ser menor o igual que 20 caracteres. Ingresó 300 caracteres.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "blank_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' must not be empty.\"],\"Correo\":[\"'Correo' is not a valid email address.\"],\"Nombre\":[\"'Nombre' must not be empty.\"],\"Contrasena\":[\"The length of 'Contrasena' must be at least 6 characters. You entered 3 characters.\"],\"NumDocumento\":[\"'Num Documento' must not be empty.\"],\"CuentaUsuario\":[\"'Cuenta Usuario' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' no debería estar vacío.\"],\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"],\"Nombre\":[\"'Nombre' no debería estar vacío.\"],\"Contrasena\":[\"'Contraseña' debe ser mayor o igual que 6 caracteres. Ingresó 3 caracteres.\"],\"NumDocumento\":[\"'Número de documento' no debería estar vacío.\"],\"CuentaUsuario\":[\"'Cuenta de usuario' no debería estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "empty_texts",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' must not be empty.\"],\"Correo\":[\"'Correo' is not a valid email address.\"],\"Nombre\":[\"'Nombre' must not be empty.\"],\"NumDocumento\":[\"'Num Documento' must not be empty.\"],\"CuentaUsuario\":[\"'Cuenta Usuario' must not be empty.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Acceso\":[\"'Acceso' no debería estar vacío.\"],\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"],\"Nombre\":[\"'Nombre' no debería estar vacío.\"],\"NumDocumento\":[\"'Número de documento' no debería estar vacío.\"],\"CuentaUsuario\":[\"'Cuenta de usuario' no debería estar vacío.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "zero_numbers",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"IdEmpresa\":[\"'Id Empresa' must be greater than '0'.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"IdEmpresa\":[\"'Empresa' debe ser mayor que '0'.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "negative_numbers",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"IdEmpresa\":[\"'Id Empresa' must be greater than '0'.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"IdEmpresa\":[\"'Empresa' debe ser mayor que '0'.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "bad_email",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"Correo\":[\"'Correo' is not a valid email address.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"Correo\":[\"'Correo' no es una dirección de correo electrónico válida.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "text_instead_of_a_number",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"id\":[\"Could not convert string to integer: x. Path 'id', line 1, position 9.\"],\"idEmpresa\":[\"Could not convert string to integer: x. Path 'idEmpresa', line 1, position 25.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"id\":[\"No se pudo leer el valor enviado. Revise el dato.\"],\"idEmpresa\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "a_list_instead_of_an_object",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"Cannot deserialize the current JSON array (e.g. [1,2,3]) into type 'HelpDesk.Core.DTOs.UsuarioDto' because the type requires a JSON object (e.g. {\\\"name\\\":\\\"value\\\"}) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON object (e.g. {\\\"name\\\":\\\"value\\\"}) or change the deserialized type to an array or a type that implements a collection interface (e.g. ICollection, IList) like List<T> that can be deserialized from a JSON array. JsonArrayAttribute can also be added to the type to force it to deserialize from a JSON array.\\nPath '', line 1, position 1.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "no_body",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"A non-empty request body is required.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se recibieron datos.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "null",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"A non-empty request body is required.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se recibieron datos.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "a_text",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"\":[\"Error converting value \\\"just text\\\" to type 'HelpDesk.Core.DTOs.UsuarioDto'. Path '', line 1, position 11.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   },
   {
     "body": "broken_json",
     "status": 400,
     "type": "application/json",
-    "answer": "{\"errors\":{\"id\":[\"Unexpected end when setting id's value. Path 'id', line 1, position 6.\",\"Unexpected end when deserializing object. Path 'id', line 1, position 6.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"traceId\":\"<trace>\"}"
+    "answer": "{\"errors\":{\"id\":[\"No se pudo leer el valor enviado. Revise el dato.\"]},\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"Datos no válidos\",\"status\":400,\"traceId\":\"<trace>\"}"
   }
 ]

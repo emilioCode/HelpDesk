@@ -1,6 +1,7 @@
 ﻿using HelpDesk.Core.Entities;
 using HelpDesk.Core.Interfaces;
 using HelpDesk.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
 
 namespace HelpDesk.Infrastructure.Repositories
@@ -54,7 +55,42 @@ namespace HelpDesk.Infrastructure.Repositories
 
         public async Task SaveChangeAsync()
         {
-            await _context.SaveChangesAsync();
+            while (true)
+            {
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return;
+                }
+                catch (DbUpdateConcurrencyException conflict)
+                {
+                    // Here the last one to save wins, as in every other table: the check is only for who uses TrySaveChangesAsync.
+                    foreach (var entry in conflict.Entries)
+                    {
+                        var stored = await entry.GetDatabaseValuesAsync();
+                        if (stored == null) throw;
+                        entry.OriginalValues.SetValues(stored);
+                    }
+                }
+            }
+        }
+
+        public async Task<bool> TrySaveChangesAsync()
+        {
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException conflict)
+            {
+                foreach (var entry in conflict.Entries)
+                {
+                    await entry.ReloadAsync();
+                    if (entry.State == EntityState.Detached) throw;
+                }
+                return false;
+            }
         }
     }
 }

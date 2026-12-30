@@ -12,7 +12,7 @@ describe('HeaderComponent', () => {
   let shell: ShellState;
 
   function build() {
-    const service: any = { getUser: () => user, hasImage: (i: any) => !!i, swal: vi.fn(() => Promise.resolve({ value: false })), closeSession: vi.fn() };
+    const service: any = { getUser: () => user, hasImage: (i: any) => !!i, notify: vi.fn(), closeSession: vi.fn() };
     theme = { choice: 'system', set: vi.fn((c: string) => { theme.choice = c; }) };
     shell = new ShellState();
     TestBed.configureTestingModule({
@@ -87,7 +87,7 @@ describe('HeaderComponent', () => {
 
 describe('HeaderComponent, pressing the buttons', () => {
   function open() {
-    const service: any = { getUser: () => ({ nombre: 'Ana Pérez', acceso: 'ADMINISTRADOR', empresa: 'Demo', image: null }), hasImage: () => false, swal: vi.fn(() => Promise.resolve({ value: false })), closeSession: vi.fn() };
+    const service: any = { getUser: () => ({ nombre: 'Ana Pérez', acceso: 'ADMINISTRADOR', empresa: 'Demo', image: null }), hasImage: () => false, notify: vi.fn(), closeSession: vi.fn() };
     const theme = { choice: 'system', set: vi.fn() };
     const shell = new ShellState();
     TestBed.resetTestingModule();

@@ -10,8 +10,8 @@ import { ToastService } from './toast.service';
   template: `
     <div class="hd-toasts" role="status" aria-live="polite">
       @for (t of toasts.toasts(); track t.id) {
-        <div class="hd-toast">
-          <hd-icon name="check" [size]="18"></hd-icon>
+        <div class="hd-toast" [class.hd-toast-error]="t.tone === 'error'" [class.hd-toast-info]="t.tone === 'info'" [attr.role]="t.tone === 'error' ? 'alert' : null">
+          <hd-icon [name]="t.tone === 'success' ? 'check' : t.tone === 'error' ? 'circle-alert' : 'info'" [size]="18"></hd-icon>
           <div class="hd-toast-text"><strong>{{ t.title }}</strong>@if (t.message) {<span>{{ t.message }}</span>}</div>
           <button type="button" class="hd-toast-close" aria-label="Cerrar aviso" (click)="toasts.dismiss(t.id)">&times;</button>
         </div>

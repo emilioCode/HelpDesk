@@ -1,9 +1,11 @@
 import { Injectable,Inject } from '@angular/core';
+import { ReturnLink } from './return-link.service';
 import { SessionStore } from './session-store.service';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import Swal from 'sweetalert2';
 import { ToastService } from '../ui/toast.service';
+import { DialogService } from '../ui/dialog.service';
+import { Tracker } from './tracker';
 
 @Injectable()
 export class ApiService {
@@ -11,15 +13,20 @@ export class ApiService {
   baseUrl;
   headers = new HttpHeaders().set("content-type", "application/json");
   http;
-  swal = Swal;
 
-  // What the server answered or what was just done: a success is a toast that fades; anything else is a window the person must read.
+  // What the server answered or what was just done, without stopping the work: a success fades by itself; an error or a piece of
+  // information stays until the person closes it.
   notify(title: string, message: string, icon: string): void {
-    if (icon === 'success' && this.toast) {
-      this.toast.show(title, message);
+    if (icon === 'success') {
+      this.toast?.show(title, message);
     } else {
-      this.swal(title, message, icon as any);
+      this.toast?.stay(title, message, icon === 'info' ? 'info' : 'error');
     }
+  }
+
+  // The session is over and the person has to sign in again: this one is a window.
+  sessionEnded(message: string): void {
+    this.dialogs?.alert({ title: this.messages.titleSessionExpired, message, button: 'Iniciar sesión', tone: 'info' });
   }
 
   // Fixed values shared by the screens. Use these instead of writing the text in components or templates.
@@ -53,8 +60,13 @@ export class ApiService {
   readonly messages = {
     // Titles
     titleRequiredFields: 'Campos requeridos',
-    titleAccessDenied: 'Access denied',
+    titleAccessDenied: 'Acceso denegado',
+    titleOrderNotFound: 'Orden no encontrada',
+    orderNotFound: 'No se encontró esa orden entre las que puede ver.',
     titleClosedOrder: 'Orden Cerrada',
+    titleDateNotApplied: 'Fecha no guardada',
+    incompleteDate: 'La fecha quedó incompleta. Escriba el día, el mes y el año.',
+    invalidDateYear: 'Revise el año de la fecha.',
     titleAdjustmentNotApplied: 'Ajuste no aplicado',
     titleRequiredActivities: 'Actividades requeridas',
     // Validation and permission notices
@@ -64,8 +76,8 @@ export class ApiService {
     deviceDataRequired: 'Es necesario suministrar los datos del dispositivo',
     partSerialTooLong: 'El serial de la parte es demasiado largo (máximo 50 caracteres)',
     deviceDataTooLong: 'Algún dato del dispositivo es demasiado largo (falla reportada: 80 caracteres; marca, modelo y serial: 50)',
-    mustHaveDevice: 'Must have a device as well',
-    optionRequired: 'an option is required',
+    mustHaveDevice: 'Debe tener al menos un dispositivo',
+    optionRequired: 'Debe elegir una opción',
     activityRequired: 'Se necesita al menos una actividad realizada',
     noPermissionToAccess: 'No tiene permisos para acceder',
     noAdminPermissionToAdjust: 'No cuenta con los permisos de Administrador para realizar el ajuste',
@@ -74,12 +86,12 @@ export class ApiService {
     ticketWithoutTechnician: 'Esta orden no tiene técnico asignado.\nNecesita primero asignar un técnico para trabajarla.',
     closedOrderAdjustment: 'No se pudo aplicar ajuste debido a que la orden se encuentra cerrada.',
     // Confirmations
-    confirmReopenTicket: 'Seguro que desea reabrir este ticket?',
-    confirmCompleteTicket: 'Seguro que desea confirmar como completado?',
-    confirmAssignTicket: 'Seguro que desea asignar este ticket a este usuario?',
-    usedPartsQuestion: 'Utilizó partes o repuestos?',
+    confirmReopenTicket: '¿Seguro que desea reabrir este ticket?',
+    confirmCompleteTicket: '¿Seguro que desea confirmar como completado?',
+    confirmAssignTicket: '¿Seguro que desea asignar este ticket a este usuario?',
+    usedPartsQuestion: '¿Utilizó partes o repuestos?',
     addPartQuestion: 'Desea adicionar algún repuesto?',
-    yes: 'Si',
+    yes: 'Sí',
     noOrderIsComplete: 'No, ya está completo',
     // Session
     titleSessionExpired: 'Sesión expirada',
@@ -89,6 +101,7 @@ export class ApiService {
     continueSession: 'Continuar',
     // Errors without a message from the server
     titleError: 'Error',
+    requestNotCompleted: 'No se pudo completar la solicitud. Verifique su conexión e intente de nuevo.',
     noConnection: 'No se pudo conectar con el servidor. Verifique su conexión e intente de nuevo.',
     unexpectedError: 'Ocurrió un error inesperado. Intente de nuevo; si continúa, comuníquese con soporte.'
   };
@@ -99,7 +112,7 @@ export class ApiService {
     this.isLoading = false;
     const body = error && error.error;
     const errors = body && body.errors;
-    let title = 'Warning';
+    let title = 'Aviso';
     let message = '';
     if (Array.isArray(errors) && errors.length > 0 && errors[0].detail) {
       message = errors[0].detail;
@@ -108,23 +121,23 @@ export class ApiService {
       title = body.title || title;
     }
     if (message) {
-      this.swal(title, message, 'warning');
+      this.notify(title, message, 'warning');
       return;
     }
 
     // The answer carried no message. Say something for the failures the user would otherwise never notice.
-    // A 401 is handled by the interceptor, and nothing is added over a popup that is already open.
+    // A 401 is handled by the interceptor, and nothing is added over a dialog that is already open.
     const status = error && error.status;
-    const alreadyOpen = this.swal.isVisible && this.swal.isVisible();
+    const alreadyOpen = !!this.dialogs?.isOpen;
     if (alreadyOpen || status === 401) {
       return;
     }
     if (status === 0) {
-      this.swal(this.messages.titleError, this.messages.noConnection, 'error');
+      this.notify(this.messages.titleError, this.messages.noConnection, 'error');
     } else if (status === 403) {
-      this.swal(this.messages.titleAccessDenied, this.messages.noPermissionToAccess, 'warning');
+      this.notify(this.messages.titleAccessDenied, this.messages.noPermissionToAccess, 'warning');
     } else if (status >= 500) {
-      this.swal(this.messages.titleError, this.messages.unexpectedError, 'error');
+      this.notify(this.messages.titleError, this.messages.unexpectedError, 'error');
     }
   }
   isLoading:boolean;
@@ -150,35 +163,54 @@ export class ApiService {
     private _route: Router,
     @Inject('BASE_URL') _baseUrl: string,
     private _http:HttpClient,
-    private toast?: ToastService
+    private toast?: ToastService,
+    private returnLink?: ReturnLink,
+    private dialogs?: DialogService
     ) {
       this.route =_route;
       this.baseUrl = _baseUrl; 
       this.http =_http;
   }
 
+  // The calls on their way: the assistant waits for them to know that a screen has loaded.
+  readonly calls = new Tracker();
+
   // Calls to the API. The path is what follows "api/", for example get('Ticket/' + id + '/*').
   // The access token is added by the interceptor.
-  get(path: string) {
-    return this.http.get(this.baseUrl + 'api/' + path, { headers: this.headers, responseType: 'json' });
+  get(path: string): any {
+    return this.calls.track(this.http.get(this.baseUrl + 'api/' + path, { headers: this.headers, responseType: 'json' }));
   }
 
-  post(path: string, body?: any) {
-    return this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' });
+  post(path: string, body?: any): any {
+    return this.calls.track(this.http.post(this.baseUrl + 'api/' + path, body === undefined ? null : body, { headers: this.headers, responseType: 'json' }));
   }
+
+  // True from the sign-in until the page is loaded again. Meanwhile the sign-in screen stays: showing the application would bring back the
+  // screen of whoever was here before, which would act for the person who has just arrived.
+  restarting = false;
 
   setUser(user:any):void{
+    this.restarting = true;
     // The access token comes with the user. Its lifetime is kept so the renewal can be scheduled.
     if (user && user.expiresAt) {
       user.tokenLifetimeMs = new Date(user.expiresAt).getTime() - Date.now();
     }
     this.sessionSt.store('user',user);
-    this.route.navigateByUrl('/');
+    this.returnLink?.signedIn(user);
+    this.reload();
+  }
+
+  // The whole application starts again with the person who signed in.
+  reload(): void {
     window.location.reload();
   }
 
   closeSession(){
+    this.returnLink?.forget();
     // Also clears the cookie the printable reports use. If it fails the cookie expires with the token.
+    // What was being asked or told belongs to the person who leaves.
+    this.dialogs?.withdraw();
+    this.toast?.clearStaying();
     this.post('Login/Logout', {}).subscribe(() => {}, () => {});
     while (this.sessionSt.retrieve('user')!=null) {
       this.sessionSt.clear('user');
@@ -221,8 +253,11 @@ export class ApiService {
     }
     this.sessionEnding = true;
     this.isLoading = false;
+    const user = this.getUser();
+    const url = this.route.url;
     this.closeSession();
-    this.swal(this.messages.titleSessionExpired, this.messages.sessionExpired, 'info');
+    this.returnLink?.expired(user, url);
+    this.sessionEnded(this.messages.sessionExpired);
     this.sessionEnding = false;
   }
 

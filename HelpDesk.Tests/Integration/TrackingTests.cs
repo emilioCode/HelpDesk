@@ -1,3 +1,4 @@
+using HelpDesk.Core.Rules;
 using HelpDesk.Core.Entities;
 using HelpDesk.Core.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -98,6 +99,9 @@ namespace HelpDesk.Tests.Integration
             Assert.AreEqual("Shown to the customer", (string)json["activities"][0]["text"]);
             Assert.AreEqual("tech1", (string)json["activities"][0]["who"]);
             Assert.IsTrue((bool)json["activities"][0]["isSolution"]);
+            var instant = BusinessClock.ToUtc(DateTime.Now.Date, TimeSpan.FromHours(10));
+            Assert.AreEqual(instant, ((DateTime)json["activities"][0]["whenUtc"]).ToUniversalTime());
+            Assert.AreEqual(instant, ((DateTime)json["updatedAtUtc"]).ToUniversalTime());
             StringAssert.DoesNotContain("Internal note", body);
             StringAssert.DoesNotContain("Removed note", body);
             foreach (var forbidden in new[] { "idEmpresa", "idUsuario", "idCliente", "idSolicitud", "\"id\"", "aprobadoPor", link.Token })
@@ -189,6 +193,43 @@ namespace HelpDesk.Tests.Integration
             var sent = _api.Mail.Sent.Single(m => m.Subject.Contains("No. 1"));
             Assert.AreEqual("ca@test.local", sent.To);
             StringAssert.Contains("/t/" + token, sent.Body);
+        }
+
+        [Test]
+        public async Task WhenTheMailServerIsDown_TheAnswerSaysItWasNotSent()
+        {
+            _api.Mail.ServerDown = true;
+            var admin = await _api.ClientFor("admin");
+
+            var response = await admin.PostAsync("/api/Tracking/Email/1", null);
+            var body = await response.Content.ReadAsStringAsync();
+            var json = JObject.Parse(body);
+
+            Assert.AreEqual("5", (string)json["code"], body);
+            Assert.AreEqual("No se envió el correo", (string)json["title"]);
+            Assert.AreEqual("error", (string)json["icon"]);
+            StringAssert.Contains("No se pudo enviar", (string)json["message"]);
+            foreach (var secret in new[] { "smtp.test", "mail-secret-a", "a@test.local" }) StringAssert.DoesNotContain(secret, body);
+        }
+
+        [Test]
+        public async Task WhenTheMailServerIsDown_OrdersAreStillAssignedApprovedAndCreated()
+        {
+            _api.Mail.ServerDown = true;
+            var admin = await _api.ClientFor("admin");
+            object Order(int id, int user, string status) => new { id, noSecuencia = id.ToString(), idEmpresa = 1, idUsuario = user, idCliente = 1, tipoSolicitud = "Servicio Taller", tipoServicio = "Garantía", estado = status, descripcion = "Mail down" };
+
+            var assigned = await admin.PostAsync("/api/Ticket/EDIT/USUARIO", ApiFactory.Json(Order(11, 9, "Abierto")));
+            var approved = await admin.PostAsync("/api/Ticket/EDIT/APROBAR", ApiFactory.Json(Order(12, 4, "Completado")));
+            var created = await admin.PostAsync("/api/Ticket", ApiFactory.Json(Order(0, 4, "Abierto")));
+
+            foreach (var response in new[] { assigned, approved, created })
+            {
+                Assert.AreEqual("1", (string)JObject.Parse(await response.Content.ReadAsStringAsync())["code"]);
+            }
+            Assert.AreEqual(9, _api.Query(db => db.Solicitudes.Single(t => t.Id == 11).IdUsuario));
+            Assert.AreEqual(2, _api.Query(db => db.Solicitudes.Single(t => t.Id == 12).AprobadoPor));
+            Assert.AreEqual(1, _api.Query(db => db.Solicitudes.Count(t => t.Descripcion == "Mail down" && t.IdUsuario == 4 && t.AprobadoPor == null)));
         }
 
         [Test]

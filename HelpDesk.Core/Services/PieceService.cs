@@ -19,7 +19,7 @@ namespace HelpDesk.Core.Services
         }
         public IEnumerable<Piezas> GetPieces(int ticketId, int businessId)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, ticketId);
+            _currentUser.EnsureTicketAccess(_unitOfWork, ticketId);
             if (_currentUser.IsAuthenticated) businessId = _currentUser.CompanyId;
             var parts = _unitOfWork.PieceRepository.GetAll().Where(e => e.IdSolicitud == ticketId && e.IdEmpresa == businessId);
             return parts;
@@ -27,7 +27,7 @@ namespace HelpDesk.Core.Services
 
         public async Task<Piezas> AddPiece(Piezas piece)
         {
-            _currentUser.EnsureTicketInCompany(_unitOfWork, piece.IdSolicitud);
+            _currentUser.EnsureTicketAccess(_unitOfWork, piece.IdSolicitud);
             if (_currentUser.IsAuthenticated) piece.IdEmpresa = _currentUser.CompanyId;
             piece.Habilitado = true;
             await _unitOfWork.PieceRepository.Add(piece);
@@ -42,6 +42,7 @@ namespace HelpDesk.Core.Services
                 var persisted = _unitOfWork.PieceRepository.GetAll().FirstOrDefault(x => x.Id == piece.Id);
                 if (persisted == null) throw new AccessDeniedException();
                 _currentUser.RequireCompany(persisted.IdEmpresa);
+                _currentUser.EnsureTicketAccess(_unitOfWork, persisted.IdSolicitud);
                 piece.IdEmpresa = persisted.IdEmpresa;
                 piece.IdSolicitud = persisted.IdSolicitud;
             }
@@ -58,6 +59,7 @@ namespace HelpDesk.Core.Services
                 var persisted = _unitOfWork.PieceRepository.GetAll().FirstOrDefault(x => x.Id == pieceId);
                 if (persisted == null) throw new AccessDeniedException();
                 _currentUser.RequireCompany(persisted.IdEmpresa);
+                _currentUser.EnsureTicketAccess(_unitOfWork, persisted.IdSolicitud);
             }
             await _unitOfWork.PieceRepository.Delete(pieceId);
             await _unitOfWork.SaveChangeAsync();

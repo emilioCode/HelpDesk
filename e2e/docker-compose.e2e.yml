@@ -1,0 +1,29 @@
+# Added by scripts/stack.mjs to docker-compose.yml and docker-compose.mail.yml, only for the project "helpdesk-e2e".
+# Paths are relative to the root of the repository (the folder of the first compose file).
+services:
+  # A guest beside the usual stack: it uses little memory, and if Docker runs out of it this database is ended before any other.
+  db:
+    environment:
+      MSSQL_MEMORY_LIMIT_MB: "1024"
+    # SQL Server refuses to start with less than 2000 MB.
+    mem_limit: 2200m
+    oom_score_adj: 800
+
+  # Loads the fictional company, people and customer. Run by the script once the schema exists; safe to run again.
+  e2e-seed:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    profiles: ["seed"]
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+      E2E_ROOT_PASSWORD: ${E2E_ROOT_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
+      E2E_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
+      E2E_TECH_PASSWORD: ${E2E_TECH_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
+      E2E_MAIL_PASSWORD: ${E2E_MAIL_PASSWORD:?Start the stack with e2e/scripts/stack.mjs}
+    volumes:
+      - ./e2e/db:/e2e:ro
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "db", "-U", "sa", "-b", "-i", "/e2e/seed.sql"]
+    restart: "no"

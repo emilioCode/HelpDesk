@@ -115,6 +115,18 @@
 .hd-form-grid .hd-col-3 { grid-column: span 3; }
 .hd-form-section { grid-column: 1 / -1; margin: 10px 0 -4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .hd-form-grid > .hd-form-section:first-child { margin-top: 0; }
+
+/* An on/off setting: a checkbox with role="switch", its label beside it and a line that says what it does. */
+.hd-form-grid > .form-group.hd-switch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.hd-switch-row > label { margin: 0; min-height: 24px; line-height: 24px; cursor: pointer; }
+.hd-switch-row > small { grid-column: 2; color: var(--muted); }
+.hd-switch-row > input.hd-switch { appearance: none; position: relative; width: 44px; height: 24px; margin: 0; border: 1px solid var(--muted); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.hd-switch-row > input.hd-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s; }
+.hd-switch-row > input.hd-switch:checked { border-color: var(--accent); background: var(--accent); }
+.hd-switch-row > input.hd-switch:checked::before { transform: translateX(20px); background: var(--surface); }
+.hd-switch-row > input.hd-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-switch-row > input.hd-switch:disabled { opacity: .6; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .hd-switch-row > input.hd-switch::before { transition: none; } }
 .hd-static { display: flex; align-items: center; min-height: 40px; }
 .hd-table-wrap { width: 100%; overflow-x: auto; }
 .hd-form-grid .form-control { width: 100%; }
@@ -163,6 +175,69 @@
 .hd-toast-text span { color: var(--muted); }
 .hd-toast-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
 .hd-toast-close:hover, .hd-toast-close:focus-visible { color: var(--ink); }
+.hd-toast.hd-toast-error { border-left-color: var(--danger); }
+.hd-toast.hd-toast-error hd-icon { color: var(--danger); }
+.hd-toast.hd-toast-info { border-left-color: var(--accent); }
+.hd-toast.hd-toast-info hd-icon { color: var(--accent); }
 @keyframes hd-toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hd-toast { animation: none; } }
 @media (max-width: 600px) { .hd-toasts { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
+/* The assistant is at the bottom on the right: on the phone the toasts go over its button, and to the top when the chat is open. */
+@media (max-width: 600px) {
+  body:has(.hd-fab) .hd-toasts { bottom: 82px; }
+  body.modal-open:has(.hd-fab) .hd-toasts { bottom: 150px; }
+  body:has(.hd-chat) .hd-toasts, body.modal-open:has(.hd-chat) .hd-toasts { top: 16px; bottom: auto; }
+}
+/* An open window makes room for the chat beside it. Wider screens have room for both; narrower ones do not, and there the chat goes over the window. */
+@media (min-width: 1200px) and (max-width: 1703px) {
+  body:has(.hd-chat) .modal { padding: 0 402px 0 16px; }
+  body:has(.hd-chat) .modal-dialog { max-width: 100%; }
+}
+
+/* The menu stays usable with a window of the orders screen open: the window and its dimmed background start where the menu ends.
+   Narrower screens have the menu as a drawer, which stays under the window. */
+@media (min-width: 992px) {
+  body:has(app-waiting) .modal, body:has(app-waiting) .modal-backdrop { left: 248px; }
+  body:has(app-waiting) .modal-dialog { max-width: calc(100% - 20px); }
+}
+/* With the menu taking that room, the window makes room for the chat on wider screens too. */
+@media (min-width: 1704px) and (max-width: 1951px) {
+  body:has(app-waiting):has(.hd-chat) .modal { padding: 0 402px 0 16px; }
+  body:has(app-waiting):has(.hd-chat) .modal-dialog { max-width: 100%; }
+}
+/* The narrowest of those: the window is too thin for the dates in one row, so its fields take more of the width. */
+@media (min-width: 1200px) and (max-width: 1365px) {
+  body:has(.hd-chat) app-waiting .form-group.hd-schedule { grid-template-columns: 1fr 1fr; }
+  body:has(.hd-chat) app-waiting .form-group.hd-schedule > .form-group:first-child { grid-column: 1 / -1; }
+  body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-6 { grid-column: 1 / -1; }
+  body:has(.hd-chat) app-waiting .hd-form-grid .hd-col-3 { grid-column: span 6; }
+}
+
+/* Dialogs (hd-dialog): the native <dialog>, above the windows of the screens. The box covers it, so a press on the dialog itself is outside. */
+.hd-dialog { width: min(460px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px #0A101C40; font-family: var(--font-primary); text-align: left; }
+.hd-dialog-lg { width: min(720px, calc(100vw - 32px)); }
+.hd-dialog:not([open]) { display: none; }
+.hd-dialog:focus { outline: none; }
+.hd-dialog::backdrop { background: var(--scrim); }
+.hd-dialog-box { padding: 22px 24px; }
+.hd-dialog-head { display: flex; align-items: flex-start; gap: 12px; }
+.hd-dialog-heading { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hd-dialog-title { margin: 0; font: 600 18px/1.35 var(--font-primary); color: var(--ink); }
+.hd-dialog-text { margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; white-space: pre-line; }
+.hd-dialog-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-md); font-weight: 800; font-size: 18px; background: var(--accent-soft); color: var(--accent); }
+.hd-dialog-warn { background: var(--prog-bg); color: var(--prog-fg); }
+.hd-dialog-danger { background: var(--open-bg); color: var(--danger); }
+.hd-dialog-cross { flex: none; width: 32px; height: 32px; margin: -4px -8px 0 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
+.hd-dialog-cross:hover { color: var(--ink); }
+.hd-dialog-cross:focus-visible { outline: 2px solid var(--accent); }
+.hd-dialog-body { margin-top: 16px; }
+.hd-dialog-body::after { content: ""; display: table; clear: both; }
+.hd-dialog-body:not(:has(*)) { display: none; }
+.hd-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.hd-dialog-foot:not(:has(button, a)) { display: none; }
+.hd-dialog-foot .hd-btn, .hd-dialog-foot .btn { min-height: 44px; margin: 0; }
+@media (max-width: 480px) {
+  .hd-dialog-box { padding: 18px 16px; }
+  .hd-dialog-foot .hd-btn, .hd-dialog-foot .btn { flex: 1 1 100%; }
+  .hd-dialog .row > [class*="col-xs-"] { width: 100%; }
+}

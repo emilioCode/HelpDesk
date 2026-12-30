@@ -1,6 +1,6 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withRouterConfig } from '@angular/router';
 
 import { routes } from './app.routes';
 import { ApiService } from './services/api.service';
@@ -24,6 +24,7 @@ export const appConfig: ApplicationConfig = {
     SessionStore,
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
-    provideRouter(routes)
+    // 'computed': when somebody decides to stay after pressing back, the browser returns to the same entry of its history.
+    provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' }))
   ]
 };

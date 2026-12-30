@@ -2,12 +2,15 @@
 // (data-toggle, data-target, data-dismiss, data-backdrop). One click listener on the document, no jQuery.
 // The class names (modal, fade, in, modal-backdrop, modal-open, active, collapse) are the ones the styles and the tests use.
 
+import { closeDialog, isDialogOpen, anyDialogOpen, openDialog, openDialogs } from './native-dialog';
+
 const FADE_MS = 150;
 const openModals: HTMLElement[] = [];
 const backdrops = new Map<HTMLElement, HTMLElement>();
 const openers = new Map<HTMLElement, HTMLElement | null>();
 
 export function showModal(modal: HTMLElement | null, opener: HTMLElement | null = null): void {
+  if (modal instanceof HTMLDialogElement) { openDialog(modal); return; }
   if (!modal || openModals.includes(modal)) return;
   openModals.push(modal);
   openers.set(modal, opener);
@@ -27,10 +30,13 @@ export function showModal(modal: HTMLElement | null, opener: HTMLElement | null 
 }
 
 export function hideModal(modal: HTMLElement | null): void {
+  if (modal instanceof HTMLDialogElement) { closeDialog(modal); return; }
   if (!modal) return;
   const at = openModals.indexOf(modal);
   if (at < 0) return;
   openModals.splice(at, 1);
+  // Lets the screen that owns the window know it was closed, whatever closed it.
+  modal.dispatchEvent(new CustomEvent('hdhidden'));
   modal.classList.remove('in');
   const backdrop = backdrops.get(modal);
   backdrop?.classList.remove('in');
@@ -45,6 +51,15 @@ export function hideModal(modal: HTMLElement | null): void {
     if (!openModals.length) document.body.classList.remove('modal-open');
     if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   }, FADE_MS);
+}
+
+export function hideOpenModals(): void {
+  openDialogs().reverse().forEach(closeDialog);
+  [...openModals].reverse().forEach(hideModal);
+}
+
+export function isModalOpen(modal: HTMLElement | null): boolean {
+  return !!modal && (openModals.includes(modal) || isDialogOpen(modal));
 }
 
 function targetOf(el: HTMLElement): HTMLElement | null {
@@ -84,39 +99,44 @@ function toggleCollapse(button: HTMLElement): void {
   button.setAttribute('aria-expanded', String(open));
 }
 
+function onClick(event: Event): void {
+  const start = event.target as HTMLElement | null;
+  if (!start || !start.closest) return;
+
+  const dismiss = start.closest('[data-dismiss="modal"]') as HTMLElement | null;
+  if (dismiss) { hideModal(dismiss.closest('.modal, dialog') as HTMLElement | null); return; }
+
+  const toggle = start.closest('[data-toggle]') as HTMLElement | null;
+  if (toggle) {
+    const kind = toggle.getAttribute('data-toggle');
+    if (kind === 'modal') {
+      if (toggle.tagName === 'A') event.preventDefault();
+      showModal(targetOf(toggle), toggle);
+    } else if (kind === 'tab') {
+      event.preventDefault();
+      toggleTab(toggle);
+    } else if (kind === 'collapse') {
+      event.preventDefault();
+      toggleCollapse(toggle);
+    }
+    return;
+  }
+
+  // A click on the dimmed area (the modal element itself) closes it unless the modal is static
+  if (start.classList.contains('modal') && openModals.includes(start) && start.getAttribute('data-backdrop') !== 'static') {
+    hideModal(start);
+  }
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  // A <dialog> is above every window and takes care of its own Escape.
+  if (event.key !== 'Escape' || !openModals.length || anyDialogOpen()) return;
+  const top = openModals[openModals.length - 1];
+  if (top.getAttribute('data-keyboard') !== 'false') hideModal(top);
+}
+
+// Calling it twice installs it once: the document keeps a listener only once.
 export function installPageBehaviors(): void {
-  document.addEventListener('click', (event) => {
-    const start = event.target as HTMLElement | null;
-    if (!start || !start.closest) return;
-
-    const dismiss = start.closest('[data-dismiss="modal"]') as HTMLElement | null;
-    if (dismiss) { hideModal(dismiss.closest('.modal') as HTMLElement | null); return; }
-
-    const toggle = start.closest('[data-toggle]') as HTMLElement | null;
-    if (toggle) {
-      const kind = toggle.getAttribute('data-toggle');
-      if (kind === 'modal') {
-        if (toggle.tagName === 'A') event.preventDefault();
-        showModal(targetOf(toggle), toggle);
-      } else if (kind === 'tab') {
-        event.preventDefault();
-        toggleTab(toggle);
-      } else if (kind === 'collapse') {
-        event.preventDefault();
-        toggleCollapse(toggle);
-      }
-      return;
-    }
-
-    // A click on the dimmed area (the modal element itself) closes it unless the modal is static
-    if (start.classList.contains('modal') && openModals.includes(start) && start.getAttribute('data-backdrop') !== 'static') {
-      hideModal(start);
-    }
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !openModals.length) return;
-    const top = openModals[openModals.length - 1];
-    if (top.getAttribute('data-keyboard') !== 'false') hideModal(top);
-  });
+  document.addEventListener('click', onClick);
+  document.addEventListener('keydown', onKeydown);
 }

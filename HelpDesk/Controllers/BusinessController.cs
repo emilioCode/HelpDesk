@@ -37,6 +37,14 @@ namespace HelpDesk.Controllers
             return Ok(businessDtos);
         }
 
+        // GET: api/Business/Assistant
+        // What the front end needs to know on every load, for any role: only the flag, and only of the company of the token.
+        [HttpGet("Assistant")]
+        public async Task<IActionResult> Assistant()
+        {
+            return Ok(new { asistenteHabilitado = await _businessService.IsAssistantEnabled() });
+        }
+
         // POST: api/Business/1
         [HttpPost("{userId}")]
         public async Task<IActionResult> Post(int userId, [FromBody] EmpresaDto businessDto)

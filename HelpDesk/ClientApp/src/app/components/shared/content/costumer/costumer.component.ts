@@ -1,8 +1,15 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
+import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -19,7 +26,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
 export class CostumerComponent implements OnInit, OnDestroy {
   search: any = "";
 
-  constructor(public service: ApiService, private formBuilder: FormBuilder) { 
+  constructor(public service: ApiService, private formBuilder: FormBuilder, private route: ActivatedRoute, private router: Router) { 
     this.initializeForm();
     this.getCostumers(this.service.getUser().id,"*")
   }
@@ -54,12 +61,26 @@ export class CostumerComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.costumer, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha del cliente', path: '/costumer', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
-    this.hubConnection.stop().catch(() => {});
+    this.stopWatching();
+    this.address.unsubscribe();
+    closeHub(this.hubConnection);
   }
 
+  private address: Subscription;
+
   ngOnInit() {
+    this.address = followQuery(this.route, this.router, ['q'], ([q]) => this.search = q || '');
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'
@@ -140,17 +161,17 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   add(){
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
-     this.service.post('Costumer', this.payload())
+     this.pending.saving<any>(this.service.post('Costumer', this.payload()))
       .subscribe(res=>{
       console.log( res )
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0)
       }
       this.service.isLoading =false;
       },error => {
@@ -161,31 +182,31 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   edit(){
     if(this.service.getLevel(this.service.getUser().acceso) <= 1){
-      this.service.swal(this.service.messages.titleAccessDenied,'','error');
+      this.service.notify(this.service.messages.titleAccessDenied,'','error');
       return false;
     }
     this.service.isLoading = true;
     this.costumer.habilitado = true;
-     this.service.post('Costumer/Put/'+ this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Costumer/Put/'+ this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,this.costumer.id,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,this.costumer.id,0)
       }
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -194,26 +215,26 @@ export class CostumerComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.costumer.habilitado = !this.costumer.habilitado;
-     this.service.post('Costumer/Put/'+this.service.getUser().id, this.costumer)
+     this.pending.saving<any>(this.service.post('Costumer/Put/'+this.service.getUser().id, this.costumer))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getCostumers(this.service.getUser().id,"*")
-        this.hubConnection.invoke('refresh', 'costumer',this.costumer.idEmpresa,0,0)
+        sendNotice(this.hubConnection, 'costumer',this.costumer.idEmpresa,0,0)
       }
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });

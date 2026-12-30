@@ -1,8 +1,12 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -50,8 +54,15 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       port: [null],
       direccion: ['', Validators.maxLength(150)],
       condicionesTaller: [''],
-      condicionesDomicilio: ['']
+      condicionesDomicilio: [''],
+      // Not nullable, so a new company starts with it on.
+      asistenteHabilitado: this.formBuilder.nonNullable.control(true)
     });
+  }
+
+  // Only ROOT sees and changes the assistant switch; the server ignores it from anybody else.
+  isRoot(): boolean {
+    return this.service.getUser()?.acceso === this.service.roles.root;
   }
 
   // The form holds what the person types; the rest of the company (id, image, limit...) stays in this.empresa.
@@ -59,9 +70,19 @@ export class EmpresaComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.empresa, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha de la empresa', path: '/business', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
-    this.hubConnection.stop().catch(() => {});
+    this.stopWatching();
+    closeHub(this.hubConnection);
   }
 
   ngOnInit() {
@@ -146,6 +167,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       // debugger;
       // console.log(this.imageUrl);
       this.empresa.image = this.imageUrl.split(',')[1];
+      this.form.markAsDirty();
       
     }
     reader.readAsDataURL(this.fileUpload);
@@ -153,7 +175,7 @@ export class EmpresaComponent implements OnInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.service.post('Business/' + this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Business/' + this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -163,16 +185,16 @@ export class EmpresaComponent implements OnInit, OnDestroy {
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -181,26 +203,26 @@ export class EmpresaComponent implements OnInit, OnDestroy {
   edit(){
     this.service.isLoading = true;
     this.empresa.habilitado = true;
-     this.service.post('Business/Put/'+this.service.getUser().id, this.payload())
+     this.pending.saving<any>(this.service.post('Business/Put/'+this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'empresa', this.empresa.id, 0,0)
+        sendNotice(this.hubConnection, 'empresa', this.empresa.id, 0,0)
       }
       document.getElementById('closeModalBtn').click();
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -208,11 +230,11 @@ export class EmpresaComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.empresa.habilitado = !this.empresa.habilitado;
-     this.service.post('Business/Put/'+this.service.getUser().id, this.empresa)
+     this.pending.saving<any>(this.service.post('Business/Put/'+this.service.getUser().id, this.empresa))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {      
-        this.hubConnection.invoke('refresh', 'empresa', this.empresa.id, 0,0)
+        sendNotice(this.hubConnection, 'empresa', this.empresa.id, 0,0)
       }
       this.service.isLoading =false;
       },error => {

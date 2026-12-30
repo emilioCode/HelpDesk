@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ApiService } from '../../../services/api.service';
 import { RouterOutlet } from '@angular/router';
+import { hideOpenModals } from '../../../ui/page-behaviors';
 
 @Component({
     selector: 'app-content',
@@ -14,6 +15,9 @@ export class ContentComponent implements OnInit {
 
   ngOnInit() {
   }
+
+  // A window left open would leave its dimmed background over the next screen.
+  closeWindows() { hideOpenModals(); }
 
 
 

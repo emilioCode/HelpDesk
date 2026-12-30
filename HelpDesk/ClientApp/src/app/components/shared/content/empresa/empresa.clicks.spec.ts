@@ -69,3 +69,52 @@ describe('EmpresaComponent, pressing the buttons', () => {
     s.answer('Business/1', companies);
   });
 });
+
+describe('EmpresaComponent, the assistant switch', () => {
+  const toggle = (s: { element: HTMLElement }) => s.element.querySelector<HTMLInputElement>('#asistenteHabilitado');
+  const edit = (s: ReturnType<typeof open>) => { s.element.querySelector<HTMLElement>('tbody tr a.btn-link')!.click(); s.detect(); };
+  const sent = (s: ReturnType<typeof open>) => s.http.expectOne(r => r.method === 'POST').request.body;
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is a labelled switch that root turns off and saves', () => {
+    const s = open();
+    edit(s);
+    const field = toggle(s)!;
+    expect(field.type).toBe('checkbox');
+    expect(field.getAttribute('role')).toBe('switch');
+    expect(field.labels![0].textContent!.trim()).toBe('Asistente');
+    expect(document.getElementById('asistenteAyuda') ?? s.element.querySelector('#asistenteAyuda')).not.toBeNull();
+    // A company that does not say anything has it on.
+    expect(field.checked).toBe(true);
+    field.click(); s.detect();
+    press(s, 'Guardar', '.modal-footer');
+    expect(sent(s)).toMatchObject({ id: 1, asistenteHabilitado: false });
+  });
+
+  it('shows what is stored', () => {
+    const s = openScreen(EmpresaComponent, USERS.root);
+    s.answer('Business/1', [{ ...companies[0], asistenteHabilitado: false }]);
+    s.detect();
+    edit(s);
+    expect(toggle(s)!.checked).toBe(false);
+  });
+
+  it('starts on for a new company, whatever was open before', () => {
+    const s = open();
+    edit(s);
+    toggle(s)!.click(); s.detect();
+    press(s, 'Crear entidad');
+    expect(toggle(s)!.checked).toBe(true);
+    typeIn(s, '[formcontrolname=razonSocial]', 'Nueva SRL');
+    typeIn(s, '[formcontrolname=secuenciaticket]', '1');
+    press(s, 'Crear', '.modal-footer');
+    expect(sent(s)).toMatchObject({ asistenteHabilitado: true });
+  });
+
+  it('is not there for an administrator', () => {
+    const s = open(USERS.admin);
+    edit(s);
+    expect(toggle(s)).toBeNull();
+    expect(s.element.textContent).not.toContain('Asistente');
+  });
+});

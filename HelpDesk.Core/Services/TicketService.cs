@@ -31,21 +31,24 @@ namespace HelpDesk.Core.Services
             var business = await _unitOfWork.BusinessRepository.GetById(ticket.IdEmpresa);
 
             ticket.IdUsuario = ticket.IdUsuario < 1 ? 0 : ticket.IdUsuario;
-            ticket.FechaCreacion = DateTime.Now.Date;
+            ticket.FechaCreacion = BusinessClock.Now.Date;
             ValidateDates(ticket, ticket.FechaCreacion);
             ticket.Habilitado = true;
-            ticket.NoSecuencia = business.Secuenciaticket == string.Empty ? "1" : business.Secuenciaticket;
-            business.Secuenciaticket = (Convert.ToInt32(ticket.NoSecuencia) + 1).ToString();
             await _unitOfWork.TicketRepository.Add(ticket);
-            _unitOfWork.BusinessRepository.Update(business);
-            await _unitOfWork.SaveChangeAsync();
+            // The order and the next number are saved together, and only if nobody took the number in the meantime: then the counter
+            // is read again and the order gets the number that follows.
+            do
+            {
+                ticket.NoSecuencia = NextNumber(business);
+                business.Secuenciaticket = (Convert.ToInt32(ticket.NoSecuencia) + 1).ToString();
+            } while (!await _unitOfWork.TrySaveChangesAsync());
 
             var customer = await _unitOfWork.CustomerRepository.GetById(ticket.IdCliente);
             var user = await _unitOfWork.UserRepository.GetById(ticket.IdUsuario);
 
             if (ticket.IdUsuario != 0)
             {
-                var subject = $"HelpDesk Notification - Orden No.{ticket.NoSecuencia}";
+                var subject = $"Notificación HelpDesk - Orden No.{ticket.NoSecuencia}";
 
                 var discrepancia = ticket.TipoSolicitud == RequestTypes.Workshop ? "Observaciones" : "Falla";
                 var body = $@"<div>
@@ -110,6 +113,7 @@ namespace HelpDesk.Core.Services
             var customers = _unitOfWork.CustomerRepository.GetAll().ToList();
             var response = (from sol in tickets
                             where sol.IdEmpresa == ticket.IdEmpresa
+                            && _currentUser.CanAccessTicket(sol)
                             && (sol.NoSecuencia == ticket.NoSecuencia || ticket.NoSecuencia == "" || ticket.NoSecuencia == null)
                             && (sol.TipoSolicitud == ticket.TipoSolicitud || ticket.TipoSolicitud == null || ticket.TipoSolicitud == "")
                             && ((sol.FechaCreacion >= ticket.FechaInicio && sol.FechaCreacion <= ticket.FechaTermino) || ticket.FechaInicio == null || ticket.FechaTermino == null)
@@ -211,6 +215,19 @@ namespace HelpDesk.Core.Services
             return containerTicket.AsEnumerable();
         }
 
+        // The number of the counter of the company or, when an order of the company already has it, the next free one. The counter can be
+        // behind the orders: it is edited in the window of the company, and saving a window opened a while ago puts an old value back.
+        private string NextNumber(Empresa business)
+        {
+            var number = string.IsNullOrEmpty(business.Secuenciaticket) ? "1" : business.Secuenciaticket;
+            var orders = _unitOfWork.TicketRepository.Query().Where(x => x.IdEmpresa == business.Id);
+            if (!orders.Any(x => x.NoSecuencia == number)) return number;
+
+            var used = orders.Select(x => x.NoSecuencia).ToHashSet();
+            while (used.Contains(number)) number = (Convert.ToInt32(number) + 1).ToString();
+            return number;
+        }
+
         // Company, customer and assignee must belong to the signed-in user's company, and a technician only creates tickets for themselves.
         private async Task EnsureCanCreate(Solicitud ticket)
         {
@@ -230,16 +247,11 @@ namespace HelpDesk.Core.Services
             if (!_currentUser.IsAuthenticated || action == "NOCHANGEPLEASE") return;
 
             var persisted = _unitOfWork.TicketRepository.GetAll().FirstOrDefault(x => x.Id == ticket.Id);
-            if (persisted == null) throw new AccessDeniedException();
-            _currentUser.RequireCompany(persisted.IdEmpresa);
+            _currentUser.EnsureTicketAccess(persisted);
 
             if (action == "USUARIO" || action == "APROBAR")
             {
                 _currentUser.RequireLevel(RoleLevel.Moderator);
-            }
-            else if (_currentUser.Level < RoleLevel.Moderator && persisted.IdUsuario != _currentUser.Id)
-            {
-                throw new AccessDeniedException();
             }
 
             ticket.IdEmpresa = persisted.IdEmpresa;
@@ -281,7 +293,7 @@ namespace HelpDesk.Core.Services
             EmailMessage emailMessage = null;
             if (string.IsNullOrEmpty(action))
             {
-                throw new Exception("action is required. Please select an action.");
+                throw new Exception("Debe seleccionar una acción.");
             }
             await ApplyCurrentUserRules(ticket, action);
             //ticket = await _unitOfWork.TicketRepository.GetById(ticket.Id);

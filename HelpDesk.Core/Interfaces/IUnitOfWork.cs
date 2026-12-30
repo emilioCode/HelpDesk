@@ -17,5 +17,8 @@ namespace HelpDesk.Core.Interfaces
 
         void SaveChanges();
         Task SaveChangeAsync();
+        // Saves only if nobody changed in the meantime the values that must not be overwritten (the order counter of a company).
+        // When somebody did, nothing is saved, those rows are read again and the answer is false.
+        Task<bool> TrySaveChangesAsync();
     }
 }

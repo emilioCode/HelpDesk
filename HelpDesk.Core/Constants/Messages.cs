@@ -2,15 +2,15 @@ namespace HelpDesk.Core.Constants
 {
     public static class Messages
     {
-        public const string Saved = "has been saved successfully";
-        public const string Updated = "has been updated successfully";
-        public const string Created = "created successfully";
-        public const string Modified = "modified successfully";
-        public const string OptionRequired = "the option is required";
-        public const string FieldsRequired = "Field(s) required!";
+        public const string Saved = "Se guardó correctamente.";
+        public const string Updated = "Se actualizó correctamente.";
+        public const string Created = "Se creó correctamente.";
+        public const string Modified = "Se modificó correctamente.";
+        public const string OptionRequired = "Debe elegir una opción.";
+        public const string FieldsRequired = "Faltan campos requeridos.";
 
-        public static string AccountExists(string account) => $"the userAccount <b>{account}</b> already exists";
+        public static string AccountExists(string account) => $"La cuenta de usuario <b>{account}</b> ya existe.";
 
-        public static string ServiceOrderTitle(string ticketNumber) => $"HelpDesk - Service Order No.{ticketNumber}";
+        public static string ServiceOrderTitle(string ticketNumber) => $"HelpDesk - Orden de servicio No.{ticketNumber}";
     }
 }

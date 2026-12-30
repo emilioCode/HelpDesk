@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProfileComponent } from './profile.component';
-import { openScreen, USERS } from '../../../../testing/screen-testing';
+import { openScreen, USERS, shownDialog } from '../../../../testing/screen-testing';
 
 const me = (over: any = {}) => ({ id: 2, nombre: 'Ana Pérez', cuentaUsuario: 'admin', correo: 'ana@demo.test', idEmpresa: 1, acceso: 'ADMINISTRADOR', habilitado: true, contrasena: 'x', ...over });
 
@@ -36,7 +36,7 @@ describe('ProfileComponent', () => {
     s.detect();
     s.answer('User/2/UNIQUE', { errors: [{ detail: 'Caído' }] }, { status: 400 });
     s.settle({ 'Business/2': [{ id: 1, image: null }] });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('the new password', () => {
@@ -54,7 +54,7 @@ describe('ProfileComponent', () => {
     it('does not send an invalid form and says what is missing', () => {
       const s = open();
       s.component.edit();
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.any(String), 'info');
+      expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, expect.any(String), 'info');
       s.http.expectNone(r => r.method === 'POST');
     });
 
@@ -74,7 +74,7 @@ describe('ProfileComponent', () => {
       s.component.form.patchValue({ contrasena: '123456', confirmacion: '123456', idEmpresa: 5 });
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('User/Put/1')).flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
-      expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleSessionExpired, s.service.messages.accessChanged, 'info');
+      expect(shownDialog()).toEqual({ title: s.service.messages.titleSessionExpired, text: s.service.messages.accessChanged, buttons: ['Iniciar sesión'] });
       s.http.expectOne(r => r.url.endsWith('Login/Logout'));
     });
 
@@ -83,7 +83,7 @@ describe('ProfileComponent', () => {
       s.component.form.patchValue({ contrasena: '123456', confirmacion: '123456' });
       s.component.edit();
       s.http.expectOne(r => r.url.endsWith('User/Put/2')).flush({ errors: [{ detail: 'No' }] }, { status: 400, statusText: 'Bad Request' });
-      expect(s.swal).toHaveBeenCalledWith('Warning', 'No', 'warning');
+      expect(s.notify).toHaveBeenCalledWith('Aviso', 'No', 'warning');
       expect(s.service.isLoading).toBe(false);
     });
   });
@@ -102,7 +102,7 @@ describe('ProfileComponent', () => {
       const s = open();
       s.hub.emit('refresh', 'users', 1, 2, 0);
       s.answer('User/2/UNIQUE', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
     });
 
     it('ends the session when the person was disabled', () => {
@@ -126,7 +126,7 @@ describe('ProfileComponent', () => {
     s.answer('User/2/UNIQUE', [me()]);
     s.answer('Business/2', [{ id: 1, image: null }]);
     s.answer('Ticket/numbersOfTickets/2', { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalled();
+    expect(s.notify).toHaveBeenCalled();
   });
 
   it('closes the real-time connection with the screen', () => {

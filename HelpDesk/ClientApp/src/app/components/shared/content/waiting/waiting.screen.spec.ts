@@ -1,20 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ActivatedRoute } from '@angular/router';
 import { WaitingComponent } from './waiting.component';
-import { openOrders, order, orders } from '../../../../testing/orders-testing';
+import { openOrders, order, orders, routeWith } from '../../../../testing/orders-testing';
 import { openScreen, USERS } from '../../../../testing/screen-testing';
 
 describe('WaitingComponent, the lists', () => {
   const alertSpy = vi.fn();
-  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); vi.stubGlobal('confirm', vi.fn(() => true)); });
+  beforeEach(() => { alertSpy.mockClear(); vi.stubGlobal('alert', alertSpy); });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('lists every order on the screen of all the orders', () => {
-    const s = openOrders({ mode: 'all', title: 'Ordenes de servicio' });
+    const s = openOrders({ mode: 'all', title: 'Órdenes de servicio' });
     expect(s.component.tickets.length).toBe(4);
     expect(s.element.querySelectorAll('#example2 tbody tr').length).toBe(4);
     expect(s.element.querySelectorAll('.hd-order-card').length).toBe(4);
-    expect(s.component.title).toBe('Ordenes de servicio');
+    expect(s.component.title).toBe('Órdenes de servicio');
   });
 
   it('lists what was not assigned yet on the screen of pending orders, and only of the asked type', () => {
@@ -37,7 +36,7 @@ describe('WaitingComponent, the lists', () => {
   });
 
   it('keeps a technician out of every list but the inbox', () => {
-    const s = openScreen(WaitingComponent, USERS.technician, [{ provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'all' } } } }]);
+    const s = openScreen(WaitingComponent, USERS.technician, [routeWith({ mode: 'all' })]);
     expect(alertSpy).toHaveBeenCalledWith(s.service.messages.noPermissionToAccess);
     s.detect();
   });
@@ -49,10 +48,10 @@ describe('WaitingComponent, the lists', () => {
   });
 
   it('shows the error when the list cannot be loaded', () => {
-    const s = openScreen(WaitingComponent, USERS.admin, [{ provide: ActivatedRoute, useValue: { snapshot: { data: { mode: 'all' } } } }]);
+    const s = openScreen(WaitingComponent, USERS.admin, [routeWith({ mode: 'all' })]);
     s.detect();
     s.answer(/api\/Ticket\/2\/\*$/, { errors: [{ detail: 'Caído' }] }, { status: 400 });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Caído', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Caído', 'warning');
   });
 
   describe('real-time notices', () => {
@@ -94,7 +93,7 @@ describe('WaitingComponent, the lists', () => {
       const s = openOrders({ mode: 'all' });
       s.hub.emit('refresh', 'ticket', 1, 0, 0);
       s.answer(/api\/Ticket\/2\/\*$/, {}, { status: 500 });
-      expect(s.swal).toHaveBeenCalled();
+      expect(s.notify).toHaveBeenCalled();
       s.hub.emit('refresh', 'costumer', 1, 0, 0);
       s.answer(/api\/Costumer\/2\/\*$/, {}, { status: 500 });
     });

@@ -1,6 +1,9 @@
 import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { FormBuilder, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MirroredForm } from '../ticket-shared/mirrored-form';
@@ -20,7 +23,7 @@ export class ReportComponent implements OnInit, OnDestroy, DoCheck {
   // The filters are a reactive form that reads and writes the request that is sent to the server.
   filters: MirroredForm;
 
-  constructor(public service: ApiService, formBuilder: FormBuilder) {
+  constructor(public service: ApiService, formBuilder: FormBuilder, private route: ActivatedRoute, private router: Router) {
     this.filters = new MirroredForm(formBuilder.group({ tipoSolicitud: [''], fechaInicio: [''], fechaTermino: [''] }), () => this.request);
     if(this.service.getLevel(this.service.getUser().acceso) < 3 ){
       alert(this.service.messages.noPermissionToAccess);
@@ -38,12 +41,20 @@ export class ReportComponent implements OnInit, OnDestroy, DoCheck {
 
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.address?.unsubscribe();
     this.hubConnection.stop().catch(() => {});
   }
 
   ngDoCheck() { this.filters.sync(); }
 
+  private address: Subscription;
+  private searching: Subscription;
+  private linked = false;
+
   ngOnInit() {
+    if(this.service.getLevel(this.service.getUser().acceso) >= 3){
+      this.address = followQuery(this.route, this.router, ['tipo', 'desde', 'hasta'], ([tipo, desde, hasta]) => this.readLink(tipo, desde, hasta));
+    }
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'
@@ -70,22 +81,47 @@ export class ReportComponent implements OnInit, OnDestroy, DoCheck {
     this.hubConnection.start().catch(err => console.error(err.toString()));
   }
 
+  // Fills the filters with what the address says (tipo=taller|domicilio, desde and hasta=yyyy-mm-dd) and searches when that is enough.
+  // What is not understood is left empty.
+  private readLink(tipo: string | null, desde: string | null, hasta: string | null){
+    const asked = tipo !== null || desde !== null || hasta !== null;
+    // Opening the screen without a link leaves it as it is; leaving a link empties it.
+    if(!asked && !this.linked) return;
+    this.linked = asked;
+    this.searching?.unsubscribe();
+    this.service.isLoading = false;
+    this.clear();
+    this.requests = [];
+    this.search = '';
+
+    const types = { taller: this.service.requestTypes.workshop, domicilio: this.service.requestTypes.onSite };
+    this.request.tipoSolicitud = types[tipo] || '';
+    if(this.isDate(desde)) this.request.fechaInicio = desde;
+    if(this.isDate(hasta)) this.request.fechaTermino = hasta;
+    if(this.request.tipoSolicitud || (this.request.fechaInicio && this.request.fechaTermino)) this.toSearch();
+  }
+
+  private isDate(value: string | null): boolean {
+    const date = new Date(value + 'T00:00:00Z');
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }
+
   toSearch(){
   
 
     if(this.service.validateTrim(this.request.tipoSolicitud) && this.service.validateTrim(this.request.fechaInicio)
     && this.service.validateTrim(this.request.fechaTermino)){
-      this.service.swal(this.service.messages.titleRequiredFields,'Favor suministrar los datos para proceder con la consulta.','info');
+      this.service.notify(this.service.messages.titleRequiredFields,'Favor suministrar los datos para proceder con la consulta.','info');
       return false;
     } 
     else if(this.service.validateTrim(this.request.tipoSolicitud)  && (this.service.validateTrim(this.request.fechaInicio)
     || this.service.validateTrim(this.request.fechaTermino)  ) ){
-      this.service.swal(this.service.messages.titleRequiredFields,'Favor suministrar las fechas para proceder con la consulta.','warning');
+      this.service.notify(this.service.messages.titleRequiredFields,'Favor suministrar las fechas para proceder con la consulta.','warning');
       return false;
     }
 
     this.service.isLoading = true;
-    this.service.post('Ticket/GetJsonTicket', this.request)
+    this.searching = this.service.post('Ticket/GetJsonTicket', this.request)
       .subscribe(res=>{
         this.requests = res;
         // console.table( this.requests )

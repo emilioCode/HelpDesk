@@ -3,7 +3,7 @@ import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
   let user: any;
-  let swal: any;
+  let notify: any;
   let guard: AuthGuard;
   const levels = [{ name: 'ROOT', value: 4 }, { name: 'ADMINISTRADOR', value: 3 }, { name: 'MODERADOR', value: 2 }, { name: 'TECNICO', value: 1 }];
   const router: any = { parseUrl: (url: string) => ({ home: url }) };
@@ -11,8 +11,8 @@ describe('AuthGuard', () => {
 
   beforeEach(() => {
     user = { acceso: 'TECNICO' };
-    swal = vi.fn();
-    const service: any = { getUser: () => user, levels, swal, messages: { titleAccessDenied: 'Acceso denegado', noPermissionToAccess: 'No tiene permisos' } };
+    notify = vi.fn();
+    const service: any = { getUser: () => user, levels, notify, messages: { titleAccessDenied: 'Acceso denegado', noPermissionToAccess: 'No tiene permisos' } };
     guard = new AuthGuard(service, router);
   });
 
@@ -37,7 +37,7 @@ describe('AuthGuard', () => {
   it('sends a technician home with a warning when the screen needs level 2', () => {
     const answer: any = guard.canActivate(route(2));
     expect(answer).toEqual({ home: '/' });
-    expect(swal).toHaveBeenCalledWith('Acceso denegado', 'No tiene permisos', 'warning');
+    expect(notify).toHaveBeenCalledWith('Acceso denegado', 'No tiene permisos', 'warning');
   });
 
   it('treats an unknown role as level 0', () => {

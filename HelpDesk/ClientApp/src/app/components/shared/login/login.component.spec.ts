@@ -46,7 +46,7 @@ describe('LoginComponent', () => {
     s.component.form.patchValue({ user: 'admin', pwd: 'mal' });
     s.component.singIn();
     s.http.expectOne(r => r.url.endsWith('api/Login')).flush(null);
-    expect(s.swal).toHaveBeenCalledWith('Acceso Denegado', expect.any(String), 'error');
+    expect(s.notify).toHaveBeenCalledWith('Acceso Denegado', expect.any(String), 'error');
     expect(s.service.setUser).not.toHaveBeenCalled();
   });
 
@@ -55,7 +55,7 @@ describe('LoginComponent', () => {
     s.component.form.patchValue({ user: 'admin', pwd: 'x' });
     s.component.singIn();
     s.http.expectOne(r => r.url.endsWith('api/Login')).error(new ProgressEvent('error'));
-    expect(s.swal).toHaveBeenCalledWith(s.service.messages.titleError, s.service.messages.noConnection, 'error');
+    expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleError, s.service.messages.noConnection, 'error');
     expect(s.component.isLoading).toBe(false);
   });
 
@@ -64,6 +64,6 @@ describe('LoginComponent', () => {
     s.component.form.patchValue({ user: 'admin', pwd: 'x' });
     s.component.singIn();
     s.http.expectOne(r => r.url.endsWith('api/Login')).flush({ errors: [{ detail: 'Cuenta bloqueada' }] }, { status: 400, statusText: 'Bad Request' });
-    expect(s.swal).toHaveBeenCalledWith('Warning', 'Cuenta bloqueada', 'warning');
+    expect(s.notify).toHaveBeenCalledWith('Aviso', 'Cuenta bloqueada', 'warning');
   });
 });

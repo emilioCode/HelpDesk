@@ -1,8 +1,15 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub, sendNotice } from '../../../../services/hub-notices';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { FormWork } from '../../../../services/form-work';
+import { isModalOpen } from '../../../../ui/page-behaviors';
+import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
@@ -17,7 +24,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
 export class UserComponent implements OnInit, OnDestroy {
   search: any = "";
   
-  constructor(public service:ApiService, private formBuilder: FormBuilder) {
+  constructor(public service:ApiService, private formBuilder: FormBuilder, private route: ActivatedRoute, private router: Router) {
     this.initializeForm();
     if(this.service.getLevel(this.service.getUser().acceso) < 3 ){
       alert(this.service.messages.noPermissionToAccess);
@@ -56,12 +63,26 @@ export class UserComponent implements OnInit, OnDestroy {
     return Object.assign({}, this.user, this.form.value);
   }
 
+  // What is typed and not saved is asked about before leaving the screen.
+  private pending = inject(PendingWork);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+    name: 'la ficha del usuario', path: '/user', form: () => this.form,
+    open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
+    save: () => this.option == 'add' ? this.add() : this.edit()
+  }));
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
-    this.hubConnection.stop().catch(() => {});
+    this.stopWatching();
+    this.address.unsubscribe();
+    closeHub(this.hubConnection);
   }
 
+  private address: Subscription;
+
   ngOnInit() {
+    this.address = followQuery(this.route, this.router, ['q'], ([q]) => this.search = q || '');
     this.hubConnection = new signalR.HubConnectionBuilder()
     .withUrl(this.service.baseUrl+'hub', { accessTokenFactory: () => this.service.getToken() })
     //.withUrl('/hub'//this.service.baseUrl+'/hub'
@@ -164,6 +185,7 @@ export class UserComponent implements OnInit, OnDestroy {
       // debugger;
       // console.log(this.imageUrl);
       this.user.image = this.imageUrl.split(',')[1];
+      this.form.markAsDirty();
       
     }
     reader.readAsDataURL(this.fileUpload);
@@ -183,26 +205,26 @@ export class UserComponent implements OnInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.service.post('User', this.payload())
+     this.pending.saving<any>(this.service.post('User', this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
       }
       document.getElementById('closeModalBtn').click();
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -212,28 +234,28 @@ export class UserComponent implements OnInit, OnDestroy {
     this.service.isLoading = true;
     this.user.habilitado = true;
     const body = this.payload();
-     this.service.post('User/Put/'+this.service.getUser().id, body)
+     this.pending.saving<any>(this.service.post('User/Put/'+this.service.getUser().id, body))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getUsers(this.service.getUser().id,"*");
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         // When the role or the company changed, the server itself tells that user to sign in again.
       }
       document.getElementById('closeModalBtn').click();
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });
@@ -241,14 +263,14 @@ export class UserComponent implements OnInit, OnDestroy {
   delete(){
     this.service.isLoading = true;
     this.user.habilitado = !this.user.habilitado;
-     this.service.post('User/Put/'+this.user.id, this.user)
+     this.pending.saving<any>(this.service.post('User/Put/'+this.user.id, this.user))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
         // this.getUsers(this.service.getUser().id,"*");
-        this.hubConnection.invoke('refresh', 'users',this.user.idEmpresa,this.user.id,0)
+        sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         var abled = this.user.habilitado== true?1:0;
-        this.hubConnection.invoke('refresh', 'session',this.user.idEmpresa,this.user.id,abled)
+        sendNotice(this.hubConnection, 'session',this.user.idEmpresa,this.user.id,abled)
       }
       this.service.isLoading =false;
       },error => {
@@ -275,22 +297,22 @@ export class UserComponent implements OnInit, OnDestroy {
         this.renderHTML1= res ? "has-success has-feedback": "has-warning has-feedback";
         this.renderHTML2= res ? "fa fa-check form-control-feedback": "fa fa-exclamation-triangle form-control-feedback";
         this.renderHTML3= res ? "text-success": "text-warning";
-        this.message = res ? "It's ok.": "There exists another account with this name";
+        this.message = res ? 'La cuenta está disponible.': 'Ya existe otra cuenta con este nombre.';
         
 
         this.service.isLoading = false;
       },error => {
         var errors = error?.error?.errors;
-        var title = error?.error?.title ? error.error.title : 'Warning';
+        var title = error?.error?.title ? error.error.title : 'Aviso';
         var list = [];
-        if(title !== "Warning"){
+        if(title !== "Aviso"){
           var objectKeys =  Object.keys(errors ?? {});
           objectKeys.forEach(x => {
             list.push(errors[x]);
           });
         }
-        var message = title !== "Warning" ? list.join(','): (errors?.[0]?.detail ?? 'The request could not be completed. Check the connection and try again.');
-        this.service.swal(title, message, 'warning');
+        var message = title !== "Aviso" ? list.join(','): (errors?.[0]?.detail ?? this.service.messages.requestNotCompleted);
+        this.service.notify(title, message, 'warning');
         console.error(error);
         this.service.isLoading =false;
       });

@@ -1,9 +1,11 @@
 
+using HelpDesk.Responses;
 using HelpDesk.Infrastructure.Extensions;
 using FluentValidation;
 using HelpDesk.Infrastructure.Filters;
 using HelpDesk.Infrastructure.Validators;
 using HelpDesk.Security;
+using HelpDesk.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Hosting;
@@ -42,12 +44,13 @@ namespace HelpDesk
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
-        {     
+        {
             services.AddDbContexts(Configuration);
             services.AddSecurityServices(Configuration);
             services.AddHelpDeskAuthentication(Configuration);
 
             services.AddSignalR();
+            services.AddSingleton<HelpDesk.Core.Interfaces.ICompanyNotices, Hubs.HubCompanyNotices>();
             services.AddRazorPages();
             services
                 .AddControllersWithViews(options =>
@@ -56,18 +59,22 @@ namespace HelpDesk
                 })
                 .AddNewtonsoftJson(options =>
                 {
+                    // The messages of the JSON reader are not shown to the person (see SpanishModelState)
+                    options.AllowInputFormatterExceptionMessages = false;
                     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
                     options.SerializerSettings.NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore;
                 })
                 .ConfigureApiBehaviorOptions(options =>
                 {
                     //options.SuppressModelStateInvalidFilter = true; //to disable the ModelState in an ApiController
+                    SpanishModelState.UseTitle(options);
                 });
 
             services
                 .AddMvc(options =>
                 {
                     options.Filters.Add<ValidationFilter>();
+                    SpanishModelState.UseMessages(options.ModelBindingMessageProvider);
                     // The rules of the validators (Validators folder) are applied to every body the API receives
                     options.ModelValidatorProviders.Add(new FluentValidationModelValidatorProvider());
                 });
@@ -76,7 +83,7 @@ namespace HelpDesk
             // Behind a reverse proxy (see docs/DEPLOYMENT.md) the address and the scheme of the visitor arrive in X-Forwarded-For and
             // X-Forwarded-Proto. They are only trusted when ForwardedHeaders:Enabled is true, because anyone who can reach the app
             // directly could otherwise write them. Turn it on only when the app can be reached from the proxy alone.
-            if (Configuration.GetValue<bool>("ForwardedHeaders:Enabled"))
+            if (StartupSettings.IsOn(Configuration, "ForwardedHeaders:Enabled"))
             {
                 services.Configure<ForwardedHeadersOptions>(options =>
                 {
@@ -89,10 +96,11 @@ namespace HelpDesk
 
             services.AddServices();
             // The public tracking page: the settings, and a limit of calls per minute from one address.
+            // Read one by one and not bound: an empty value keeps the default.
             var tracking = new HelpDesk.Core.Services.TrackingOptions();
-            Configuration.GetSection("Tracking").Bind(tracking);
-            if (tracking.DaysAfterApproval < 1) tracking.DaysAfterApproval = 30;
-            if (tracking.RequestsPerMinute < 1) tracking.RequestsPerMinute = 30;
+            tracking.PublicBaseUrl = Configuration["Tracking:PublicBaseUrl"]?.Trim();
+            tracking.DaysAfterApproval = StartupSettings.NumberOr(Configuration, "Tracking:DaysAfterApproval", tracking.DaysAfterApproval);
+            tracking.RequestsPerMinute = StartupSettings.NumberOr(Configuration, "Tracking:RequestsPerMinute", tracking.RequestsPerMinute);
             services.AddSingleton(tracking);
             services.AddRateLimiter(limiter =>
             {
@@ -111,7 +119,7 @@ namespace HelpDesk
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, /*IHostingEnvironment*/IWebHostEnvironment env)
         {
-            if (Configuration.GetValue<bool>("ForwardedHeaders:Enabled")) app.UseForwardedHeaders();
+            if (StartupSettings.IsOn(Configuration, "ForwardedHeaders:Enabled")) app.UseForwardedHeaders();
 
             if (env.IsDevelopment())
             {
@@ -140,8 +148,7 @@ namespace HelpDesk
             //});
             app.UseRouting();
             // The SPA is served by this same application, so CORS is only needed when other origins are configured.
-            var allowedOrigins = (Configuration["Cors:AllowedOrigins"] ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var allowedOrigins = StartupSettings.Origins(Configuration);
             if (allowedOrigins.Length > 0)
             {
                 app.UseCors(options =>
@@ -163,7 +170,13 @@ namespace HelpDesk
                     /*defaults: new { controller="App", Action="Index" }*/);
                 endpoints.MapHub<Hubs.HelpDeskHub>("/hub");
             });
-           
+
+            // An address of the API that does not exist is an error, not the page of the application (which answers 200 to anything).
+            app.Map("/api", api => api.Run(context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return context.Response.WriteAsJsonAsync(new { errors = new[] { new { Status = 404, Title = "No encontrado", Detail = "La dirección solicitada no existe." } } });
+            }));
 
             app.UseSpa(spa =>
             {

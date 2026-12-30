@@ -22,6 +22,8 @@ export class TicketPartsComponent implements DoCheck {
   @Input() addPart = false;
   // False on the screens where the parts can only be read (no edit or remove buttons).
   @Input() actions = true;
+  // False on the screen that never adds parts, whatever the state of the order.
+  @Input() canAdd = true;
   // The tooltip of the remove button. The ticket screen has always said "editar" here; it is kept as it was.
   @Input() deleteTitle = 'eliminar';
   @Output() startAdd = new EventEmitter<void>();
@@ -48,7 +50,7 @@ export class TicketPartsComponent implements DoCheck {
   // The screen checks what is required; a serial that is too long is stopped here, before asking the server.
   onSave() {
     if (this.form.group.get('noSerial').hasError('maxlength')) {
-      this.service.swal(this.service.messages.titleRequiredFields, this.service.messages.partSerialTooLong, 'warning');
+      this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.partSerialTooLong, 'warning');
       return;
     }
     this.save.emit(this.part);

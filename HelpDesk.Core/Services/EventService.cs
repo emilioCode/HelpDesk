@@ -49,7 +49,7 @@ namespace HelpDesk.Core.Services
                 {
                     id = rq.Id,
                     title = $"{rq.TipoSolicitud} No.{rq.NoSecuencia} | Estado: {rq.Estado}",
-                    user = users.Where(x => x.Id == rq.IdUsuario).SingleOrDefault(),
+                    user = users.Where(x => x.Id == rq.IdUsuario).Select(x => new EventUser { nombre = x.Nombre, acceso = x.Acceso }).SingleOrDefault(),
                     ticket = rq,
                     start = fmtStart,
                     end = fmtEnd

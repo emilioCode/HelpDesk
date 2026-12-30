@@ -4,6 +4,7 @@ using HelpDesk.Core.DTOs;
 using HelpDesk.Core.Entities;
 using HelpDesk.Core.Exceptions;
 using HelpDesk.Core.Interfaces;
+using HelpDesk.Core.Rules;
 using HelpDesk.Core.Security;
 using System;
 using System.Linq;
@@ -33,11 +34,7 @@ namespace HelpDesk.Core.Services
         {
             var ticket = _unitOfWork.TicketRepository.Query().FirstOrDefault(t => t.Id == ticketId);
             if (ticket == null) throw new AccessDeniedException();
-            if (_currentUser.IsAuthenticated)
-            {
-                _currentUser.RequireCompany(ticket.IdEmpresa);
-                if (_currentUser.Level < RoleLevel.Moderator && ticket.IdUsuario != _currentUser.Id) throw new AccessDeniedException();
-            }
+            _currentUser.EnsureTicketAccess(ticket);
             return ticket;
         }
 
@@ -148,9 +145,14 @@ namespace HelpDesk.Core.Services
             foreach (var t in traces)
             {
                 var when = t.Fecha.Add(t.Hora);
-                if (when > view.UpdatedAt) view.UpdatedAt = when;
+                var whenUtc = BusinessClock.ToUtc(t.Fecha, t.Hora);
+                if (when > view.UpdatedAt)
+                {
+                    view.UpdatedAt = when;
+                    view.UpdatedAtUtc = whenUtc;
+                }
                 names.TryGetValue(t.IdUsuario, out var name);
-                view.Activities.Add(new TrackingActivityDto { Who = FirstName(name), When = when, Text = t.Texto, IsSolution = t.Etiquetado == true });
+                view.Activities.Add(new TrackingActivityDto { Who = FirstName(name), When = when, WhenUtc = whenUtc, Text = t.Texto, IsSolution = t.Etiquetado == true });
             }
             return view;
         }

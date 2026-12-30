@@ -142,30 +142,29 @@ describe('base components', () => {
   });
 
   describe('hd-dialog', () => {
-    const dialog = (attrs: string, body = 'texto') => render(HdDialogComponent, {}, `<hd-dialog ${attrs}>${body}</hd-dialog>`).nativeElement as HTMLElement;
-    it('carries the id the opener points at, on the window itself', () => {
-      const root = dialog('dialogId="terms" title="Términos"');
-      expect(root.querySelector('.modal')!.id).toBe('terms');
+    const dialog = (attrs: string, body = 'texto') => {
+      const fixture = render(HdDialogComponent, {}, `<hd-dialog ${attrs}>${body}</hd-dialog>`);
+      return (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    };
+    it('is a <dialog> with the id the opener points at, named by its title', () => {
+      const root = dialog('dialogId="terms" title="Términos" text="Lea esto"');
+      expect(root.id).toBe('terms');
+      expect(root.getAttribute('role')).toBe('dialog');
+      expect(root.querySelector('#' + root.getAttribute('aria-labelledby'))!.textContent).toBe('Términos');
+      expect(root.querySelector('#' + root.getAttribute('aria-describedby'))!.textContent).toBe('Lea esto');
     });
-    it('shows the title, the body and a close button wired to data-dismiss', () => {
-      const root = dialog('dialogId="t" title="Términos y condiciones"', '<p id="b">hola</p>');
-      expect(root.querySelector('.modal-title')!.textContent).toBe('Términos y condiciones');
-      expect(root.querySelector('.modal-body #b')).not.toBeNull();
-      expect(root.querySelectorAll('[data-dismiss="modal"]').length).toBe(2);
-      expect(root.querySelector('.modal-footer .hd-btn')!.textContent!.trim()).toBe('Cerrar');
+    it('shows the body, a cross and the button that closes it', () => {
+      const root = dialog('dialogId="t" title="T" closeLabel="Ok"', '<p id="b">hola</p>');
+      expect(root.querySelector('.hd-dialog-body #b')).not.toBeNull();
+      expect(root.querySelector('.hd-dialog-cross')!.getAttribute('aria-label')).toBe('Cerrar');
+      expect(root.querySelector('.hd-dialog-foot [data-dismiss="modal"]')!.textContent!.trim()).toBe('Ok');
     });
-    it('can name its close button', () => {
-      const root = dialog('dialogId="t" closeLabel="Ok"');
-      expect(root.querySelector('.modal-footer .hd-btn')!.textContent!.trim()).toBe('Ok');
-    });
-    it('is wide when asked, and static when asked', () => {
-      const root = dialog('dialogId="t" size="lg" [staticBackdrop]="true"');
-      expect(root.querySelector('.modal-dialog')!.classList.contains('modal-lg')).toBe(true);
-      expect(root.querySelector('.modal')!.getAttribute('data-backdrop')).toBe('static');
-    });
-    it('does not set data-backdrop when it is not static', () => {
-      const root = dialog('dialogId="t"');
-      expect(root.querySelector('.modal')!.hasAttribute('data-backdrop')).toBe(false);
+    it('can be wide, without a cross and an alert', () => {
+      const root = dialog('dialogId="t" size="lg" [cross]="false" role="alertdialog" tone="danger"');
+      expect(root.classList.contains('hd-dialog-lg')).toBe(true);
+      expect(root.querySelector('.hd-dialog-cross')).toBeNull();
+      expect(root.getAttribute('role')).toBe('alertdialog');
+      expect(root.querySelector('.hd-dialog-icon')!.getAttribute('aria-hidden')).toBe('true');
     });
   });
 });
