@@ -1,8 +1,9 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, OnDestroy, viewChild } from '@angular/core';
 import { HdBadgeComponent } from '../ui/hd-badge.component';
 import { HdButtonDirective } from '../ui/hd-button.directive';
 import { HdIconComponent } from '../ui/hd-icon.component';
+import { AssistantAccess } from './assistant-access.service';
 import { AssistantChat } from './assistant-chat.service';
 import { AssistantTravel, Place } from './assistant-travel.service';
 
@@ -16,12 +17,13 @@ import { AssistantTravel, Place } from './assistant-travel.service';
   providers: [AssistantChat],
   host: { '(keydown.escape)': 'onEscape($event)' }
 })
-export class AssistantComponent {
+export class AssistantComponent implements OnDestroy {
   chat = inject(AssistantChat);
   travel = inject(AssistantTravel);
   private location = inject(Location);
 
-  open = signal(false);
+  // Kept where the one who switches the assistant off can see it.
+  open = inject(AssistantAccess).chatOpen;
   private fab = viewChild.required<ElementRef<HTMLElement>>('fab');
   private log = viewChild<ElementRef<HTMLElement>>('log');
   private question = viewChild<ElementRef<HTMLInputElement>>('question');
@@ -36,6 +38,8 @@ export class AssistantComponent {
     });
     effect(() => this.question()?.nativeElement.focus({ preventScroll: true }));
   }
+
+  ngOnDestroy() { this.open.set(false); }
 
   show() { this.open.set(true); }
 

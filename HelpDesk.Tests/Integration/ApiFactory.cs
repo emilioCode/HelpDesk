@@ -51,7 +51,8 @@ namespace HelpDesk.Tests.Integration
             // starts it reads the configuration before ConfigureAppConfiguration is applied, so they go in as settings of the host.
             builder.UseSetting("Jwt:Key", JwtKey);
             builder.UseSetting("Secrets:Key", SecretsKey);
-            builder.UseSetting("ConnectionStrings:HelpDesk", "unused");
+            // Never opened: the context is replaced by an in-memory one. It only has to look like one.
+            builder.UseSetting("ConnectionStrings:HelpDesk", "Server=unused;Database=unused;");
             builder.UseSetting("Jwt:ActiveCheckSeconds", _activeCheckSeconds.ToString());
             if (_trackingRequestsPerMinute > 0) builder.UseSetting("Tracking:RequestsPerMinute", _trackingRequestsPerMinute.ToString());
             if (_enforce.HasValue)

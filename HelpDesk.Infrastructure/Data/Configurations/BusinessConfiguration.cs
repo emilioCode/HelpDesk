@@ -12,6 +12,10 @@ namespace HelpDesk.Infrastructure.Data.Configurations
 
             entity.Property(e => e.Id).HasColumnName("id");
 
+            entity.Property(e => e.AsistenteHabilitado)
+                .HasColumnName("asistenteHabilitado")
+                .IsRequired();
+
             entity.Property(e => e.CondicionesDomicilio)
                 .HasColumnName("condicionesDomicilio")
                 .IsUnicode(false);

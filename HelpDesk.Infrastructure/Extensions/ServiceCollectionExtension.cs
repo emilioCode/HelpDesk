@@ -23,13 +23,10 @@ namespace HelpDesk.Infrastructure.Extensions
         }
 
         // Password hashing, reversible encryption for stored secrets and sign-in attempt tracking.
+        // The settings were already checked at the start (HelpDesk/Settings/StartupSettings.cs).
         public static IServiceCollection AddSecurityServices(this IServiceCollection services, IConfiguration configuration)
         {
             var secretsKey = configuration["Secrets:Key"];
-            if (string.IsNullOrEmpty(secretsKey) || secretsKey.Length < 32)
-            {
-                throw new System.InvalidOperationException("Secrets:Key must be set to at least 32 characters (environment variable Secrets__Key).");
-            }
             services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
             services.AddSingleton<ISecretProtector>(new AesSecretProtector(secretsKey));
             services.AddSingleton<ILoginAttemptTracker>(new InMemoryLoginAttemptTracker(

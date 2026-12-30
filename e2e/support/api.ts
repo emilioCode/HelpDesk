@@ -7,9 +7,10 @@ const settings = readSettings();
 export const COMPANY = 'Taller Ficticio E2E';
 export const CUSTOMER_EMAIL = 'cliente@cliente-e2e.example';
 
-export type Role = 'admin' | 'technician';
+export type Role = 'root' | 'admin' | 'technician';
 
 export const accounts = {
+  root: { user: 'e2e.root', password: settings.E2E_ROOT_PASSWORD! },
   admin: { user: 'e2e.admin', password: settings.E2E_ADMIN_PASSWORD! },
   technician: { user: 'e2e.tecnico', password: settings.E2E_TECH_PASSWORD! }
 };
@@ -44,6 +45,13 @@ export class Api {
     const response = await this.request[method]('/api/' + path, { data, headers: { Authorization: 'Bearer ' + this.token } });
     expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
     return response.json();
+  }
+
+  // As root: leaves the assistant of the company of the tests on or off, whatever a test did.
+  async setAssistant(on: boolean): Promise<void> {
+    const companies = await this.call('get', `Business/${this.user.id}`);
+    const company = companies.find((c: any) => c.razonSocial === COMPANY);
+    await this.call('post', `Business/Put/${this.user.id}`, { ...company, asistenteHabilitado: on });
   }
 
   // An on-site order: the type a technician can add devices to.

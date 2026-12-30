@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as signalR from '@microsoft/signalr';
 import { SessionService } from './session.service';
 import { fakeHub, FakeHub } from '../testing/screen-testing';
 
@@ -10,6 +11,7 @@ describe('SessionService', () => {
   let api: any;
   let session: SessionService;
   let dialogs: any;
+  let assistant: { ask: ReturnType<typeof vi.fn> };
   const zone: any = { runOutsideAngular: (fn: () => void) => fn(), run: (fn: () => any) => fn() };
 
   beforeEach(() => {
@@ -29,7 +31,8 @@ describe('SessionService', () => {
       setToken: vi.fn()
     };
     dialogs = { alert: vi.fn(() => Promise.resolve(true)) };
-    session = new SessionService(api, zone, dialogs);
+    assistant = { ask: vi.fn() };
+    session = new SessionService(api, zone, dialogs, assistant as any);
     vi.spyOn(console, 'error').mockImplementation(() => { });
   });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -175,6 +178,87 @@ describe('SessionService', () => {
       session.start();
       await vi.advanceTimersByTimeAsync(0);
       expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  describe('the notice that the assistant was switched on or off', () => {
+    const connected = async () => { session.start(); await vi.advanceTimersByTimeAsync(0); assistant.ask.mockClear(); };
+    const failing = () => hub.start.mockImplementation(() => Promise.reject(new Error('no server')));
+    const starts = () => hub.start.mock.calls.length;
+
+    it('asks again once connected, on the notice and after a reconnection', async () => {
+      session.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(assistant.ask).toHaveBeenCalledTimes(1);
+      hub.emit('assistantChanged');
+      hub.reconnect();
+      expect(assistant.ask).toHaveBeenCalledTimes(3);
+    });
+
+    it('does not connect while nobody is signed in', async () => {
+      user = null;
+      session.start();
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(starts()).toBe(0);
+      expect(assistant.ask).not.toHaveBeenCalled();
+    });
+
+    it('keeps trying to reconnect, never more often than once a minute after the first tries', () => {
+      const policy = vi.spyOn(signalR.HubConnectionBuilder.prototype, 'withAutomaticReconnect');
+      session.start();
+      const next = (previousRetryCount: number) =>
+        (policy.mock.calls[0][0] as signalR.IRetryPolicy).nextRetryDelayInMilliseconds({ previousRetryCount } as signalR.RetryContext);
+      expect([0, 1, 2, 3, 4, 50].map(next)).toEqual([0, 2000, 10000, 30000, 60000, 60000]);
+    });
+
+    it('tries a failed first connection again, waiting longer each time', async () => {
+      failing();
+      session.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(starts()).toBe(1);
+      for (const [wait, count] of [[2000, 2], [10000, 3], [30000, 4], [60000, 5], [60000, 6]]) {
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(starts()).toBe(count - 1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(starts()).toBe(count);
+      }
+      hub.start.mockImplementation(() => Promise.resolve());
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(assistant.ask).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(starts()).toBe(7);
+    });
+
+    it('starts again a connection the server closed for good', async () => {
+      await connected();
+      hub.drop();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(starts()).toBe(2);
+      expect(assistant.ask).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes on signing out, and neither the close nor a pending try opens it again', async () => {
+      failing();
+      session.start();
+      await vi.advanceTimersByTimeAsync(0);
+      user = null;
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(hub.stop).toHaveBeenCalledTimes(1);
+      const tried = starts();
+      hub.drop();
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(starts()).toBe(tried);
+    });
+
+    it('asks nothing when the connection opens after signing out', async () => {
+      let open: () => void;
+      hub.start.mockImplementation(() => new Promise<void>(resolve => open = resolve));
+      session.start();
+      user = null;
+      await vi.advanceTimersByTimeAsync(2000);
+      open!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(assistant.ask).not.toHaveBeenCalled();
     });
   });
 });

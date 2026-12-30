@@ -14,8 +14,10 @@ namespace HelpDesk.Core.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUser _currentUser;
         private readonly ISecretProtector _secretProtector;
-        public BusinessService(IUnitOfWork unitOfWork, ICurrentUser currentUser, ISecretProtector secretProtector)
+        private readonly ICompanyNotices _notices;
+        public BusinessService(IUnitOfWork unitOfWork, ICurrentUser currentUser, ISecretProtector secretProtector, ICompanyNotices notices)
         {
+            _notices = notices;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _secretProtector = secretProtector;
@@ -46,6 +48,7 @@ namespace HelpDesk.Core.Services
             }
             business.Contrasena = _secretProtector.Protect(business.Contrasena);
             business.Habilitado = true;
+            business.AsistenteHabilitado ??= true;
             await _unitOfWork.BusinessRepository.Add(business);
             await _unitOfWork.SaveChangeAsync();
             return business;
@@ -75,6 +78,7 @@ namespace HelpDesk.Core.Services
             }
 
             var existing = _unitOfWork.BusinessRepository.GetAll().FirstOrDefault(x => x.Id == business.Id);
+            var assistantChanged = false;
             if (existing != null)
             {
                 // The mail password is never returned to the client: an empty value keeps the stored one.
@@ -83,15 +87,28 @@ namespace HelpDesk.Core.Services
                     : _secretProtector.Protect(business.Contrasena);
                 if (user.Acceso != Roles.Root)
                 {
-                    // The user limit and the enabled flag are only managed by ROOT.
+                    // The user limit, the enabled flag and the assistant are only managed by ROOT.
                     business.Limit = existing.Limit;
                     business.Habilitado = existing.Habilitado;
+                    business.AsistenteHabilitado = existing.AsistenteHabilitado;
                 }
+                // A client that does not send it leaves it as it is.
+                business.AsistenteHabilitado ??= existing.AsistenteHabilitado;
+                assistantChanged = business.AsistenteHabilitado != existing.AsistenteHabilitado;
             }
             _unitOfWork.BusinessRepository.Update(business);
             await _unitOfWork.SaveChangeAsync();
+            // Only once it is saved, and only when it really changed.
+            if (assistantChanged) await _notices.AssistantChanged(business.Id);
 
             return true;
+        }
+
+        // Whether the company of the signed-in person has the assistant, read now: the token may be older than the last change.
+        public async Task<bool> IsAssistantEnabled()
+        {
+            var business = await _unitOfWork.BusinessRepository.GetById(_currentUser.CompanyId);
+            return business?.AsistenteHabilitado == true;
         }
 
         public async Task<Empresa> GetById(int businessId)

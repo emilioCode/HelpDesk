@@ -24,6 +24,7 @@ function writeSettings() {
     MSSQL_SA_PASSWORD: `Aa1-${secret(12)}`,
     JWT_KEY: secret(32),
     SECRETS_KEY: secret(32),
+    E2E_ROOT_PASSWORD: process.env.E2E_ROOT_PASSWORD || secret(12),
     E2E_ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD || secret(12),
     E2E_TECH_PASSWORD: process.env.E2E_TECH_PASSWORD || secret(12),
     E2E_MAIL_PASSWORD: secret(12),

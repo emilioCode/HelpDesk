@@ -227,6 +227,7 @@ CREATE TABLE [dbo].[EMPRESA](
 	[secuenciaticket] [varchar](12) NOT NULL,
 	[habilitado] [bit] NULL,
 	[limit] [int] NULL,
+	[asistenteHabilitado] [bit] NOT NULL CONSTRAINT [DF_EMPRESA_asistenteHabilitado] DEFAULT ((1)),
  CONSTRAINT [PK__EMPRESA__3213E83F07F6335A] PRIMARY KEY CLUSTERED 
 (
 	[id] ASC

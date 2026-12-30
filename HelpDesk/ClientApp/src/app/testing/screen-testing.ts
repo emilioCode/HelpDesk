@@ -1,5 +1,5 @@
 import { ToastService } from '../ui/toast.service';
-import { Provider, Type } from '@angular/core';
+import { EnvironmentProviders, Provider, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -26,6 +26,11 @@ export interface FakeHub {
   off: ReturnType<typeof vi.fn>;
   invoke: ReturnType<typeof vi.fn>;
   handlers: Record<string, (...args: any[]) => void>;
+  onreconnected: ReturnType<typeof vi.fn>;
+  onclose: ReturnType<typeof vi.fn>;
+  /** What the connection would do by itself: come back after a cut, or close for good. */
+  reconnect: () => void;
+  drop: () => void;
   /** What the server would send: calls the handler the screen registered for the event. */
   emit: (event: string, ...args: any[]) => void;
 }
@@ -33,8 +38,14 @@ export interface FakeHub {
 /** Replaces the real-time connection that every screen opens with one the test can drive. */
 export function fakeHub(): FakeHub {
   const handlers: Record<string, (...args: any[]) => void> = {};
+  let reconnected: () => void = () => { };
+  let closed: () => void = () => { };
   const hub: FakeHub = {
     handlers,
+    onreconnected: vi.fn((fn: () => void) => { reconnected = fn; }),
+    onclose: vi.fn((fn: () => void) => { closed = fn; }),
+    reconnect: () => reconnected(),
+    drop: () => closed(),
     on: vi.fn((event: string, fn: (...args: any[]) => void) => { handlers[event] = fn; }),
     start: vi.fn(() => Promise.resolve()),
     stop: vi.fn(() => Promise.resolve()),
@@ -68,7 +79,7 @@ export interface Screen<T> {
 const copy = (body: unknown) => structuredClone(body);
 
 /** Builds a screen as the application does, signed in as `user`. The calls it makes while building wait for `answer` or `settle`. */
-export function openScreen<T>(type: Type<T>, user: any = USERS.admin, extra: Provider[] = []): Screen<T> {
+export function openScreen<T>(type: Type<T>, user: any = USERS.admin, extra: (Provider | EnvironmentProviders)[] = []): Screen<T> {
   TestBed.resetTestingModule();
   sessionStorage.clear();
   const hub = fakeHub();

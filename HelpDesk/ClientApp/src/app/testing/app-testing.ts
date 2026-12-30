@@ -1,3 +1,4 @@
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -36,7 +37,7 @@ const READS = (r: { method: string, url: string }) => r.method === 'GET' || /Get
 const TRACKED = { orderNumber: '5', company: 'Demo Company', status: 'open', step: 1, activities: [], devices: [] };
 const PEOPLE = [{ ...USERS.admin, habilitado: true }, { ...USERS.technician, habilitado: true }];
 
-export async function openApp(url: string, user: any = USERS.admin) {
+export async function openApp(url: string, user: any = USERS.admin, extra: Provider[] = []) {
   sessionStorage.clear();
   const hub = fakeHub();
   TestBed.configureTestingModule({
@@ -45,7 +46,8 @@ export async function openApp(url: string, user: any = USERS.admin) {
       provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
       { provide: 'BASE_URL', useValue: 'http://app/' },
       { provide: SessionService, useValue: { start: () => { } } },
-      ApiService, SessionStore
+      ApiService, SessionStore,
+      ...extra
     ]
   });
   if (user) { new SessionStore().store('user', user); }
@@ -65,6 +67,7 @@ export async function openApp(url: string, user: any = USERS.admin) {
   const mine = ALL_ORDERS.filter(o => o.idUsuario === 4);
 
   const bodies: [RegExp, unknown][] = [
+    [/Business\/Assistant$/, { asistenteHabilitado: true }],
     [/Ticket\/2\/\*$/, ALL_ORDERS], [/Ticket\/\d+\/unique$/, mine], [/Costumer\/\d+\/\*$/, CUSTOMERS], [/User\/2\/\*$/, PEOPLE],
     [/numbersOfTickets/, { data: {} }], [/Trace\/\d+\/\d+$/, { data: [] }], [/GetJsonTicket$/, []], [/api\/Event$/, { data: [] }], [/Tracking\//, TRACKED]
   ];
