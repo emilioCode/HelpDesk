@@ -25,7 +25,7 @@ test.describe('Inicio', () => {
     await page.getByRole('link', { name: 'Crear orden', exact: true }).click();
     await expect(page).toHaveURL('/ticket');
     await expect(page.locator('#modal-default')).toBeVisible();
-    await expect(page.locator('#modal-default').getByRole('button', { name: 'Crear', exact: true })).toBeVisible();
+    await expect(page.locator('#modal-default .modal-footer').getByRole('button', { name: 'Crear' })).toBeVisible();
 
     await page.goto('/');
     await page.getByRole('link', { name: 'Nuevo cliente', exact: true }).click();
