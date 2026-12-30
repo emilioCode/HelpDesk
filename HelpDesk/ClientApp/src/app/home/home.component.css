@@ -36,6 +36,7 @@
 .home-orders .home-link { margin-left: auto; justify-content: flex-end; }
 .home-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .home-event { margin: var(--space-md) 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.home-failed { margin-top: var(--space-md); }
 .home-loading { display: flex; justify-content: center; padding: var(--space-xl) 0; }
 
 .home a:focus-visible, .home button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

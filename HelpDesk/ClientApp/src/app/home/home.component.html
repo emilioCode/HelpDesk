@@ -43,7 +43,7 @@
 
       @if (orders.value === null) {
         @if (orders.failed) {
-          <hd-alert tone="error">No se pudieron cargar las órdenes. Recargue la página para intentar de nuevo.</hd-alert>
+          <div class="home-failed"><hd-alert tone="error">No se pudieron cargar las órdenes. Recargue la página para intentar de nuevo.</hd-alert></div>
         } @else {
           <div class="home-loading"><hd-spinner size="lg" label="Cargando órdenes"></hd-spinner></div>
         }
@@ -75,7 +75,7 @@
         <h2 id="home-today-title">Agenda de hoy</h2>
         @if (events.value === null) {
           @if (events.failed) {
-            <hd-alert tone="error">No se pudo cargar la agenda. Recargue la página para intentar de nuevo.</hd-alert>
+            <div class="home-failed"><hd-alert tone="error">No se pudo cargar la agenda. Recargue la página para intentar de nuevo.</hd-alert></div>
           } @else {
             <div class="home-loading"><hd-spinner size="lg" label="Cargando la agenda"></hd-spinner></div>
           }
