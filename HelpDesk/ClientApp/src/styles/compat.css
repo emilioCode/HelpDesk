@@ -87,10 +87,9 @@ select.form-control, input[type=date].form-control, input[type=time].form-contro
 :root[data-theme="dark"] .box-comments .text-muted, :root[data-theme="dark"] .text-muted { color: var(--muted); }
 :root[data-theme="dark"] .list-group-item { background: var(--surface); border-color: var(--line); color: var(--ink); }
 :root[data-theme="dark"] .profile-username, :root[data-theme="dark"] .box-profile b { color: var(--ink); }
-/* The home cards: deeper shades so the white text keeps its contrast */
+/* The coloured marks: deeper shades so the white icon or text keeps its contrast */
 :root[data-theme="dark"] .bg-aqua { background-color: #0a7f9a !important; }
 :root[data-theme="dark"] .bg-yellow { background-color: #9a6307 !important; }
-:root[data-theme="dark"] .bg-orange { background-color: #b0560c !important; }
 :root[data-theme="dark"] .comment-text, :root[data-theme="dark"] .box-comment .comment-text { color: var(--ink); }
 
 /* Profile: label and control side by side */

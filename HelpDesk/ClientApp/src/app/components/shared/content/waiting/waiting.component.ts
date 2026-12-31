@@ -60,6 +60,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       alert(this.service.messages.noPermissionToAccess);
       this.service.route.navigateByUrl('/');
     }else{
+      // "Crear orden" of the start page asks for the window of a new order as it brings the person here.
+      this.createAsked = this.mode == 'all' && this.router.currentNavigation()?.extras.info === 'create';
       this.getTickets(this.service.getUser().id, this.mode == 'inbox' ? 'unique' : '*')
     }
   }
@@ -191,6 +193,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private address: Subscription;
   private host: ElementRef<HTMLElement> = inject(ElementRef);
   private leaving = false;
+  private createAsked = false;
   // The order the address asks for (?orden=, the number people see) while it is not open yet, and whether the window was opened that way.
   private pendingOrder: string | null = null;
   private openedByLink = false;
@@ -733,6 +736,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         });
         this.service.isLoading = false;
         this.openPendingOrder();
+        if(this.createAsked){
+          this.createAsked = false;
+          this.fillModal('add',{});
+          showModal(this.orderWindow());
+        }
       },error => {
         this.loadFailed = true;
         this.service.handleHttpError(error);

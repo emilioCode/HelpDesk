@@ -1,150 +1,93 @@
-<!-- Main content -->
-<section class="content">
-
-  <div class="row">
-    <div class="col-lg-3 col-xs-6">
-      <!-- small box -->
-      <div class="small-box bg-aqua">
-        <div class="inner">
-          <h3 [hidden]="service.isLoading">{{ numbers.abiertos + numbers.enproceso }}</h3>
-          <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-          <p>Órdenes pendientes</p>
-        </div>
-        <div class="icon">
-          <i class="fa fa-inbox"></i>
-        </div>
-        <a href="#" class="small-box-footer" routerLink='/inbox' aria-label="Ver más: Órdenes pendientes">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-      </div>
-
+<div class="home">
+  <header class="home-head">
+    <div>
+      <p class="home-date">{{ todayText }}</p>
+      <h1>Hola, {{ user.nombre }}</h1>
     </div>
-
-    <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>1">
-      <!-- small box -->
-      <div class="small-box bg-green">
-        <div class="inner">
-          <h3>&nbsp;</h3>
-
-          <p>Órdenes de servicio</p>
-        </div>
-        <div class="icon">
-          <i class="fa fa-ticket" ></i>
-        </div>
-        <a href="#" class="small-box-footer" routerLink='/ticket' aria-label="Ver más: Órdenes de servicio">Ver más <i class="fa fa-arrow-circle-right"></i></a>
+    @if (manages) {
+      <div class="home-actions">
+        <a hdButton variant="primary" routerLink="/ticket" info="create">Crear orden</a>
+        <a hdButton variant="secondary" routerLink="/costumer" info="create">Nuevo cliente</a>
       </div>
-    </div>
+    }
+  </header>
 
-    <div class="col-lg-3 col-xs-6">
-      <!-- small box -->
-      <div class="small-box bg-blue">
-        <div class="inner">
-            <h3 [hidden]="service.isLoading">{{ numbers.costumers }}</h3>
-            <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-  
-          <p>Clientes Registrados</p>
-        </div>
-        <div class="icon">
-          <i class="fa fa-user-plus"></i>
-        </div>
-        <a href="#" class="small-box-footer" routerLink='/costumer' aria-label="Ver más: Clientes Registrados">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-      </div>
-    </div>
+  <section class="home-figures" aria-label="Resumen">
+    @for (figure of figures; track figure.label) {
+      <a class="home-card home-figure" [routerLink]="figure.link" [queryParams]="figure.query" [attr.aria-label]="figure.name">
+        <span class="home-figure-label">{{ figure.label }}</span>
+        <span class="home-figure-value" [class]="'home-figure-value home-' + figure.tone">
+          @if (figure.value !== null) {
+            {{ figure.value }}
+          } @else if (figure.failed) {
+            —
+          } @else {
+            <hd-spinner></hd-spinner>
+          }
+        </span>
+        <span class="home-muted">{{ figure.failed ? 'No se pudo cargar' : figure.hint }}</span>
+      </a>
+    }
+  </section>
 
-    <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>1">
-        <!-- small box -->
-        <div class="small-box bg-yellow">
-          <div class="inner">
-              <h3 [hidden]="service.isLoading">{{ numbers.waitingToAttend }}</h3>
-              <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-    
-            <p>Órdenes sin asignar</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-warning"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting' aria-label="Ver más: Órdenes sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
+  <div class="home-columns">
+    <section class="home-card home-next" aria-labelledby="home-next-title">
+      <div class="home-next-head">
+        <h2 id="home-next-title">Para atender ahora</h2>
+        <div class="home-filters" role="group" aria-label="Filtrar órdenes">
+          @for (option of filters; track option.id) {
+            <button type="button" [attr.aria-pressed]="filter === option.id" (click)="filter = option.id">{{ option.label }}</button>
+          }
         </div>
       </div>
 
-      <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>1">
-        <!-- small box -->
-        <div class="small-box bg-purple">
-          <div class="inner">
-              <h3 [hidden]="service.isLoading">{{ numbers.waiting2ToAttend }}</h3>
-              <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-    
-            <p>Servicios de Taller sin asignar</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-ticket"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting2' aria-label="Ver más: Servicios de Taller sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-        </div>
-      </div>
+      @if (orders.value === null) {
+        @if (orders.failed) {
+          <div class="home-failed"><hd-alert tone="error">No se pudieron cargar las órdenes. Recargue la página para intentar de nuevo.</hd-alert></div>
+        } @else {
+          <div class="home-loading"><hd-spinner size="lg" label="Cargando órdenes"></hd-spinner></div>
+        }
+      } @else if (total === 0) {
+        <hd-empty>No hay órdenes que mostrar.</hd-empty>
+      } @else {
+        <ul class="home-orders">
+          @for (order of rows; track order.id) {
+            <li>
+              <span class="home-number">{{ order.number }}</span>
+              <span class="home-order">
+                <span class="home-client">{{ order.client }}</span>
+                <span class="home-muted home-detail">{{ order.detail }}</span>
+              </span>
+              <hd-badge [tone]="order.badge.tone">{{ order.badge.label }}</hd-badge>
+              <a class="home-link" [routerLink]="ordersPath" [queryParams]="{ orden: order.number }" [attr.aria-label]="'Abrir orden No.' + order.number">Abrir</a>
+            </li>
+          }
+        </ul>
+        @if (total > rows.length) {
+          <p class="home-muted">Se muestran {{ rows.length }} de {{ total }}.</p>
+        }
+      }
+      <a class="home-link" [routerLink]="ordersPath">{{ manages ? 'Ver todas en Órdenes de servicio' : 'Ver todas en Buzón' }}</a>
+    </section>
 
-      <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>1">
-        <!-- small box -->
-        <div class="small-box bg-orange">
-          <div class="inner">
-              <h3 [hidden]="service.isLoading">{{ numbers.waiting3ToAttend }}</h3>
-              <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-    
-            <p>Servicios a Domicilio sin asignar</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-ticket"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/waiting3' aria-label="Ver más: Servicios a Domicilio sin asignar">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-        </div>
-      </div>
-
-      <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>1">
-        <!-- small box -->
-        <div class="small-box bg-olive">
-          <div class="inner">
-              <h3 [hidden]="service.isLoading">{{ numbers.finishedToAttend }}</h3>
-              <h3 [hidden]="!service.isLoading"><i class="fa fa-refresh fa-spin"></i></h3>
-    
-            <p>Órdenes Completadas</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-check-square-o"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/finished' aria-label="Ver más: Órdenes Completadas">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-        </div>
-      </div>
-
-      <div class="col-lg-3 col-xs-6" *ngIf="this.service.getLevel(this.service.getUser().acceso)>2">
-        <!-- small box -->
-        <div class="small-box bg-red">
-          <div class="inner">
-            <h3>&nbsp;</h3>
-    
-            <p>Reportes</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-pie-chart"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/report' aria-label="Ver más: Reportes">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-        </div>
-      </div>
-
-      <div class="col-lg-3 col-xs-6" >
-        <!-- small box -->
-        <div class="small-box bg-green">
-          <div class="inner">
-            <h3>&nbsp;</h3>
-    
-            <p>Calendario</p>
-          </div>
-          <div class="icon">
-            <i class="fa fa-calendar"></i>
-          </div>
-          <a href="#" class="small-box-footer" routerLink='/calendar' aria-label="Ver más: Calendario">Ver más <i class="fa fa-arrow-circle-right"></i></a>
-        </div>
-      </div>
-
+    <aside class="home-side">
+      <section class="home-card" aria-labelledby="home-today-title">
+        <h2 id="home-today-title">Agenda de hoy</h2>
+        @if (events.value === null) {
+          @if (events.failed) {
+            <div class="home-failed"><hd-alert tone="error">No se pudo cargar la agenda. Recargue la página para intentar de nuevo.</hd-alert></div>
+          } @else {
+            <div class="home-loading"><hd-spinner size="lg" label="Cargando la agenda"></hd-spinner></div>
+          }
+        } @else {
+          @for (entry of agenda; track entry.id) {
+            <p class="home-event"><strong>{{ entry.time }}</strong> · {{ entry.text }}</p>
+          } @empty {
+            <hd-empty>No hay órdenes para hoy.</hd-empty>
+          }
+        }
+        <a class="home-link" routerLink="/calendar">Ver calendario</a>
+      </section>
+    </aside>
   </div>
-
-
-  
-</section>
+</div>
