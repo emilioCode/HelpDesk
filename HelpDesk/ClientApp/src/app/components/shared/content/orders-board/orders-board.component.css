@@ -9,7 +9,7 @@
 
 /* Only this area moves sideways, never the page. */
 .hd-board { overflow-x: auto; padding: 4px; }
-.hd-board-columns { display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 16px; }
+.hd-board-columns { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 16px; }
 .hd-board-column { display: flex; flex-direction: column; min-width: 0; padding: 12px 8px; border-radius: var(--radius-md); background: var(--head); }
 .hd-board-column h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
 .hd-board-title { flex: 1; }
@@ -29,3 +29,5 @@
 .hd-board-card .hd-btn, .hd-board-rest + .hd-btn, .hd-board-warning .hd-btn, .hd-board-state .hd-btn { min-height: 44px; min-width: 44px; }
 .hd-board-card .hd-btn { padding: 0 12px; }
 .hd-board-empty, .hd-board-rest { margin: 0; text-align: center; }
+/* What is pressed or chosen in the window of the technician is as tall as on the cards. */
+hd-dialog .hd-btn, hd-dialog .form-control { min-height: 44px; }

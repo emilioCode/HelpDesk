@@ -67,6 +67,8 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   private limits: Partial<Record<OrderStage, number>> = {};
   private found: { from: any[], search: string, list: any[] } | null = null;
   private held: Held | null = null;
+  // The control of the board that had the focus when the cards were about to be drawn again.
+  private had: Element | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
 
@@ -96,6 +98,8 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   }
 
   ngDoCheck() {
+    const active = document.activeElement;
+    this.had = active && this.board()?.nativeElement.contains(active) ? active : null;
     const shown = this.matching().filter(o => !this.type || o.tipoSolicitud === this.type);
     const byColumn = shown.map(order => ({ order, key: orderStage(order, this.service) }));
     this.columns = BOARD_COLUMNS.map(column => {
@@ -104,8 +108,11 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
     });
   }
 
-  // A refresh that moves or removes the card with the focus leaves the focus on nothing.
-  ngAfterViewChecked() { this.restoreFocus(); }
+  // A refresh that moves or removes the card with the focus leaves the focus on nothing. Only then: while the person is moving the focus
+  // it is on nothing for a moment too, and taking it back there would hold them on the card.
+  ngAfterViewChecked() {
+    if (this.had && document.activeElement !== this.had) { this.restoreFocus(); }
+  }
 
   badge(order: any) { return orderBadge(order, this.service); }
   day(value: string) { return dateOnly(value); }
@@ -158,6 +165,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
     this.busy.delete(this.choosing.id);
     this.choosing = null;
     this.chooser().close();
+    this.windowClosed();
   }
 
   async confirmChoice() {
@@ -186,6 +194,8 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   // The call of the window of the order, with what the window would send: the order as it is listed now, the days without a time.
   private send(asked: any, yes: boolean | null | undefined, column: OrderStage, option: string, chosen: object, result: object) {
     const order = this.listed(asked.id);
+    // The card may have moved while the question was open, and the question gives the focus back to where it was.
+    this.windowClosed();
     if (yes !== true) { this.busy.delete(asked.id); return; }
     // A notice may have changed it while the question was open.
     if (!order || orderStage(order, this.service) !== column) {
@@ -250,7 +260,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
     if (!this.board()?.nativeElement.contains(target) && !target.closest('.modal, dialog')) { this.held = null; }
   };
 
-  /** The window of an order was closed: the card it was opened from may not be where it was. */
+  /** A window over the board was closed: the card it was opened from may not be where it was. */
   windowClosed() {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.restoreFocus(), AFTER_WINDOW_MS);

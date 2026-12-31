@@ -60,6 +60,10 @@ test.describe('The board of orders as an administrator', () => {
     await openBoard(page);
     const assign = card(page, 'Sin asignar', order).getByRole('button', { name: `Asignar orden No.${order.number}` });
 
+    // The focus leaves a card as it does anywhere else.
+    await assign.press('Shift+Tab');
+    await expect(card(page, 'Sin asignar', order).getByRole('button', { name: `Abrir orden No.${order.number}` })).toBeFocused();
+
     await assign.press('Enter');
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);

@@ -233,6 +233,13 @@ describe('the board of orders', () => {
   });
 
   describe('opening', () => {
+    it('takes the focus into the window, so that keys do not reach the board behind', () => {
+      const s = openBoard();
+      click(s, control(s, 3, 'open'));
+      expect(document.activeElement).toBe(s.element.querySelector(inWindow));
+      s.settle();
+    });
+
     it('"Abrir" opens the window of the order', () => {
       const s = openBoard();
       click(s, control(s, 3, 'open'));
@@ -503,6 +510,27 @@ describe('the board of orders', () => {
       expect(document.activeElement).toBe(control(s, 5, 'open'));
       refresh(s, list.filter(t => t.id !== 6 && t.id !== 5 && t.id !== 2));
       expect(document.activeElement).toBe(column(s, 'toApprove'));
+    });
+
+    it('lets the focus go from one card to another while the screen is drawn again', () => {
+      const s = openBoard();
+      const from = control(s, 3, 'open');
+      from.focus();
+      // The browser draws again as the card is left, with the focus still on nothing.
+      from.addEventListener('focusout', () => s.detect());
+      control(s, 4, 'open').focus();
+      s.detect();
+      expect(document.activeElement).toBe(control(s, 4, 'open'));
+    });
+
+    it('returns to the card after the question, when the card moved meanwhile', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const s = openBoard();
+      click(s, control(s, 5, 'action'));
+      refresh(s, list.map(t => t.id === 5 ? { ...t, estado: 'en Proceso' } : t));
+      press({ element: document.body, detect: () => s.detect() }, 'Cancelar', 'dialog[open]');
+      await vi.advanceTimersByTimeAsync(400);
+      expect(document.activeElement).toBe(control(s, 5, 'open'));
     });
 
     it('takes no focus from a person who is somewhere else', () => {
