@@ -37,6 +37,16 @@ describe('arriving to create', () => {
     expect(fill).not.toHaveBeenCalled();
   });
 
+  it('opens it also for who left the screen on the board', () => {
+    localStorage.setItem('hd-orders-view:3', 'board');
+    const s = arrive(WaitingComponent, USERS.moderator, 'all', 'Ticket/3/\\*$', true);
+    expect(s.element.querySelector('app-orders-board')).not.toBeNull();
+    expect(shownWindow(s)).toBe(true);
+    expect((s.component as WaitingComponent).option).toBe('add');
+    s.settle();
+    localStorage.clear();
+  });
+
   it('does not open it in another list, or when nobody asked', () => {
     expect(shownWindow(arrive(WaitingComponent, USERS.admin, 'finished', 'Ticket/2/\\*$', true))).toBe(false);
     expect(shownWindow(arrive(WaitingComponent, USERS.admin, 'all', 'Ticket/2/\\*$', false))).toBe(false);

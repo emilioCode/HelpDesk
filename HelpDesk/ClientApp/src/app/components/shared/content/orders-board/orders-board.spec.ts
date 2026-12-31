@@ -5,7 +5,6 @@ import { escape, press, reply, shownDialog, typeIn, USERS } from '../../../../te
 import { PendingWork } from '../../../../services/pending-work.service';
 import { installPageBehaviors } from '../../../../ui/page-behaviors';
 import { openDialogs } from '../../../../ui/native-dialog';
-import { boardColumn } from './board-columns';
 import { readOrdersView, saveOrdersView } from './board-view';
 
 const people = [
@@ -104,21 +103,13 @@ describe('the board of orders', () => {
   describe('the columns', () => {
     it('put each order in one, leave the approved out and count', () => {
       const s = openBoard();
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
       expect(numbers(s, 'open')).toEqual(['11']);
       expect(numbers(s, 'inProgress')).toEqual(['14']);
-      expect(numbers(s, 'toApprove')).toEqual(['12', '13']);
-      expect(column(s, 'unassigned').getAttribute('aria-label')).toBe('Sin asignar: 2 órdenes');
+      expect(numbers(s, 'toApprove')).toEqual(['8', '12', '13']);
+      expect(column(s, 'unassigned').getAttribute('aria-label')).toBe('Sin asignar: 1 orden');
       expect(column(s, 'open').getAttribute('aria-label')).toBe('Abierto: 1 orden');
-      expect(column(s, 'toApprove').querySelector('.hd-board-count')!.textContent).toBe('2');
-    });
-
-    it('decide by approval, technician and state', () => {
-      const s = openBoard();
-      const of = (over: any) => boardColumn(order(over), s.service);
-      expect(of({ estado: 'Completado', aprobadoPor: 9, idUsuario: 0 })).toBeNull();
-      expect(of({ estado: 'Completado', idUsuario: 0 })).toBe('unassigned');
-      expect(of({ estado: 'en Proceso', idUsuario: null })).toBe('unassigned');
+      expect(column(s, 'toApprove').querySelector('.hd-board-count')!.textContent).toBe('3');
     });
 
     it('show who has each order, or since when it waits', () => {
@@ -127,9 +118,13 @@ describe('the board of orders', () => {
       expect(card(s, 4).textContent).toContain('Técnico asignado');
       expect(card(s, 1).textContent).toContain('Creada el 04/10/2026');
       expect(card(s, 1).querySelector('hd-badge')!.textContent).toBe('Abierto');
-      expect(card(s, 2).querySelector('hd-badge')!.textContent).toBe('Completado');
-      expect(card(s, 2).textContent).not.toContain('Creada el');
+      expect(card(s, 2).textContent).toContain('Sin técnico asignado');
       expect(card(s, 2).querySelector('p')).toBeNull();
+    });
+
+    it('show nothing about the day when it is not known', () => {
+      const s = openBoard({ tickets: [{ ...list[0], fechaCreacion: null }] });
+      expect(card(s, 1).textContent).not.toContain('Creada el');
     });
 
     it('offer the action only where it applies, named with the number', () => {
@@ -156,22 +151,23 @@ describe('the board of orders', () => {
     it('filter by type of request', () => {
       const s = openBoard();
       press(s, 'Domicilio', '.hd-board-types');
-      expect(numbers(s, 'unassigned')).toEqual(['8']);
+      expect(numbers(s, 'unassigned')).toEqual([]);
+      expect(numbers(s, 'toApprove')).toEqual(['8']);
       expect(numbers(s, 'open')).toEqual([]);
       expect(column(s, 'open').textContent).toContain('Sin órdenes.');
       press(s, 'Taller', '.hd-board-types');
       expect(numbers(s, 'unassigned')).toEqual(['17']);
       expect(press(s, 'Todas', '.hd-board-types').getAttribute('aria-pressed')).toBe('true');
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
     });
 
     it('follow the search of the screen', () => {
       const s = openBoard();
       typeIn(s, 'input[name=table_search]', 'clinica');
-      expect(numbers(s, 'unassigned')).toEqual(['8']);
-      expect(column(s, 'toApprove').querySelector('.hd-board-count')!.textContent).toBe('0');
+      expect(numbers(s, 'toApprove')).toEqual(['8']);
+      expect(column(s, 'unassigned').querySelector('.hd-board-count')!.textContent).toBe('0');
       typeIn(s, 'input[name=table_search]', '');
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
     });
 
     it('draw a part of a long column and offer the rest', () => {
@@ -284,7 +280,7 @@ describe('the board of orders', () => {
       request.flush(answer({ idUsuario: 4 }));
       s.detect();
       expect(numbers(s, 'open')).toEqual(['17', '11']);
-      expect(numbers(s, 'unassigned')).toEqual(['8']);
+      expect(numbers(s, 'unassigned')).toEqual([]);
       expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
       expect(document.activeElement).toBe(control(s, 1, 'open'));
       expect(TestBed.inject(PendingWork).busy).toBe(false);
@@ -316,7 +312,7 @@ describe('the board of orders', () => {
       s.detect();
       expect(chooser(s).open).toBe(false);
       nothingSent(s);
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
     });
 
     it('does nothing when the question is answered "Cancelar", and can be asked again', async () => {
@@ -329,7 +325,7 @@ describe('the board of orders', () => {
         await answered(s, 'Cancelar');
         nothingSent(s);
       }
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
     });
 
     it('does not send when the order changed while it was asking', async () => {
@@ -354,7 +350,7 @@ describe('the board of orders', () => {
       posted(s, 'Ticket/EDIT/USUARIO').flush({ errors: [{ detail: 'El servidor dijo que no' }] }, { status: 403, statusText: 'error' });
       s.detect();
       expect(s.toasts().join()).toContain('El servidor dijo que no');
-      expect(numbers(s, 'unassigned')).toEqual(['17', '8']);
+      expect(numbers(s, 'unassigned')).toEqual(['17']);
       expect(control(s, 1, 'action').textContent!.trim()).toBe('Asignar');
       expect(s.hub.invoke).not.toHaveBeenCalled();
     });
@@ -366,7 +362,7 @@ describe('the board of orders', () => {
       posted(s, 'Ticket/EDIT/APROBAR').flush({}, { status: 404, statusText: 'error' });
       s.detect();
       expect(s.toasts().join()).toContain(s.service.messages.requestNotCompleted);
-      expect(numbers(s, 'toApprove')).toEqual(['12', '13']);
+      expect(numbers(s, 'toApprove')).toEqual(['8', '12', '13']);
     });
 
     it('tells an answer that did not save', async () => {
@@ -376,7 +372,7 @@ describe('the board of orders', () => {
       posted(s, 'Ticket/EDIT/APROBAR').flush(answer(null, { code: '5', title: 'Datos requeridos', message: 'Faltan', icon: 'warning' }));
       s.detect();
       expect(s.toasts().join()).toContain('Datos requeridos');
-      expect(numbers(s, 'toApprove')).toEqual(['12', '13']);
+      expect(numbers(s, 'toApprove')).toEqual(['8', '12', '13']);
     });
 
     it('shows while the technicians load, when they fail and when there are none', () => {
@@ -416,7 +412,7 @@ describe('the board of orders', () => {
       expect(request.request.body).toEqual({ ...list[4], aprobadoPor: 2, fechaInicio: '2026-10-05', fechaTermino: '2026-10-06' });
       request.flush(answer({ aprobadoPor: 2 }));
       s.detect();
-      expect(numbers(s, 'toApprove')).toEqual(['13']);
+      expect(numbers(s, 'toApprove')).toEqual(['8', '13']);
       expect(document.activeElement).toBe(control(s, 6, 'open'));
     });
 
@@ -428,7 +424,7 @@ describe('the board of orders', () => {
       click(s, control(s, 5, 'action'));
       await escape();
       nothingSent(s);
-      expect(numbers(s, 'toApprove')).toEqual(['12', '13']);
+      expect(numbers(s, 'toApprove')).toEqual(['8', '12', '13']);
     });
 
     it('leaves the order that was open in the window before as it was', async () => {
@@ -459,6 +455,31 @@ describe('the board of orders', () => {
     });
   });
 
+  describe('arriving with a window to open', () => {
+    it('opens the order of the address with the board chosen', () => {
+      localStorage.setItem('hd-orders-view:2', 'board');
+      const s = openOrders({ mode: 'all' }, USERS.admin, { tickets: [] });
+      (s.component as any).pendingOrder = '11';
+      s.component.getTickets(2, '*');
+      s.answer(/Ticket\/2\/\*$/, list);
+      s.detect();
+      expect(s.component.ticket.id).toBe(3);
+      expect(s.element.querySelector(inWindow)!.classList.contains('in')).toBe(true);
+      s.settle();
+    });
+
+    it('approves an order nobody was assigned to', async () => {
+      const s = openBoard();
+      click(s, control(s, 2, 'action'));
+      await answered(s, 'Confirmar completado');
+      const request = posted(s, 'Ticket/EDIT/APROBAR');
+      expect(request.request.body).toMatchObject({ id: 2, idUsuario: 0, aprobadoPor: 2 });
+      request.flush(answer({}));
+      s.detect();
+      expect(numbers(s, 'toApprove')).toEqual(['12', '13']);
+    });
+  });
+
   describe('live changes', () => {
     it('keeps the focus on a card that stays', () => {
       const s = openBoard();
@@ -480,7 +501,7 @@ describe('the board of orders', () => {
       control(s, 6, 'open').focus();
       refresh(s, list.filter(t => t.id !== 6));
       expect(document.activeElement).toBe(control(s, 5, 'open'));
-      refresh(s, list.filter(t => t.id !== 6 && t.id !== 5));
+      refresh(s, list.filter(t => t.id !== 6 && t.id !== 5 && t.id !== 2));
       expect(document.activeElement).toBe(column(s, 'toApprove'));
     });
 

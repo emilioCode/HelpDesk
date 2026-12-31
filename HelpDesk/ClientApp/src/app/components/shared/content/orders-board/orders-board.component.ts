@@ -9,17 +9,17 @@ import { HdBadgeComponent } from '../../../../ui/hd-badge.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
 import { isModalOpen } from '../../../../ui/page-behaviors';
-import { orderBadge } from '../ticket-shared/orders';
-import { BOARD_COLUMNS, boardColumn, BoardColumnKey } from './board-columns';
+import { orderBadge, OrderStage, orderStage } from '../ticket-shared/orders';
+import { BOARD_COLUMNS } from './board-columns';
 
 // How many cards a column draws at a time; the rest are one button away.
 export const COLUMN_PAGE = 50;
 // The window of an order fades before it gives the focus back.
 const AFTER_WINDOW_MS = 200;
 
-interface Column { key: BoardColumnKey; title: string; action: string; total: number; cards: any[]; }
+interface Column { key: OrderStage; title: string; action: string; total: number; cards: any[]; }
 // The control of the board that has (or had) the focus: which order, which control and where it was.
-interface Held { id: string; control: string; column: BoardColumnKey; index: number; }
+interface Held { id: string; control: string; column: OrderStage; index: number; }
 
 // The orders as columns, one for each state. It reads the list of the orders screen (which the real-time notices keep up to date), and
 // assigns or approves from a card with the same questions and the same calls as the window of the order. It never touches that window:
@@ -64,7 +64,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   // Orders with a question open or a call on its way: a second press does nothing.
   private busy = new Set<number>();
   private saving = new Map<number, string>();
-  private limits: Partial<Record<BoardColumnKey, number>> = {};
+  private limits: Partial<Record<OrderStage, number>> = {};
   private found: { from: any[], search: string, list: any[] } | null = null;
   private held: Held | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,7 +97,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
 
   ngDoCheck() {
     const shown = this.matching().filter(o => !this.type || o.tipoSolicitud === this.type);
-    const byColumn = shown.map(order => ({ order, key: boardColumn(order, this.service) }));
+    const byColumn = shown.map(order => ({ order, key: orderStage(order, this.service) }));
     this.columns = BOARD_COLUMNS.map(column => {
       const all = byColumn.filter(x => x.key === column.key).map(x => x.order);
       return { ...column, total: all.length, cards: all.slice(0, this.limit(column.key)) };
@@ -112,6 +112,8 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   isSaving(order: any): boolean { return this.saving.has(order.id); }
 
   technician(order: any): string {
+    // A completed order can be waiting for approval with nobody assigned to it.
+    if (!(order.idUsuario > 0)) { return 'Sin técnico asignado'; }
     return (this.users || []).find(u => u.id == order.idUsuario)?.cuentaUsuario ?? 'Técnico asignado';
   }
 
@@ -182,11 +184,11 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   }
 
   // The call of the window of the order, with what the window would send: the order as it is listed now, the days without a time.
-  private send(asked: any, yes: boolean | null | undefined, column: BoardColumnKey, option: string, chosen: object, result: object) {
+  private send(asked: any, yes: boolean | null | undefined, column: OrderStage, option: string, chosen: object, result: object) {
     const order = this.listed(asked.id);
     if (yes !== true) { this.busy.delete(asked.id); return; }
     // A notice may have changed it while the question was open.
-    if (!order || boardColumn(order, this.service) !== column) {
+    if (!order || orderStage(order, this.service) !== column) {
       this.busy.delete(asked.id);
       this.service.notify('Orden sin cambios', 'La orden No. ' + asked.noSecuencia + ' cambió mientras respondía. No se hizo ningún cambio.', 'info');
       return;
@@ -215,7 +217,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
 
   private listed(id: number): any { return (this.tickets || []).find(t => t.id === id); }
 
-  private limit(key: BoardColumnKey): number { return this.limits[key] ?? COLUMN_PAGE; }
+  private limit(key: OrderStage): number { return this.limits[key] ?? COLUMN_PAGE; }
 
   private matching(): any[] {
     if (!this.tickets) { return []; }
@@ -229,7 +231,7 @@ export class OrdersBoardComponent implements OnInit, DoCheck, AfterViewChecked, 
   focused(event: Event) {
     const control = (event.target as HTMLElement).closest<HTMLElement>('[data-control]');
     if (!control) { return; }
-    const column = control.closest<HTMLElement>('[data-column]')!.dataset['column'] as BoardColumnKey;
+    const column = control.closest<HTMLElement>('[data-column]')!.dataset['column'] as OrderStage;
     const card = control.closest<HTMLElement>('[data-order]');
     const cards = this.columns.find(c => c.key === column)!.cards;
     const id = card?.dataset['order'] ?? '';
