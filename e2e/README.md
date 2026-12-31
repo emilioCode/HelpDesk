@@ -1,7 +1,7 @@
 # End-to-end tests (Playwright)
 
 They open the application in a real browser and do what a person does with an order in **Buzón** (`/inbox`) and **Completadas**
-(`/finished`), and switch the assistant of a company off and on while its people are using it. They run **only on your computer**: they are not part of the CI and no check depends on them.
+(`/finished`), switch the assistant of a company off and on while its people are using it, and open an order from the start page. They run **only on your computer**: they are not part of the CI and no check depends on them.
 
 They use their own stack, the Compose project `helpdesk-e2e`, with its own database, mail catcher and secrets. Your usual stack
 (project `helpdesk`) and your `.env` are not read or changed, and both can run at the same time.

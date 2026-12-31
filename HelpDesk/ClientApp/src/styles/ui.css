@@ -241,3 +241,11 @@
   .hd-dialog-foot .hd-btn, .hd-dialog-foot .btn { flex: 1 1 100%; }
   .hd-dialog .row > [class*="col-xs-"] { width: 100%; }
 }
+
+/* The choice between the list and the board, beside the title of the orders */
+.hd-view-switch { display: inline-flex; margin-left: 12px; vertical-align: middle; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.hd-view-switch button { min-height: 44px; min-width: 72px; padding: 0 14px; border: 0; background: var(--surface); color: var(--ink); font: 600 14px/1 var(--font-primary); cursor: pointer; }
+.hd-view-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.hd-view-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+/* On the phone the header is a column: the switch keeps its own width. */
+@media (max-width: 767px) { .hd-view-switch { align-self: flex-start; margin-left: 0; } }

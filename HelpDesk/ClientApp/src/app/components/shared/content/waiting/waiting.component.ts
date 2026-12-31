@@ -22,13 +22,15 @@ import { TicketPartsComponent } from '../ticket-shared/ticket-parts.component';
 import { DialogService } from '../../../../ui/dialog.service';
 import { TicketItemDialogsComponent } from '../ticket-shared/ticket-item-dialogs.component';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
+import { OrdersBoardComponent } from '../orders-board/orders-board.component';
+import { OrdersView, readOrdersView, saveOrdersView } from '../orders-board/board-view';
 
 @Component({
     selector: 'app-waiting',
     templateUrl: './waiting.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: [],
-    imports: [HdBadgeComponent, HdProgressComponent, HdEmptyComponent, HdLoadingComponent, HdButtonDirective, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, TicketTimelineComponent, TicketPartsComponent, TicketItemDialogsComponent, DatePipe, FilterPipe]
+    imports: [HdBadgeComponent, HdProgressComponent, HdEmptyComponent, HdLoadingComponent, HdButtonDirective, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, TicketTimelineComponent, TicketPartsComponent, TicketItemDialogsComponent, DatePipe, FilterPipe, OrdersBoardComponent]
 })
 export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   search: any = "";
@@ -41,6 +43,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   mode: string = 'pending';
   requestType: string = null;
   title: string = '';
+  // The full list can also be seen as a board of states; each person finds it as they left it.
+  view: OrdersView = 'list';
+  loadFailed = false;
+  @ViewChild(OrdersBoardComponent) private board: OrdersBoardComponent;
 
   constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder, private router: Router) { 
     this.initializeForms();
@@ -48,11 +54,14 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.requestType = data.requestType ? this.service.requestTypes[data.requestType] : null;
     this.title = data.title;
     this.mode = data.mode || 'pending';
+    if(this.mode == 'all') this.view = readOrdersView(this.service.getUser().id);
     // The inbox is open to every level (it shows only the tickets of the person); the other lists need the moderator level.
     if(this.mode != 'inbox' && this.service.getLevel(this.service.getUser().acceso) < 2 ){
       alert(this.service.messages.noPermissionToAccess);
       this.service.route.navigateByUrl('/');
     }else{
+      // "Crear orden" of the start page asks for the window of a new order as it brings the person here.
+      this.createAsked = this.mode == 'all' && this.router.currentNavigation()?.extras.info === 'create';
       this.getTickets(this.service.getUser().id, this.mode == 'inbox' ? 'unique' : '*')
     }
   }
@@ -184,6 +193,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private address: Subscription;
   private host: ElementRef<HTMLElement> = inject(ElementRef);
   private leaving = false;
+  private createAsked = false;
   // The order the address asks for (?orden=, the number people see) while it is not open yet, and whether the window was opened that way.
   private pendingOrder: string | null = null;
   private openedByLink = false;
@@ -325,6 +335,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(this.leaving) return;
     this.openedByLink = false;
     this.orderOpen = false;
+    this.board?.windowClosed();
     if(!this.pending.busy) this.drop();
     const address = this.router.parseUrl(this.router.url);
     if(!('orden' in address.queryParams)) return;
@@ -356,7 +367,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   private openWork(): OpenWork {
     return {
-      name: () => this.option == 'add' ? 'la orden nueva' : 'la orden No. ' + this.ticket.noSecuencia,
+      name: () => this.board?.sending ?? (this.option == 'add' ? 'la orden nueva' : 'la orden No. ' + this.ticket.noSecuencia),
       unsaved: () => this.unsaved(),
       save: () => this.saveAll(),
       drop: () => this.drop(),
@@ -699,8 +710,22 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     return listedOrders(tickets, this.mode, this.service, this.requestType);
   }
 
+  setView(view: OrdersView){
+    this.view = view;
+    saveOrdersView(this.service.getUser().id, view);
+  }
+
+  // A card of the board saved a change: the list takes it at once and the other screens are told.
+  readonly cardSaved = (id: number, changes: object) => {
+    // A new object: the one the window of the order may still hold is left as it was.
+    const order = { ...this.tickets.find(t => t.id === id), ...changes };
+    this.tickets = this.tickets.map(t => t.id === id ? order : t);
+    sendNotice(this.hubConnection, 'ticket', order.idEmpresa, order.idUsuario, order.id);
+  };
+
   getTickets(id,option){
     this.service.isLoading = true;
+    this.loadFailed = false;
     this.service.get('Ticket/'+ id + '/' + option)
       .subscribe(res=>{
         this.tickets = this.listed(res);
@@ -711,7 +736,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         });
         this.service.isLoading = false;
         this.openPendingOrder();
+        if(this.createAsked){
+          this.createAsked = false;
+          this.fillModal('add',{});
+          showModal(this.orderWindow());
+        }
       },error => {
+        this.loadFailed = true;
         this.service.handleHttpError(error);
         this.service.isLoading = false;
       });
