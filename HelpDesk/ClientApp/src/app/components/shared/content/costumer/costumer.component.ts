@@ -8,7 +8,7 @@ import { ApiService } from '../../../../services/api.service';
 import { closeHub, sendNotice } from '../../../../services/hub-notices';
 import { PendingWork } from '../../../../services/pending-work.service';
 import { FormWork } from '../../../../services/form-work';
-import { isModalOpen } from '../../../../ui/page-behaviors';
+import { isModalOpen, showModal } from '../../../../ui/page-behaviors';
 import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
@@ -28,10 +28,13 @@ export class CostumerComponent implements OnInit, OnDestroy {
 
   constructor(public service: ApiService, private formBuilder: FormBuilder, private route: ActivatedRoute, private router: Router) { 
     this.initializeForm();
+    // "Nuevo cliente" of the start page asks for the window of a new customer as it brings the person here.
+    this.createAsked = this.router.currentNavigation()?.extras.info === 'create' && this.service.getLevel(this.service.getUser().acceso) > 1;
     this.getCostumers(this.service.getUser().id,"*")
   }
 
   isLoading = false;
+  private createAsked = false;
   empresas:any;
   costumers:any;
   option;
@@ -127,6 +130,11 @@ export class CostumerComponent implements OnInit, OnDestroy {
       .subscribe(res=>{
         this.costumers = res;
         this.service.isLoading = false;
+        if(this.createAsked){
+          this.createAsked = false;
+          this.fillModal('add',{});
+          showModal(this.host.nativeElement.querySelector('#modal-default'));
+        }
       },error => {
         this.service.handleHttpError(error);
         this.service.isLoading = false;
