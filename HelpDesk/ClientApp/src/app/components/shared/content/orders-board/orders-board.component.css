@@ -1,0 +1,33 @@
+:host { display: block; min-width: 0; }
+.hd-board-state { padding: 24px 0; text-align: center; color: var(--muted); }
+.hd-board-types { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hd-board-type { min-height: 44px; min-width: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: 600 14px/1 var(--font-primary); cursor: pointer; }
+.hd-board-type[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.hd-board-type:focus-visible, .hd-board:focus-visible, .hd-board-column:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-board-hint { color: var(--muted); font-size: 14px; }
+.hd-board-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Only this area moves sideways, never the page. */
+.hd-board { overflow-x: auto; padding: 4px; }
+.hd-board-columns { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 16px; }
+.hd-board-column { display: flex; flex-direction: column; min-width: 0; padding: 12px 8px; border-radius: var(--radius-md); background: var(--head); }
+.hd-board-column h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.hd-board-title { flex: 1; }
+.hd-board-count { font-size: 13px; }
+.hd-board-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+[data-column="open"] .hd-board-dot { background: var(--open-fg); }
+[data-column="inProgress"] .hd-board-dot { background: var(--prog-fg); }
+[data-column="toApprove"] .hd-board-dot { background: var(--done-fg); }
+.hd-board-cards { display: flex; flex-direction: column; gap: 10px; max-height: 65vh; overflow-y: auto; padding: 4px; }
+.hd-board-card { display: flex; flex-direction: column; flex: none; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); overflow-wrap: anywhere; }
+.hd-board-card p { margin: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hd-board-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+.hd-board-top span, .hd-board-who, .hd-board-empty, .hd-board-rest { font-size: 13px; color: var(--muted); }
+.hd-board-client { font-weight: 500; }
+.hd-board-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.hd-board-actions { display: flex; gap: 6px; margin-left: auto; }
+.hd-board-card .hd-btn, .hd-board-rest + .hd-btn, .hd-board-warning .hd-btn, .hd-board-state .hd-btn { min-height: 44px; min-width: 44px; }
+.hd-board-card .hd-btn { padding: 0 12px; }
+.hd-board-empty, .hd-board-rest { margin: 0; text-align: center; }
+/* What is pressed or chosen in the window of the technician is as tall as on the cards. */
+hd-dialog .hd-btn, hd-dialog .form-control { min-height: 44px; }

@@ -9,6 +9,10 @@
               <h3 class="box-title">{{ title }}</h3>
 <ng-container *ngIf="mode == 'all'">
               &nbsp;<a hdButton variant="primary" size="sm" class="hd-create" *ngIf="service.getLevel(service.getUser().acceso) > 1" (click)="fillModal('add',{})" data-toggle="modal" data-target="#modal-default">Crear orden</a>
+  <div class="hd-view-switch" role="group" aria-label="Vista">
+    <button type="button" [attr.aria-pressed]="view == 'list'" (click)="setView('list')">Lista</button>
+    <button type="button" [attr.aria-pressed]="view == 'board'" (click)="setView('board')">Tablero</button>
+  </div>
 </ng-container>
               <br/>
               <div class="box-tools">
@@ -23,6 +27,9 @@
             </div>
         <!-- /.box-header -->
         <div class="box-body">
+          <app-orders-board *ngIf="view == 'board'" [tickets]="tickets" [search]="search" [failed]="loadFailed" [saved]="cardSaved"
+            (openOrder)="fillModal('edit', $event)" (retry)="getTickets(service.getUser().id, '*')"></app-orders-board>
+<ng-container *ngIf="view == 'list'">
           <table id="example2" class="table table-bordered table-striped table-hover hd-only-desktop">
             <thead>
             <tr>
@@ -67,6 +74,7 @@
             </ng-container>
             <hd-empty *ngIf="(tickets | filter: search)?.length === 0 && !service.isLoading">No hay órdenes que mostrar.</hd-empty>
           </div>
+</ng-container>
         </div>
         <!-- /.box-body -->
         <hd-loading [active]="service.isLoading"></hd-loading>
@@ -82,7 +90,7 @@
 <!-- /.content -->
 
 <!-- Modals -->
-<div class="modal fade" id="modal-default" data-backdrop="static" data-keyboard="false" (hdhidden)="orderClosed()">
+<div class="modal fade" id="modal-default" tabindex="-1" data-backdrop="static" data-keyboard="false" (hdhidden)="orderClosed()">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">

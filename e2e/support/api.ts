@@ -54,19 +54,24 @@ export class Api {
     await this.call('post', `Business/Put/${this.user.id}`, { ...company, asistenteHabilitado: on });
   }
 
-  // An on-site order: the type a technician can add devices to.
-  async createOrder(assignee: Api): Promise<Order> {
+  // An on-site order: the type a technician can add devices to. Without an assignee it waits for one.
+  async createOrder(assignee?: Api): Promise<Order> {
     const [customer] = await this.call('get', `Costumer/${this.user.id}/*`);
     const { data } = await this.call('post', 'Ticket', {
-      idCliente: customer.id, idUsuario: assignee.user.id, idEmpresa: this.user.idEmpresa, estado: 'Abierto',
+      idCliente: customer.id, idUsuario: assignee?.user.id ?? 0, idEmpresa: this.user.idEmpresa, estado: 'Abierto',
       tipoSolicitud: 'Servicio a Domicilio', tipoServicio: 'Contrato', descripcion: unique('Falla ficticia')
     });
     return { id: data.id, number: data.noSecuencia, companyId: data.idEmpresa, assigneeId: data.idUsuario, created: data.fechaCreacion };
   }
 
-  private async read(order: Order): Promise<any> {
+  /** The order as the server has it now. */
+  async read(order: Order): Promise<any> {
     const orders = await this.call('get', `Ticket/${this.user.id}/*`);
     return orders.find((o: any) => o.id === order.id);
+  }
+
+  async assign(order: Order, assignee: Api): Promise<void> {
+    await this.call('post', 'Ticket/EDIT/USUARIO', { ...await this.read(order), idUsuario: assignee.user.id });
   }
 
   async setDates(order: Order): Promise<void> {

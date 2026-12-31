@@ -1,0 +1,97 @@
+@if (!tickets) {
+  @if (failed) {
+    <div class="hd-board-state" role="alert">
+      <p>No se pudieron cargar las órdenes.</p>
+      <button type="button" hdButton (click)="retry.emit()">Reintentar</button>
+    </div>
+  } @else {
+    <p class="hd-board-state" role="status">Cargando órdenes…</p>
+  }
+} @else {
+  <div class="hd-board-types" role="group" aria-label="Tipo de solicitud">
+    @for (option of types; track option.value) {
+      <button type="button" class="hd-board-type" [attr.aria-pressed]="type === option.value" (click)="type = option.value">{{ option.label }}</button>
+    }
+  </div>
+  @if (canAct) {
+    <p class="hd-board-hint">Cada columna es un estado. El botón de cada tarjeta pide confirmación antes de cambiar nada, y la orden se mueve de columna sola, también en las demás pantallas abiertas.</p>
+  }
+  @if (usersFailed && !choosing) {
+    <p class="hd-board-warning" role="alert">No se pudieron cargar los nombres de los técnicos. <button type="button" hdButton (click)="loadUsers()">Reintentar</button></p>
+  }
+  <div #board class="hd-board" role="region" aria-label="Tablero de órdenes" tabindex="0" (focusin)="focused($event)" (focusout)="left($event)">
+    <div class="hd-board-columns">
+      @for (column of columns; track column.key) {
+        <section class="hd-board-column" [attr.data-column]="column.key" [attr.aria-label]="countLabel(column)" tabindex="-1">
+          <h4><span class="hd-board-dot" aria-hidden="true"></span><span class="hd-board-title">{{ column.title }}</span><span class="hd-board-count">{{ column.total }}</span></h4>
+          <div class="hd-board-cards">
+            @for (order of column.cards; track order.id) {
+              <article class="hd-board-card" [attr.data-order]="order.id" [attr.aria-label]="'Orden No.' + order.noSecuencia">
+                <div class="hd-board-top"><strong>Orden No.{{ order.noSecuencia }}</strong><span>{{ order.tipoSolicitud }}</span></div>
+                <span class="hd-board-client">{{ order.cliente }}</span>
+                @if (order.descripcion) {
+                  <p>{{ order.descripcion }}</p>
+                }
+                @if (column.key === 'unassigned') {
+                  <!-- The column says who has it, not how far it is. -->
+                  <span><hd-badge [tone]="badge(order).tone" [small]="true">{{ badge(order).label }}</hd-badge></span>
+                }
+                <div class="hd-board-foot">
+                  <span class="hd-board-who">
+                    @if (column.key === 'unassigned') {
+                      @if (order.fechaCreacion) { Creada el {{ day(order.fechaCreacion) | date:'dd/MM/yyyy' }} }
+                    } @else {
+                      {{ technician(order) }}
+                    }
+                  </span>
+                  <span class="hd-board-actions">
+                    <button type="button" hdButton variant="ghost" data-control="open" data-toggle="modal" data-target="#modal-default"
+                      [attr.aria-label]="'Abrir orden No.' + order.noSecuencia" (click)="openOrder.emit(order)">Abrir</button>
+                    @if (column.action && canAct) {
+                      <button type="button" hdButton data-control="action" [attr.aria-label]="column.action + ' orden No.' + order.noSecuencia"
+                        [attr.aria-disabled]="isSaving(order) || null" [attr.aria-busy]="isSaving(order) || null"
+                        (click)="column.key === 'unassigned' ? assign(order) : approve(order)">{{ isSaving(order) ? 'Guardando…' : column.action }}</button>
+                    }
+                  </span>
+                </div>
+              </article>
+            } @empty {
+              <p class="hd-board-empty">Sin órdenes.</p>
+            }
+            @if (column.total > column.cards.length) {
+              <p class="hd-board-rest">Se muestran {{ column.cards.length }} de {{ column.total }}.</p>
+              <button type="button" hdButton [block]="true" data-control="more" (click)="showMore(column)">Mostrar {{ more(column) }} más</button>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+}
+
+<hd-dialog [title]="'Asignar la orden No. ' + (choosing?.noSecuencia ?? '')" [cross]="false" (dismissed)="cancelChoice()">
+  @if (choosing) {
+    @if (users === null) {
+      @if (usersFailed) {
+        <p role="alert">No se pudieron cargar los técnicos.</p>
+        <button type="button" hdButton (click)="loadUsers()">Reintentar</button>
+      } @else {
+        <p role="status">Cargando técnicos…</p>
+      }
+    } @else if (technicians.length) {
+      <div class="form-group">
+        <label for="hd-board-technician">Técnico asignado</label>
+        <select id="hd-board-technician" class="form-control" data-autofocus (change)="chosen = $any($event.target).value">
+          <option value="">Seleccione</option>
+          @for (user of technicians; track user.id) {
+            <option [value]="user.id" [selected]="chosen === '' + user.id">{{ user.nombre }} | "{{ user.cuentaUsuario }}"</option>
+          }
+        </select>
+      </div>
+    } @else {
+      <p>No hay técnicos a quienes asignar la orden.</p>
+    }
+  }
+  <button hdDialogActions type="button" hdButton (click)="cancelChoice()">Cancelar</button>
+  <button hdDialogActions type="button" hdButton variant="primary" [disabled]="!chosen" (click)="confirmChoice()">Continuar</button>
+</hd-dialog>
