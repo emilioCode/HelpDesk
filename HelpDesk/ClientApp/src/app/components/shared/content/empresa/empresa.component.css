@@ -2,6 +2,7 @@
 .emp-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .emp-section > h3:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .emp-toggle { display: none; }
+.emp-count { align-self: flex-end; font-variant-numeric: tabular-nums; }
 
 /* A logo is shown whole, not cut to a circle like the photo of a person. */
 :host ::ng-deep .emp-logo .hd-photo-preview { width: 96px; height: 96px; border-radius: var(--radius-sm); object-fit: contain; }

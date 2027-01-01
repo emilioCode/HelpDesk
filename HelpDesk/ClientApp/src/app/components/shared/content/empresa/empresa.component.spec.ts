@@ -227,6 +227,24 @@ describe('EmpresaComponent, the window', () => {
     expect(s.component.state(s.component.sections()[2])).toBe('');
   });
 
+  it('counts the characters of the address while it is typed', () => {
+    const s = edit();
+    const count = () => s.element.querySelector('.emp-count')!.textContent!.trim();
+    expect(count()).toBe('5 de 150 caracteres');
+    typeIn(s, '[formcontrolname=direccion]', 'a'.repeat(151));
+    expect(count()).toBe('151 de 150 caracteres');
+    expect(field(s, 'direccion').getAttribute('aria-describedby')).toContain(s.element.querySelector('.emp-count')!.id);
+    typeIn(s, '[formcontrolname=direccion]', '');
+    expect(count()).toBe('0 de 150 caracteres');
+  });
+
+  it('does not read the list again when the window closes without a session', () => {
+    const s = edit();
+    s.component.service.getUser = () => null;
+    s.component.closed();
+    s.http.expectNone(r => r.method === 'GET');
+  });
+
   it('folds each section with a button that says so', () => {
     const s = edit();
     expect(toggle(s, 'datos').getAttribute('aria-expanded')).toBe('true');

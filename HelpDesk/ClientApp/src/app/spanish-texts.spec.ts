@@ -107,8 +107,8 @@ describe('The texts people read are in Spanish and well written', () => {
     ['users', () => openScreen(UserComponent)], ['companies', () => openScreen(EmpresaComponent, USERS.root)]
   ])('the windows of the %s ask with "¿", and their crosses are called "Cerrar"', (_name, open) => {
     const s = open(); s.detect();
-    texts(s, '.modal-title').filter(t => /(Seguro que|Desea eliminar)/.test(t)).forEach(t => expect(t).toMatch(/^¿/));
-    const crosses = Array.from(s.element.querySelectorAll('.modal-header button.close'));
+    texts(s, '.modal-title, .hd-dialog-title').filter(t => /(Seguro que|Desea eliminar)/.test(t)).forEach(t => expect(t).toMatch(/^¿/));
+    const crosses = Array.from(s.element.querySelectorAll('.modal-header button.close, button.hd-dialog-cross'));
     expect(crosses.length).toBeGreaterThan(0);
     crosses.forEach(cross => expect(cross.getAttribute('aria-label')).toBe('Cerrar'));
   });

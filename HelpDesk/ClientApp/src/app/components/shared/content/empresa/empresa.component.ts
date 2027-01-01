@@ -112,8 +112,11 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
   // Closing the window with something typed asks the same question as leaving the screen.
   canClose = () => this.work.unsaved() ? this.pending.leave(this.leaveQuestion) : true;
 
-  // Whatever closed the window, the list is read again.
-  closed() { this.getBusiness(this.service.getUser().id); }
+  // Whatever closed the window, the list is read again; not when the session ended with it open.
+  closed() {
+    const user = this.service.getUser();
+    if (user) this.getBusiness(user.id);
+  }
 
   private closeWindow() { this.dialog().close(); }
 
@@ -167,6 +170,9 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
   }
+
+  // For the counter under a text with a limit.
+  length(name: string): number { return this.form.get(name).value?.length ?? 0; }
 
   private find(selector: string): HTMLElement | null { return this.host.nativeElement.querySelector(selector); }
 

@@ -110,6 +110,7 @@
                 <div class="form-group hd-field">
                   <label>Dirección</label>
                   <textarea class="form-control" rows="2" formControlName="direccion"></textarea>
+                  <small class="hd-help emp-count">{{ length('direccion') }} de 150 caracteres</small>
                 </div>
               }
               @case ('correo') {
