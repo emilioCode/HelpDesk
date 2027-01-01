@@ -113,7 +113,7 @@ describe('returning to the opened link after signing in', () => {
     app.settle();
     expect(address()).toBe('/ticket?orden=5');
     expect(app.element.querySelector('#modal-default')!.classList.contains('in')).toBe(true);
-    expect(app.element.querySelector('#modal-default .modal-title')!.textContent).toContain('5');
+    expect(app.element.querySelector('#modal-default .hd-dialog-title')!.textContent).toContain('5');
   });
 
   it('a search of customers', async () => {

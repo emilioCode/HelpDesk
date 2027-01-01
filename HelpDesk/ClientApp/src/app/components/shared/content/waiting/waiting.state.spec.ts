@@ -198,6 +198,7 @@ describe('WaitingComponent, the state of an order', () => {
     it('asks for an activity before completing an order that has none, and shows the tab of the activities', () => {
       const s = withOrder({ estado: 'en Proceso' }, USERS.admin, false);
       choose(s, 'Completado');
+      s.detect();
       expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredActivities, s.service.messages.activityRequired, 'warning');
       expect(document.getElementById('li_timeline')!.classList.contains('active')).toBe(true);
       posted(s, 'NOCHANGEPLEASE').flush(saved());

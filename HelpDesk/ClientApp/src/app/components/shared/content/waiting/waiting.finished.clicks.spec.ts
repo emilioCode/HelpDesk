@@ -89,12 +89,12 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
       expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
       expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
       ['idCliente', 'tipoSolicitud', 'tipoServicio'].forEach(name =>
-        expect((s.element.querySelector(inWindow + ' .modal-body [formcontrolname=' + name + ']') as HTMLInputElement).disabled, name).toBe(true));
+        expect((s.element.querySelector(inWindow + ' .hd-dialog-body [formcontrolname=' + name + ']') as HTMLInputElement).disabled, name).toBe(true));
       expect(s.element.querySelector<HTMLTextAreaElement>(inWindow + ' textarea[formcontrolname=descripcion]')!.disabled).toBe(true);
-      expect(Array.from(s.element.querySelectorAll(inWindow + ' .hd-devices a, ' + inWindow + ' .hd-parts a')).filter(shown).length).toBe(0);
-      expect(s.element.querySelector(inWindow + ' .hd-devices span[title]')).toBeNull();
-      expect(s.element.querySelector(inWindow + ' .hd-parts span[title]')).toBeNull();
-      expect(s.element.querySelector(inWindow + ' .modal-footer .btn-primary')).toBeNull();
+      expect(Array.from(s.element.querySelectorAll(inWindow + ' .hd-devices button, ' + inWindow + ' .hd-parts button')).filter(shown).length).toBe(0);
+      expect(s.element.querySelector(inWindow + ' .hd-devices button[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-parts button[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-dialog-foot .hd-btn-primary')).toBeNull();
     });
 
     // A completed order hides these buttons in every mode; only an order in another state shows that this mode never has them.
@@ -107,8 +107,8 @@ describe('The completed orders (Completadas), pressing the buttons', () => {
       expect(s.component.ticket.estado).toBe('Abierto');
       expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
       expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
-      expect(s.element.querySelector(inWindow + ' .hd-devices span[title]')).toBeNull();
-      expect(s.element.querySelector(inWindow + ' .hd-parts span[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-devices button[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-parts button[title]')).toBeNull();
     });
 
     it('an activity marked as the solution is saved', () => {

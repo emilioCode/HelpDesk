@@ -117,7 +117,7 @@
         <button type="button" role="tab" id="li_timeline" aria-controls="timeline" *ngIf="option !== 'add'" [class.active]="section == 'timeline'"
           [attr.aria-selected]="section == 'timeline'" [attr.tabindex]="section == 'timeline' ? 0 : -1" (click)="showSection('timeline')">Actividades <span class="hd-index-count">{{ traces?.length || 0 }}</span></button>
         <button type="button" role="tab" id="li_settings" aria-controls="settings" *ngIf="option !== 'add'" [class.active]="section == 'settings'"
-          [attr.aria-selected]="section == 'settings'" [attr.tabindex]="section == 'settings' ? 0 : -1" (click)="showSection('settings')"><span>Partes<span class="hd-only-desktop ord-word"> utilizadas</span></span> <span class="hd-index-count">{{ parts?.length || 0 }}</span></button>
+          [attr.aria-selected]="section == 'settings'" [attr.tabindex]="section == 'settings' ? 0 : -1" (click)="showSection('settings')"><span>Partes<span class="hd-only-desktop ord-word"> utilizadas</span></span>&ngsp;<span class="hd-index-count">{{ parts?.length || 0 }}</span></button>
       </div>
       <div class="ord-progress hd-only-desktop" *ngIf="option !== 'add'">
         <span class="hd-muted">Progreso</span>
@@ -170,12 +170,10 @@
                 <label *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop">Observaciones</label>
                 <label *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop">Falla reportada por el cliente</label>
 <ng-container *ngIf="mode != 'finished'">
-                <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion" (change)="editAsAdministrator()"></textarea>
-                <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion" (change)="editAsAdministrator()"/>
+                <textarea class="form-control" rows="3" formControlName="descripcion" [attr.placeholder]="ticket.tipoSolicitud == service.requestTypes.workshop ? 'Observaciones' : 'Falla Reportada'" (change)="editAsAdministrator()"></textarea>
 </ng-container>
 <ng-container *ngIf="mode == 'finished'">
-                <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion"></textarea>
-                <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion"/>
+                <textarea class="form-control" rows="3" formControlName="descripcion" [attr.placeholder]="ticket.tipoSolicitud == service.requestTypes.workshop ? 'Observaciones' : 'Falla Reportada'"></textarea>
 </ng-container>
               </div>
             </section>
@@ -269,11 +267,11 @@
                 </thead>
                 <tbody>
                   <tr class="ord-new" [hidden]="!addDevice" [formGroup]="deviceForm">
-                    <td><input type="text" formControlName="descripcion" aria-label="Descripción del equipo" placeholder="Descripción (requerido)" class="form-control"/></td>
-                    <td><input type="text" formControlName="fallaReportada" aria-label="Falla reportada del equipo" placeholder="Falla reportada (requerido)" class="form-control"/></td>
-                    <td><input type="text" formControlName="marca" aria-label="Marca" placeholder="Marca (requerido)" class="form-control"/></td>
-                    <td><input type="text" formControlName="modelo" aria-label="Modelo" placeholder="Modelo (requerido)" class="form-control"/></td>
-                    <td><input type="text" formControlName="noSerial" aria-label="Serial No." placeholder="Serial No. (requerido)" class="form-control"/></td>
+                    <td><div class="form-group hd-field"><label>Descripción<span class="ord-mark" aria-hidden="true"> *</span><span class="sr-only"> obligatorio</span></label><input type="text" formControlName="descripcion" autocomplete="off" class="form-control"></div></td>
+                    <td><div class="form-group hd-field"><label>Falla reportada</label><textarea formControlName="fallaReportada" rows="2" autocomplete="off" class="form-control"></textarea><small class="hd-help">{{ (deviceForm.get('fallaReportada').value ?? '').length }} de 80 caracteres</small></div></td>
+                    <td><div class="form-group hd-field"><label>Marca</label><input type="text" formControlName="marca" autocomplete="off" class="form-control"></div></td>
+                    <td><div class="form-group hd-field"><label>Modelo</label><input type="text" formControlName="modelo" autocomplete="off" class="form-control"></div></td>
+                    <td><div class="form-group hd-field"><label>Serial No.</label><input type="text" formControlName="noSerial" autocomplete="off" class="form-control"></div></td>
 <ng-container *ngIf="mode != 'finished'">
                     <td>
                       <button type="button" class="btn-link ord-act" *ngIf="option == 'add'" (click)="addDeviceList(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
@@ -327,7 +325,7 @@
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
   <p hdDialogActions class="ord-unsaved" role="status">{{ unsavedCount ? 'Cambios sin guardar: ' + unsavedCount : '' }}</p>
   <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" id="btnClose" (click)="closeWindow()">Cerrar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add'" [disabled]="mode == 'inbox' ? addDevice : (addDevice || ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()">Crear</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add'" [disabled]="mode == 'inbox' ? addDevice : (addDevice || ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()">Crear orden</button>
 </hd-dialog>
 
 <ng-container *ngIf="mode == 'all'">

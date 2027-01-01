@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openOrders } from '../../../testing/orders-testing';
 import { openScreen, press, Screen, typeIn, USERS } from '../../../testing/screen-testing';
+import { chooseType } from '../../../testing/orders-testing';
 import { CostumerComponent } from './costumer/costumer.component';
 import { EmpresaComponent } from './empresa/empresa.component';
 import { UserComponent } from './user/user.component';
@@ -79,15 +80,15 @@ describe('The notices are in Spanish', () => {
       const s = openOrders({ mode: 'all' });
       press(s, 'Crear orden'); s.settle({ 'Costumer/2/*': [{ ...customer, id: 2 }] }); s.detect();
       typeIn(s, '#modal-default [formcontrolname=idCliente]', '2');
-      typeIn(s, '#modal-default [formcontrolname=tipoSolicitud]', type);
+      chooseType(s, type);
       typeIn(s, '#modal-default [formcontrolname=tipoServicio]', 'Renta');
       return s;
     }
 
     it('"Crear" shows what the server said and the number of the order', () => {
       const s = filled('Servicio a Domicilio');
-      typeIn(s, '#modal-default input[placeholder="Falla Reportada"]', 'No enciende');
-      press(s, 'Crear', '#modal-default .modal-footer');
+      typeIn(s, '#modal-default [placeholder="Falla Reportada"]', 'No enciende');
+      press(s, 'Crear orden', '#modal-default .hd-dialog-foot');
       // The same answer that SpanishMessagesTests (back end) expects from the API.
       s.http.expectOne(r => r.method === 'POST' && r.url.endsWith('api/Ticket'))
         .flush({ code: '1', title: 'Guardado', message: 'Se creó correctamente.', icon: 'success', data: { id: 50, noSecuencia: 13 } });

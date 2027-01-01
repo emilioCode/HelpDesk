@@ -47,7 +47,11 @@
 .ord .hd-devices .ord-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .ord .hd-devices .ord-act { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
 .ord .hd-devices .ord-new > td { width: 100%; }
-.ord .hd-devices .ord-new input.form-control { width: 100%; min-height: 48px; margin-bottom: 8px; font-size: 16px; }
+.ord .hd-devices .ord-new .hd-field { margin-bottom: 8px; }
+.ord .hd-devices .ord-new textarea.form-control { min-height: 72px; }
+.ord-mark { color: var(--danger); }
+/* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
+.hd-field { position: relative; }
 
 .ord-unsaved { margin: 0 auto 0 0; font-size: 13px; color: var(--muted); }
 .ord-unsaved:empty { margin: 0 auto 0 0; }

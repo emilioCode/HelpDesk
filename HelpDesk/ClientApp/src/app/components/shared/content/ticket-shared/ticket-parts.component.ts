@@ -65,6 +65,7 @@ export class TicketPartsComponent implements DoCheck {
 
   // The screen checks what is required; a serial that is too long is stopped here, before asking the server.
   onSave() {
+    this.form.group.markAllAsTouched();
     if (this.form.group.get('noSerial').hasError('maxlength')) {
       this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.partSerialTooLong, 'warning');
       return;

@@ -91,10 +91,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     });
     this.deviceForm = this.formBuilder.group({
       descripcion: [null],
-      fallaReportada: [null, Validators.maxLength(80)],
-      marca: [null, Validators.maxLength(50)],
-      modelo: [null, Validators.maxLength(50)],
-      noSerial: [null, Validators.maxLength(50)]
+      fallaReportada: [null, [Validators.required, Validators.maxLength(80)]],
+      marca: [null, [Validators.required, Validators.maxLength(50)]],
+      modelo: [null, [Validators.required, Validators.maxLength(50)]],
+      noSerial: [null, [Validators.required, Validators.maxLength(50)]]
     });
     this.costumerForm = this.formBuilder.group({
       nombre: [null, [Validators.required, Validators.maxLength(100)]],
@@ -225,7 +225,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   // The screen takes the person to another section: the focus goes with them, not left in the one that is hidden.
-  private goToSection(section: 'timeline' | 'settings'){
+  private goToSection(section: 'activity' | 'timeline' | 'settings'){
     this.showSection(section);
     this.focusSoon('[aria-controls=' + section + ']');
   }
@@ -239,7 +239,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     event.preventDefault();
     // A new order only has the first section.
     if(this.option == 'add') return;
-    this.goToSection(tabs[(to + tabs.length) % tabs.length] as 'timeline');
+    this.goToSection(tabs[(to + tabs.length) % tabs.length]);
   }
 
   get clientName(): string {
@@ -417,6 +417,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.hubConnection.start().catch(err => console.error(err.toString()));
   }
 
+  // The window is drawn by hd-dialog: it is there, with its order, once the view is up to date.
+  private showOrderWindow(){
+    this.changes.detectChanges();
+    showModal(this.orderWindow());
+  }
+
   private orderWindow(): HTMLElement {
     return this.host.nativeElement.querySelector<HTMLElement>('#modal-default');
   }
@@ -434,7 +440,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     const found = this.tickets.filter(t => String(t.noSecuencia) === wanted)[0];
     if(found){
       this.fillModal('edit', found);
-      showModal(this.orderWindow());
+      this.showOrderWindow();
       this.openedByLink = true;
     }else{
       this.service.notify(this.service.messages.titleOrderNotFound, this.service.messages.orderNotFound, 'warning');
@@ -792,10 +798,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }else if(this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
       if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
       ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
+        this.deviceForm.markAllAsTouched();
         this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
         return false;
       }
-      if(this.deviceForm.invalid){
+      if(this.deviceTooLong){
+        this.deviceForm.markAllAsTouched();
         this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
         return false;
       }
@@ -805,6 +813,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.devices.push(item)
       this.addDevice =false;
     }
+  }
+
+  // What is missing is checked on the device itself; the form is asked only about the limits.
+  private get deviceTooLong(): boolean {
+    return Object.keys(this.deviceForm.controls).some(name => this.deviceForm.get(name).hasError('maxlength'));
   }
 
   removeDeviceList(item){
@@ -849,7 +862,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         if(this.createAsked){
           this.createAsked = false;
           this.fillModal('add',{});
-          showModal(this.orderWindow());
+          this.showOrderWindow();
         }
       },error => {
         this.loadFailed = true;
@@ -861,6 +874,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   add(){
     // The customer, the type of request and the type of service are required (the form says so); the state is always set.
     if(this.ticketForm.invalid || this.service.validate(this.ticket.estado)){
+      this.ticketForm.markAllAsTouched();
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
       return false;
     }
@@ -1352,11 +1366,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addDeviceOne(item){
     if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
     ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
+      this.deviceForm.markAllAsTouched();
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
-    if(this.deviceForm.invalid){
+    if(this.deviceTooLong){
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+      this.deviceForm.markAllAsTouched();
       return false;
     }
     item.id = 0;

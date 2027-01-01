@@ -32,7 +32,7 @@ describe('The button to add a part', () => {
   ])('opens the row to write the part in the mode %s (technician of the order: %s)', (mode, idUsuario, user) => {
     const s = open(mode, { estado: 'en Proceso', idUsuario }, user);
     expect(plus(s).hidden).toBe(false);
-    plus(s).querySelector('a')!.click(); s.detect();
+    plus(s).querySelector('button')!.click(); s.detect();
     expect(s.element.querySelector<HTMLElement>(inWindow + ' .hd-parts tbody tr')!.hidden).toBe(false);
   });
 });

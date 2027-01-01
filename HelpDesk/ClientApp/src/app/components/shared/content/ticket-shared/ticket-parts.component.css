@@ -18,5 +18,7 @@
 .hd-parts .parts-card > .parts-tools:empty { display: none; }
 .hd-parts .parts-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
 .hd-parts .parts-new > td { width: 100%; }
-.hd-parts .parts-new input.form-control { width: 100%; min-height: 48px; margin-bottom: 8px; font-size: 16px; }
+/* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
+.hd-field { position: relative; }
+.hd-parts .parts-new .hd-field { margin-bottom: 8px; color: var(--ink); }
 .parts-add:focus-visible, .parts-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
