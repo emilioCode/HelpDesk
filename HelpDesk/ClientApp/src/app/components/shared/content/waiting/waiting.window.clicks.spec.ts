@@ -157,6 +157,31 @@ describe('WaitingComponent, the window of an order', () => {
       expect(s.component.section).toBe('activity');
     });
 
+    // What scrolls is shared by the sections. Where a focused control ends up needs a real layout: that is checked in a browser.
+    it.each([
+      ['a press', (s: Orders) => q(s, '#li_timeline').click()],
+      ['ArrowRight', (s: Orders) => key(q(s, '#li_activity'), 'ArrowRight')],
+      ['End', (s: Orders) => key(q(s, '#li_activity'), 'End')]
+    ])('another one chosen with %s starts at its top', (_, choose) => {
+      const s = opened();
+      const body = q(s, '.hd-dialog-body');
+      Object.defineProperty(body, 'scrollTop', { value: 200, writable: true, configurable: true });
+      choose(s); s.detect();
+      expect(s.component.section).not.toBe('activity');
+      expect(body.scrollTop).toBe(0);
+    });
+
+    it('Home starts the first one at its top, and pressing the one on show leaves it where it is', () => {
+      const s = opened();
+      const body = q(s, '.hd-dialog-body');
+      q(s, '#li_settings').click(); s.detect();
+      Object.defineProperty(body, 'scrollTop', { value: 200, writable: true, configurable: true });
+      q(s, '#li_settings').click(); s.detect();
+      expect(body.scrollTop).toBe(200);
+      key(q(s, '#li_settings'), 'Home'); s.detect();
+      expect(body.scrollTop).toBe(0);
+    });
+
     it('opening an order starts on the first one again', () => {
       const s = opened();
       q(s, '#li_timeline').click(); s.detect();

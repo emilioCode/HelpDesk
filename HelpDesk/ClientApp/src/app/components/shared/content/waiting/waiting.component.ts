@@ -220,8 +220,15 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   showSection(section: 'activity' | 'timeline' | 'settings'){
+    // Every section starts at its top: they share the part of the window that scrolls.
+    if(section != this.section) this.scrollToTop();
     this.section = section;
     this.changes.markForCheck();
+  }
+
+  private scrollToTop(){
+    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+    if(body) body.scrollTop = 0;
   }
 
   // The screen takes the person to another section: the focus goes with them, not left in the one that is hidden.
@@ -713,8 +720,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if (doProcess) {
       this.section = 'activity';
       this.menuOpen = false;
-      const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
-      if(body) body.scrollTop = 0;
+      this.scrollToTop();
       this.clearRows();
       this.orderOpen = true;
     }

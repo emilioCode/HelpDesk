@@ -65,6 +65,9 @@
 
 @media (max-width: 767px) {
   .ord-nav { position: sticky; top: -20px; z-index: 2; margin: -20px 0 0; padding-top: 8px; background: var(--surface); }
+  /* The tabs stay over the top of what scrolls: a control that takes the focus is brought below them. The tabs themselves are already in place. */
+  :host ::ng-deep #modal-default .hd-dialog-body { scroll-padding-top: 60px; }
+  .ord .hd-index > button { scroll-margin-top: -60px; }
   .ord-menu { display: none; position: absolute; top: 100%; right: 0; z-index: 10; flex-direction: column; min-width: 220px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 12px 32px #0A101C33; }
   .ord-menu.open { display: flex; }
   .ord-unsaved:not(:empty) { flex: 1 0 100%; }
