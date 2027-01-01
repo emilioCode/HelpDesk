@@ -162,7 +162,7 @@ test.describe('Buzón as an administrator', () => {
 
     await inbox.reloadAndOpen(order);
     await inbox.tab('Partes utilizadas');
-    await expect(inbox.partRow(after).getByRole('cell')).toHaveText(['7', after, /^Descripcion editada\s*$/]);
+    await expect(inbox.partRow(after).getByRole('cell')).toHaveText(['7', after, 'Descripcion editada', /Editar\s+Eliminar/]);
     await expect(inbox.partRow(before)).toHaveCount(0);
 
     await inbox.partRow(after).getByTitle('eliminar').click();
