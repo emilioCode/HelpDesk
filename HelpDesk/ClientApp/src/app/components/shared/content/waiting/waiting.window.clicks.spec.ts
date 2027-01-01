@@ -182,6 +182,18 @@ describe('WaitingComponent, the window of an order', () => {
       expect(body.scrollTop).toBe(0);
     });
 
+    it('a control reached with Tab is brought whole into sight; a press or another key moves nothing', () => {
+      const s = opened();
+      const field = q(s, 'textarea[formcontrolname=descripcion]');
+      const bring = vi.fn();
+      field.scrollIntoView = bring;
+      field.dispatchEvent(new KeyboardEvent('keyup', { key: 'a', bubbles: true }));
+      field.click();
+      expect(bring).not.toHaveBeenCalled();
+      field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }));
+      expect(bring).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+
     it('opening an order starts on the first one again', () => {
       const s = opened();
       q(s, '#li_timeline').click(); s.detect();

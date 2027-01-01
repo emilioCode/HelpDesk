@@ -231,6 +231,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(body) body.scrollTop = 0;
   }
 
+  // A browser that takes the focus somewhere only makes sure of the caret or of a part of a date: the whole control is
+  // brought into sight, below the tabs (scroll-padding). Only for the keyboard, so that nothing moves under a press.
+  keepInSight(event: KeyboardEvent){
+    if(event.key === 'Tab') (event.target as HTMLElement).scrollIntoView?.({ block: 'nearest' });
+  }
+
   // The screen takes the person to another section: the focus goes with them, not left in the one that is hidden.
   private goToSection(section: 'activity' | 'timeline' | 'settings'){
     this.showSection(section);

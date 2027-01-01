@@ -126,7 +126,7 @@
       </div>
     </div>
 
-    <div class="ord-panels">
+    <div class="ord-panels" (keyup)="keepInSight($event)">
       <div class="ord-panel" id="activity" role="tabpanel" aria-labelledby="li_activity" [class.active]="section == 'activity'" [hidden]="section != 'activity'">
         <form class="ord-columns" [formGroup]="ticketForm" novalidate>
           <div class="ord-column">
