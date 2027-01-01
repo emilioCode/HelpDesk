@@ -172,6 +172,31 @@ describe('The windows of parts and devices (ticket-item-dialogs)', () => {
     });
   });
 
+  describe('the reported fault', () => {
+    const selector = '#modalclient5 [formcontrolname=fallaReportada]';
+    const field = () => s.element.querySelector<HTMLTextAreaElement>(selector)!;
+    const count = () => s.element.querySelector('#modalclient5 textarea ~ .hd-help')!;
+
+    it('is a text area with a live count of its characters, which the screen reader reads with it', () => {
+      open();
+      show('modalclient5');
+      expect(field().tagName).toBe('TEXTAREA');
+      expect(count().textContent).toBe('11/80 caracteres');
+      typeIn(s, selector, 'Se apaga');
+      expect(count().textContent).toBe('8/80 caracteres');
+      expect(field().getAttribute('aria-describedby')).toContain(count().id);
+    });
+
+    it('over 80 characters says so and cannot be saved', () => {
+      open();
+      show('modalclient5');
+      typeIn(s, selector, 'x'.repeat(81));
+      expect(count().textContent).toBe('81/80 caracteres');
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(s.element.querySelector<HTMLButtonElement>('#modalclient5 .hd-btn-primary')!.disabled).toBe(true);
+    });
+  });
+
   describe('removing a device', () => {
     it('names the device with its brand, model and serial, and starts on "Cancelar"', () => {
       open();

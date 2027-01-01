@@ -37,7 +37,8 @@
     </div>
     <div class="form-group hd-field">
       <label for="equipo-falla">Falla reportada</label>
-      <input id="equipo-falla" type="text" class="form-control" autocomplete="off" formControlName="fallaReportada">
+      <textarea id="equipo-falla" class="form-control" rows="3" autocomplete="off" formControlName="fallaReportada"></textarea>
+      <small class="hd-help">{{ (deviceEdit.group.get('fallaReportada').value ?? '').length }}/80 caracteres</small>
     </div>
     <div class="hd-row">
       <div class="form-group hd-field">

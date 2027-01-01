@@ -132,11 +132,11 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       posted(s, 'Device/PostOne').flush(done);
     });
 
-    it('the pencil of a saved device opens its window and "Editar" sends what was typed', () => {
+    it('the pencil of a saved device opens its window and "Guardar equipo" sends what was typed', () => {
       const s = managed({}, { 'api/Device/1': [device] });
       press(s, inWindow + ' .hd-devices span[title="editar"]');
       typeIn(s, '#modalclient5 [formcontrolname=marca]', 'Dell');
-      press(s, /Editar/, '#modalclient5');
+      press(s, 'Guardar equipo', '#modalclient5');
       const req = posted(s, 'Device/Put/');
       expect(req.request.body).toMatchObject({ id: 5, marca: 'Dell' });
       req.flush(done);
@@ -149,11 +149,11 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       posted(s, 'Device/Delete/5').flush(done);
     });
 
-    it('the pencil of a part opens its window and "Editar" sends what was typed', () => {
+    it('the pencil of a part opens its window and "Guardar parte" sends what was typed', () => {
       const s = managed({}, { 'Part/1/1': [part] });
       press(s, inWindow + ' .hd-parts span[title="editar"]');
       typeIn(s, '#modalclient3 [formcontrolname=cantidad]', '4');
-      press(s, /Editar/, '#modalclient3');
+      press(s, 'Guardar parte', '#modalclient3');
       const req = posted(s, 'Part/Put');
       expect(String(req.request.body.cantidad)).toBe('4');
       req.flush(done);
