@@ -157,7 +157,7 @@ test.describe('Buzón as an administrator', () => {
     await edit.getByRole('spinbutton').fill('7');
     await edit.getByRole('textbox').nth(0).fill(after);
     await edit.getByRole('textbox').nth(1).fill('Descripcion editada');
-    await edit.getByRole('button', { name: 'Editar' }).click();
+    await edit.getByRole('button', { name: 'Guardar parte' }).click();
     await expect(page.locator('.hd-toast').filter({ hasText: 'Se modificó correctamente.' })).toBeVisible();
 
     await inbox.reloadAndOpen(order);
