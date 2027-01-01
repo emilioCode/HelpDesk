@@ -12,7 +12,7 @@ import { FieldHintsDirective } from '../../field-hints.directive';
     selector: 'app-ticket-timeline',
     templateUrl: './ticket-timeline.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: [':host { display: block; }'],
+    styleUrls: ['./ticket-timeline.component.css'],
     imports: [HdAlertComponent, NgFor, NgIf, FormsModule, ReactiveFormsModule, FieldHintsDirective, DatePipe]
 })
 export class TicketTimelineComponent implements DoCheck {

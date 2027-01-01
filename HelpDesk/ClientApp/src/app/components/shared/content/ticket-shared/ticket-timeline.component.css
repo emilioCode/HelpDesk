@@ -1,0 +1,9 @@
+:host { display: block; }
+/* Inside the order window the activities are a section of it, not a box of their own. */
+.col-md-12 { width: 100%; padding: 0; }
+.box { margin: 0; border: 0; box-shadow: none; }
+.box-header { display: none; }
+.box-body, .box-footer { padding: 8px 0; border: 0; background: transparent; }
+.hd-toggle { min-height: 44px; padding: 0 12px; }
+.form-control { height: 48px; font-size: 16px; }
+.btn { min-height: 48px; }

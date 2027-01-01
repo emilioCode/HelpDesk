@@ -89,284 +89,246 @@
 <!-- </section> -->
 <!-- /.content -->
 
-<!-- Modals -->
-<div class="modal fade" id="modal-default" tabindex="-1" data-backdrop="static" data-keyboard="false" (hdhidden)="orderClosed()">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" ><!--(click)='getTickets(service.getUser().id,"*")'-->
-          <span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title">Orden No.<u>{{ ticket.noSecuencia }}</u></h4>
-        <div class="hd-modal-actions"><a hdButton variant="secondary" size="sm" *ngIf="option=='edit'" href="#" title="Enviar el seguimiento al correo del cliente" (click)="sendTracking(); $event.preventDefault()"><i class="fa fa-paper-plane"></i> Enviar al cliente</a> <a hdButton variant="secondary" size="sm" *ngIf="option=='edit'" href="#" title="Copiar el enlace de seguimiento" (click)="copyTrackingLink(); $event.preventDefault()"><i class="fa fa-link"></i> Copiar enlace</a> <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.onSite && option=='edit'" href="/OrderReport?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a>  <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop && ticket.aprobadoPor != null  && option=='edit'" href="/OrderReportF?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a> <a hdButton variant="secondary" size="sm" *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop && ticket.aprobadoPor == null  && option=='edit'" href="/OrderReport1?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank"><i class="fa fa-print"></i> Imprimir</a></div>
-        <!-- <h4 class="modal-title" *ngIf="option=='add'"><b>Nuevo Cliente</b></h4>
-        <h4 class="modal-title" *ngIf="option=='edit'"><b>Cliente</b></h4>
-        <h4 class="modal-title" *ngIf="option=='delete'"><b>Seguro que desea deshabilitar este Cliente?</b></h4> -->
+<!-- The window of an order -->
+<hd-dialog dialogId="modal-default" format="wide" [overPage]="true" [canClose]="canClose"
+  [title]="option == 'add' ? 'Nueva orden' : 'Orden No.' + ticket.noSecuencia" (hdhidden)="orderClosed()">
+  <span hdWindowSubtitle class="ord-sub" *ngIf="option !== 'add'">
+    <hd-badge [tone]="badge(ticket).tone">{{ badge(ticket).label }}</hd-badge>
+    <span class="hd-muted">{{ ticket.tipoSolicitud }}<span class="hd-only-desktop ord-client" *ngIf="clientName"> · {{ clientName }}</span></span>
+  </span>
+
+  <div hdWindowActions class="ord-actions" *ngIf="option=='edit'" (keydown)="menuKey($event)" (focusout)="menuLeft($event)">
+    <button type="button" class="ord-more hd-only-mobile" aria-label="Más acciones: enviar, copiar enlace, imprimir" aria-controls="ord-menu"
+      [attr.aria-expanded]="menuOpen" (click)="toggleMenu()"><span aria-hidden="true">&#8942;</span></button>
+    <div class="ord-menu" id="ord-menu" [class.open]="menuOpen" (click)="menuChosen()">
+      <button type="button" class="hd-btn hd-btn-secondary" title="Enviar el seguimiento al correo del cliente" (click)="sendTracking()">Enviar al cliente</button>
+      <button type="button" class="hd-btn hd-btn-secondary" title="Copiar el enlace de seguimiento" (click)="copyTrackingLink()">Copiar enlace</button>
+      <a hdButton variant="secondary" *ngIf="ticket.tipoSolicitud == service.requestTypes.onSite" href="/OrderReport?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank">Imprimir</a>
+      <a hdButton variant="secondary" *ngIf="ticket.tipoSolicitud == service.requestTypes.workshop && ticket.aprobadoPor != null" href="/OrderReportF?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank">Imprimir</a>
+      <a hdButton variant="secondary" *ngIf="ticket.tipoSolicitud == service.requestTypes.workshop && ticket.aprobadoPor == null" href="/OrderReport1?value={{ticket.noSecuencia}}-{{ticket.idEmpresa}}" target="_blank">Imprimir</a>
+    </div>
+  </div>
+
+  <div class="hd-with-index ord">
+    <div class="ord-nav">
+      <div class="hd-index" role="tablist" aria-label="Secciones de la orden" (keydown)="tabKey($event)">
+        <button type="button" role="tab" id="li_activity" aria-controls="activity" [class.active]="section == 'activity'"
+          [attr.aria-selected]="section == 'activity'" [attr.tabindex]="section == 'activity' ? 0 : -1" (click)="showSection('activity')">General</button>
+        <button type="button" role="tab" id="li_timeline" aria-controls="timeline" *ngIf="option !== 'add'" [class.active]="section == 'timeline'"
+          [attr.aria-selected]="section == 'timeline'" [attr.tabindex]="section == 'timeline' ? 0 : -1" (click)="showSection('timeline')">Actividades <span class="hd-index-count">{{ traces?.length || 0 }}</span></button>
+        <button type="button" role="tab" id="li_settings" aria-controls="settings" *ngIf="option !== 'add'" [class.active]="section == 'settings'"
+          [attr.aria-selected]="section == 'settings'" [attr.tabindex]="section == 'settings' ? 0 : -1" (click)="showSection('settings')"><span>Partes<span class="hd-only-desktop ord-word"> utilizadas</span></span> <span class="hd-index-count">{{ parts?.length || 0 }}</span></button>
       </div>
-      <div class="modal-body" [formGroup]="ticketForm">
-        
-        <div class="hd-order-head" *ngIf="option !== 'add'">
-          <div class="hd-order-head-top">
-            <hd-badge [tone]="badge(ticket).tone">{{ badge(ticket).label }}</hd-badge>
-            <span class="hd-muted">{{ ticket.tipoSolicitud }}<ng-container *ngIf="ticket.fechaCreacion"> · {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</ng-container></span>
-          </div>
-          <hd-progress [value]="progress(ticket)" label="Progreso de la orden"></hd-progress>
-        </div>
-        <!---->
-        <div class="col-md-12">
-            <div class="nav-tabs-custom">
-              <ul class="nav nav-tabs">
-                <li id="li_activity" class="active"><a href="#activity" data-toggle="tab">General</a></li>
-                <li id="li_timeline" *ngIf="option !=='add'"><a href="#timeline" data-toggle="tab">Actividades</a></li>
-                <li id="li_settings" *ngIf="option !=='add'"><a href="#settings" data-toggle="tab">Partes utilizadas</a></li>
-              </ul>
-              <div class="tab-content">
-                <div class="active tab-pane" id="activity">
-                  <!-- activity -->
-                  <div class="hd-form-grid">
-                    <h6 class="hd-form-section">Solicitud</h6>
-                    <div class="form-group hd-col-6">
-                      <label>Solicitante:</label> <a class="btn-link" *ngIf="mode == 'all' && option=='add'" data-toggle="modal" data-target="#modalclient" (click)="this.getCostumers(this.service.getUser().id,'*');search2 = ''"><i class="fa fa-search"></i> Desea validar/crear cliente...</a>
-                      <select class="form-control" formControlName="idCliente" (change)="editAsAdministrator()">
-                        <option value="" selected [hidden]="ticket.idCliente!=''">Seleccione</option>
-                        <option value="{{costumer.id}}" *ngFor="let costumer of costumers">{{ costumer.nombre }} | "{{ costumer.rnc }}"</option>
-                      </select>                    
-                    </div>
-                    <div class="form-group hd-col-3">
-                      <label>Tipo de Solicitud{{ mode == 'inbox' ? ':' : '' }}</label>
-                      <select class="form-control" formControlName="tipoSolicitud" (change)="clearDevicesIf()">
-                        <option value="" selected [hidden]="ticket.tipoSolicitud!=''">Tipo Solicitud</option>
-                        <option value="{{type.value}}" *ngFor="let type of service.getTypeOfRequests()">{{ type.value }}</option>
-                      </select>
-                    </div>
-                    <div class="form-group hd-col-3">
-                      <label>Tipo de Servicio:</label>
-<ng-container *ngIf="mode != 'finished'">
-                      <select class="form-control" formControlName="tipoServicio" (change)="editAsAdministrator()">
-                        <option value="" selected [hidden]="ticket.tipoServicio!=''">Tipo Servicio</option>
-                        <option value="{{type.value}}" *ngFor="let type of service.getTypeOfServices()">{{ type.value }}</option>
-                      </select>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                      <select class="form-control" formControlName="tipoServicio">
-                        <option value="" selected [hidden]="ticket.tipoServicio!=''">Tipo Servicio</option>
-                        <option value="{{type.value}}" *ngFor="let type of service.getTypeOfServices()">{{ type.value }}</option>
-                      </select>
-</ng-container>
-                    </div>
-                    <h6 class="hd-form-section">Fechas y horas</h6>
-                    <div class="form-group hd-col-12 hd-schedule">
-                      <div class="form-group">
-                        <label>Creado:</label>
-                        <div class="input-group">
-                          <span *ngIf="ticket.fechaCreacion==null">dd/mm/aaaaa</span>
-                          <span *ngIf="ticket.fechaCreacion!=null">{{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</span>
-                        </div>
-                      </div>
-                      <div class="form-group">
-                        <label>Fecha inicio:</label>
-                        <div class="input-group">
-                          <!-- <input type="date" class="form-control" [(ngModel)]="ticket.fechaInicio" disabled> -->
-                          <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="dateChanged('fechaInicio', $event.target)" (keydown)="dateKey('fechaInicio', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaInicio', $event.target)">
-                          <small class="text-muted" *ngIf="option!='add' && ticket.fechaCreacion">Desde el {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</small>
-                          
-                        </div>
-                      </div>
-                      <div class="form-group">
-                        <label>Hora inicio:</label>
-                        <div class="input-group">
-                          <input type="time" class="form-control timepicker" formControlName="horaInicio" (change)="edit()">
-                        </div>
-                      </div>
-                      <div class="form-group">
-                        <label>Fecha fin:</label>
-                        <div class="input-group">
-                          <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="dateChanged('fechaTermino', $event.target)" (keydown)="dateKey('fechaTermino', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaTermino', $event.target)">
-                          <small class="text-muted" *ngIf="option!='add' && ticket.fechaInicio">Desde el {{ ticket.fechaInicio | date:'dd/MM/yyyy' }}</small>
-                        </div>
-                      </div>
-                      <div class="form-group">
-                        <label>Hora fin:</label>
-                        <div class="input-group">
-                          <input type="time" class="form-control timepicker" formControlName="horaTermino" (change)="edit()">
-                        </div>
-                      </div>
-                    </div>
-                    <h6 class="hd-form-section">Equipos</h6>
-                    <div class="form-group hd-col-12">
-                      <div class="hd-table-wrap">
-                        <table class="table table-bordered hd-devices">
-                          <thead>
-                            <tr>
-                              <th scope="col" class="text-center">Descripci&oacute;n</th>
-                              <th scope="col" class="text-center">Falla reportada</th>
-                              <th scope="col" class="text-center">Marca</th>
-                              <th scope="col" class="text-center">Modelo</th>
-                              <th scope="col" class="text-center">Serial No.</th>
-<ng-container *ngIf="mode == 'pending'">
-                              <th scope="col" class="text-center" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || ticket.estado == service.ticketStatuses.completed || addDevice || devices.length >= 4 "><a class="btn-link" (click)="addDevice=true;device={}" ><i class="fa fa-plus"></i></a></th>
-</ng-container>
-<ng-container *ngIf="mode == 'inbox'">
-                              <th scope="col" class="text-center" [hidden]="ticket.tipoSolicitud !=service.requestTypes.onSite || devices.length >= 4 || ticket.estado ==service.ticketStatuses.completed"><a class="btn-link" (click)="addDevice=true;device={}" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus"></i></a></th>
-                              <th scope="col" class="text-center" *ngIf="ticket.tipoSolicitud !=service.requestTypes.onSite && 4>= devices.length && ticket.estado !=service.ticketStatuses.completed && service.getLevel(service.getUser().acceso)>1"><a class="btn-link" (click)="addDevice=true;device={}" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus"></i></a></th>
-</ng-container>
-<ng-container *ngIf="mode == 'all'">
-                              <th scope="col" class="text-center" [hidden]="devices.length >= 4 || ticket.estado == service.ticketStatuses.completed"><a class="btn-link" (click)="addDevice=true;device={}" ><i class="fa fa-plus"></i></a></th>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                              <th scope="col" class="text-center" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || option=='edit' || ticket.estado != service.ticketStatuses.open"><a class="btn-link" (click)="addDevice=true;device={}" [hidden]="addDevice || devices.length >= 4 || option !='add'"><i class="fa fa-plus"></i></a></th>
-</ng-container>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr [hidden]="!addDevice" [formGroup]="deviceForm">
-                              <td><input type="text" formControlName="descripcion" placeholder="(Requerido)" class="form-control"/></td>
-                              <td ><input type="text" formControlName="fallaReportada" placeholder="(Requerido)" class="form-control"/></td>
-                              <td><input type="text" formControlName="marca" placeholder="(Requerido)" class="form-control"/></td>
-                              <td><input type="text" formControlName="modelo" placeholder="(Requerido)" class="form-control"/></td>
-                              <td><input type="text" formControlName="noSerial" placeholder="(Requerido)" class="form-control"/></td>
-<ng-container *ngIf="mode != 'finished'">
-                              <td>
-                                  <a class="btn-link" *ngIf="option == 'add'" (click)="addDeviceList(device)"><i class="fa fa-check"></i></a>
-                                  <a class="btn-link" *ngIf="option == 'add'" (click)="addDevice=false;device={}"><i class="fa fa-remove"></i></a>
-
-                                  <a class="btn-link" *ngIf="option != 'add'" (click)="addDeviceOne(device)"><i class="fa fa-check"></i></a>
-                                  <a class="btn-link" *ngIf="option != 'add'" (click)="addDevice=false;device={}"><i class="fa fa-remove"></i></a>
-                              </td>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                                <td [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite">
-                                  <a class="btn-link" (click)="addDeviceList(device)"><i class="fa fa-check"></i></a>
-                                  <a class="btn-link" (click)="addDevice=false;device={}"><i class="fa fa-remove"></i></a>
-                                </td>
-</ng-container>
-                            </tr>
-                            <tr *ngFor="let e of devices">
-                              <td>{{e.descripcion}}</td>
-                              <td>{{e.fallaReportada}}</td>
-                              <td>{{e.marca}}</td>
-                              <td>{{e.modelo}}</td>
-<ng-container *ngIf="mode == 'pending'">
-                              <td>{{e.noSerial}}
-                                <span style="float: right;">
-                                    <span data-toggle="modal" data-target="#modalclient5" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="editar"  (click)="deviceChoosen(e)"><i class="fa fa-edit"></i></span> 
-                                    <span data-toggle="modal" data-target="#modalclient6" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="eliminar"  (click)="deviceChoosen(e)"><i class="fa fa-remove"></i></span>
-                                </span>
-                              </td>
-</ng-container>
-<ng-container *ngIf="mode == 'inbox'">
-                              <td>{{e.noSerial}}
-                                  <span style="float: right;" *ngIf="service.getLevel(this.service.getUser().acceso)>1">
-                                      <span data-toggle="modal" data-target="#modalclient5" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="editar"  (click)="deviceChoosen(e)"><i class="fa fa-edit"></i></span> 
-                                      <span data-toggle="modal" data-target="#modalclient6" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="eliminar"  (click)="deviceChoosen(e)"><i class="fa fa-remove"></i></span>
-                                  </span>
-                              </td>
-</ng-container>
-<ng-container *ngIf="mode == 'all'">
-                              <td>{{e.noSerial}}
-                                  <span style="float: right;" *ngIf="option=='edit'">
-                                      <span data-toggle="modal" data-target="#modalclient5" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="editar"  (click)="deviceChoosen(e)"><i class="fa fa-edit"></i></span> 
-                                      <span data-toggle="modal" data-target="#modalclient6" *ngIf="ticket.estado != service.ticketStatuses.completed" class="btn-link" title="eliminar"  (click)="deviceChoosen(e)"><i class="fa fa-remove"></i></span>
-                                  </span>
-                              </td>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                              <td>{{e.noSerial}}</td>
-</ng-container>
-                              <td *ngIf="mode != 'inbox'" [hidden]="option=='edit'">
-                                <a class="btn-link" (click)="removeDeviceList(e)"><i class="fa fa-minus"></i></a>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                    <h6 class="hd-form-section">Detalle</h6>
-                    <div class="form-group hd-col-12">
-                      <label *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop">Observaciones:</label>
-<ng-container *ngIf="mode != 'finished'">
-                      <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion" (change)="editAsAdministrator()"></textarea>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                      <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion"></textarea>
-</ng-container>
-                      <label *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop">Falla Reportada por el cliente:</label>
-<ng-container *ngIf="mode != 'finished'">
-                      <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion" (change)="editAsAdministrator()"/>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                      <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion"/>
-</ng-container>
-                    </div>
-                    <h6 class="hd-form-section">Asignación y estado</h6>
-                    <div class="form-group hd-col-4">
-                      <label>Estado: </label>
-                      <span class="hd-static" *ngIf="option=='add'">{{ ticket.estado }}</span>
-                      <select class="form-control" formControlName="estado" *ngIf="option=='edit' && (ticket.idUsuario == service.getUser().id || service.getLevel(service.getUser().acceso)>1)" (change)="setEstatus()">
-                        <option value="{{status.name}}" *ngFor="let status of service.getStatuses()">{{ status.name }}</option>
-                      </select>
-                    </div>
-                    <div class="form-group hd-col-4">
-                      <label>Técnico asignado:</label>
-<ng-container *ngIf="mode != 'inbox'">
-                      <select class="form-control" formControlName="idUsuario" (change)="putTicket('USUARIO')">
-                        <option value="0" selected [hidden]="ticket.idUsuario!='0'">Seleccione</option>
-                        <option value="{{user.id}}" *ngFor="let user of users">{{ user.nombre }} | "{{ user.cuentaUsuario }}"</option>
-                      </select>
-</ng-container>
-<ng-container *ngIf="mode == 'inbox'">
-                      <span class="hd-static" *ngIf="!(service.getLevel(service.getUser().acceso)>1)">{{service.getUser().nombre}}</span>
-                      <select class="form-control" formControlName="idUsuario" *ngIf="service.getLevel(service.getUser().acceso)>1" (change)="putTicket('USUARIO')">
-                        <option value="" selected [hidden]="ticket.idUsuario!=''">Seleccione</option>
-                        <option value="{{user.id}}" *ngFor="let user of users">{{ user.nombre }} | "{{ user.cuentaUsuario }}"</option>
-                      </select>
-</ng-container>
-                    </div>
-                    <div class="form-group hd-col-4">
-                      <label>Aprobador por:</label>
-                      <span class="hd-static" *ngIf="mode == 'inbox' && ticket.aprobadoPor==null && service.getLevel(service.getUser().acceso)==0 && ticket.estado ==service.ticketStatuses.completed">Pendiente de aprobación</span>
-                      <span class="hd-static" *ngIf="ticket.aprobadoPor==null && service.getLevel(service.getUser().acceso)>1 && ticket.estado ==service.ticketStatuses.completed"><a class="btn-link" (click)="aprobar()">Aprobar</a></span>
-                      <select class="form-control" formControlName="aprobadoPor" *ngIf="ticket.aprobadoPor!=null">
-                        <option value="{{costumer.id}}" *ngFor="let costumer of costumerAPs">{{ costumer.nombre }}</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <!-- /.tab-pane -->
-                <div class="tab-pane" id="timeline">
-<app-ticket-timeline [ticket]="ticket" [traces]="traces" [trace]="trace"
-  (add)="addTrace()" (toggle)="putTrace($event.item, $event.field)"></app-ticket-timeline>
-                </div>
-                <!-- /.tab-pane -->
-  
-                <div class="tab-pane" id="settings">
-<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
-  (startAdd)="addPart=true;part={}" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"></app-ticket-parts>
-                </div>
-                <!-- /.tab-pane -->
-              </div>
-              <!-- /.tab-content -->
-            </div>
-            <!-- /.nav-tabs-custom -->
-          </div>
-          <!-- /.col -->
-
-        <!---->
-
-      </div>
-      <div class="modal-footer">
-          <hd-loading [active]="service.isLoading"></hd-loading>
-          <button type="button" class="btn btn-primary"  *ngIf="option=='add'" [disabled]="mode == 'inbox' ? addDevice : (addDevice || ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()" ><i class="fa fa-fw fa-file-o"></i> Crear</button>
-          <!-- <button type="button" class="btn btn-success"  *ngIf="option=='edit'" (click)="edit()" ><i class="fa fa-fw fa-save"></i> Guardar</button> -->
-          <!-- <button type="button" class="btn btn-danger" data-dismiss="modal" *ngIf="option=='delete'" (click)="changeStatusEntidades(id)">Deshabilitar</button> -->
-          <button type="button" class="btn btn-default" id="btnClose" data-dismiss="modal" >Cerrar</button><!--(click)='getTickets(service.getUser().id,"*")'-->
-        <!-- <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Cerrar</button> -->
-        <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
+      <div class="ord-progress hd-only-desktop" *ngIf="option !== 'add'">
+        <span class="hd-muted">Progreso</span>
+        <strong>{{ progress(ticket) }} %</strong>
+        <hd-progress [value]="progress(ticket)" label="Progreso de la orden"></hd-progress>
       </div>
     </div>
-    <!-- /.modal-content -->
+
+    <div class="ord-panels">
+      <div class="ord-panel" id="activity" role="tabpanel" aria-labelledby="li_activity" [class.active]="section == 'activity'" [hidden]="section != 'activity'">
+        <form class="ord-columns" [formGroup]="ticketForm" novalidate>
+          <div class="ord-column">
+            <section class="hd-section">
+              <h3>Solicitud</h3>
+              <div class="form-group hd-field">
+                <label>Cliente</label>
+                <select class="form-control" formControlName="idCliente" (change)="editAsAdministrator()">
+                  <option value="" selected [hidden]="ticket.idCliente!=''">Seleccione</option>
+                  <option value="{{costumer.id}}" *ngFor="let costumer of costumers">{{ costumer.nombre }} | "{{ costumer.rnc }}"</option>
+                </select>
+              </div>
+              <button type="button" class="btn-link ord-link" *ngIf="mode == 'all' && option=='add'" data-toggle="modal" data-target="#modalclient" (click)="this.getCostumers(this.service.getUser().id,'*');search2 = ''"><i class="fa fa-search" aria-hidden="true"></i> Desea validar/crear cliente...</button>
+              <fieldset class="form-group hd-field">
+                <legend>Tipo de solicitud</legend>
+                <div class="hd-options-list">
+                  <label class="hd-option" *ngFor="let type of service.getTypeOfRequests()">
+                    <input type="radio" name="tipoSolicitud" formControlName="tipoSolicitud" [value]="type.value" (change)="clearDevicesIf()"><span>{{ type.value }}</span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="form-group hd-field">
+                <label>Tipo de servicio</label>
+<ng-container *ngIf="mode != 'finished'">
+                <select class="form-control" formControlName="tipoServicio" (change)="editAsAdministrator()">
+                  <option value="" selected [hidden]="ticket.tipoServicio!=''">Tipo Servicio</option>
+                  <option value="{{type.value}}" *ngFor="let type of service.getTypeOfServices()">{{ type.value }}</option>
+                </select>
+</ng-container>
+<ng-container *ngIf="mode == 'finished'">
+                <select class="form-control" formControlName="tipoServicio">
+                  <option value="" selected [hidden]="ticket.tipoServicio!=''">Tipo Servicio</option>
+                  <option value="{{type.value}}" *ngFor="let type of service.getTypeOfServices()">{{ type.value }}</option>
+                </select>
+</ng-container>
+              </div>
+            </section>
+            <section class="hd-section">
+              <h3>Detalle</h3>
+              <div class="form-group hd-field">
+                <label *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop">Observaciones</label>
+                <label *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop">Falla reportada por el cliente</label>
+<ng-container *ngIf="mode != 'finished'">
+                <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion" (change)="editAsAdministrator()"></textarea>
+                <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion" (change)="editAsAdministrator()"/>
+</ng-container>
+<ng-container *ngIf="mode == 'finished'">
+                <textarea *ngIf="ticket.tipoSolicitud ==service.requestTypes.workshop" placeholder="Observaciones" class="form-control" rows="5" formControlName="descripcion"></textarea>
+                <input *ngIf="ticket.tipoSolicitud !=service.requestTypes.workshop" class="form-control" placeholder="Falla Reportada" formControlName="descripcion"/>
+</ng-container>
+              </div>
+            </section>
+          </div>
+
+          <div class="ord-column">
+            <section class="hd-section">
+              <h3>Fechas y horas</h3>
+              <p class="hd-help ord-created" *ngIf="ticket.fechaCreacion!=null">Creada el {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</p>
+              <div class="hd-schedule ord-schedule">
+                <div class="form-group hd-field">
+                  <label>Fecha inicio</label>
+                  <input type="date" class="form-control" formControlName="fechaInicio" [attr.min]="ticket.fechaCreacion | date:'yyyy-MM-dd'" (change)="dateChanged('fechaInicio', $event.target)" (keydown)="dateKey('fechaInicio', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaInicio', $event.target)">
+                  <small class="hd-help" *ngIf="option!='add' && ticket.fechaCreacion">Desde el {{ ticket.fechaCreacion | date:'dd/MM/yyyy' }}</small>
+                </div>
+                <div class="form-group hd-field">
+                  <label>Hora inicio</label>
+                  <input type="time" class="form-control timepicker" formControlName="horaInicio" (change)="edit()">
+                </div>
+                <div class="form-group hd-field">
+                  <label>Fecha fin</label>
+                  <input type="date" class="form-control" formControlName="fechaTermino" [attr.min]="ticket.fechaInicio" (change)="dateChanged('fechaTermino', $event.target)" (keydown)="dateKey('fechaTermino', $event)" (click)="typingDate=false" (blur)="dateLeft('fechaTermino', $event.target)">
+                  <small class="hd-help" *ngIf="option!='add' && ticket.fechaInicio">Desde el {{ ticket.fechaInicio | date:'dd/MM/yyyy' }}</small>
+                </div>
+                <div class="form-group hd-field">
+                  <label>Hora fin</label>
+                  <input type="time" class="form-control timepicker" formControlName="horaTermino" (change)="edit()">
+                </div>
+              </div>
+            </section>
+            <section class="hd-section">
+              <h3>Asignación</h3>
+              <div class="ord-assign">
+                <div class="form-group hd-field">
+                  <label>Estado</label>
+                  <span class="hd-static" *ngIf="option=='add'">{{ ticket.estado }}</span>
+                  <select class="form-control" formControlName="estado" *ngIf="option=='edit' && (ticket.idUsuario == service.getUser().id || service.getLevel(service.getUser().acceso)>1)" (change)="setEstatus()">
+                    <option value="{{status.name}}" *ngFor="let status of service.getStatuses()">{{ status.name }}</option>
+                  </select>
+                </div>
+                <div class="form-group hd-field">
+                  <label>Técnico asignado</label>
+<ng-container *ngIf="mode != 'inbox'">
+                  <select class="form-control" formControlName="idUsuario" (change)="putTicket('USUARIO')">
+                    <option value="0" selected [hidden]="ticket.idUsuario!='0'">Seleccione</option>
+                    <option value="{{user.id}}" *ngFor="let user of users">{{ user.nombre }} | "{{ user.cuentaUsuario }}"</option>
+                  </select>
+</ng-container>
+<ng-container *ngIf="mode == 'inbox'">
+                  <span class="hd-static" *ngIf="!(service.getLevel(service.getUser().acceso)>1)">{{service.getUser().nombre}}</span>
+                  <select class="form-control" formControlName="idUsuario" *ngIf="service.getLevel(service.getUser().acceso)>1" (change)="putTicket('USUARIO')">
+                    <option value="" selected [hidden]="ticket.idUsuario!=''">Seleccione</option>
+                    <option value="{{user.id}}" *ngFor="let user of users">{{ user.nombre }} | "{{ user.cuentaUsuario }}"</option>
+                  </select>
+</ng-container>
+                </div>
+                <div class="form-group hd-field">
+                  <label>Aprobado por</label>
+                  <span class="hd-static" *ngIf="mode == 'inbox' && ticket.aprobadoPor==null && service.getLevel(service.getUser().acceso)==0 && ticket.estado ==service.ticketStatuses.completed">Pendiente de aprobación</span>
+                  <span class="hd-static" *ngIf="ticket.aprobadoPor==null && service.getLevel(service.getUser().acceso)>1 && ticket.estado ==service.ticketStatuses.completed"><button type="button" class="hd-btn hd-btn-secondary" (click)="aprobar()">Aprobar</button></span>
+                  <select class="form-control" formControlName="aprobadoPor" *ngIf="ticket.aprobadoPor!=null">
+                    <option value="{{costumer.id}}" *ngFor="let costumer of costumerAPs">{{ costumer.nombre }}</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+            <section class="hd-section">
+              <h3>Equipos</h3>
+              <table class="table hd-devices">
+                <thead>
+                  <tr>
+                    <th scope="col">Descripci&oacute;n</th>
+                    <th scope="col">Falla reportada</th>
+                    <th scope="col">Marca</th>
+                    <th scope="col">Modelo</th>
+                    <th scope="col">Serial No.</th>
+<ng-container *ngIf="mode == 'pending'">
+                    <th scope="col" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || ticket.estado == service.ticketStatuses.completed || addDevice || devices.length >= 4 "><button type="button" class="btn-link ord-add" (click)="startDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+</ng-container>
+<ng-container *ngIf="mode == 'inbox'">
+                    <th scope="col" [hidden]="ticket.tipoSolicitud !=service.requestTypes.onSite || devices.length >= 4 || ticket.estado ==service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+                    <th scope="col" *ngIf="ticket.tipoSolicitud !=service.requestTypes.onSite && 4>= devices.length && ticket.estado !=service.ticketStatuses.completed && service.getLevel(service.getUser().acceso)>1"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+</ng-container>
+<ng-container *ngIf="mode == 'all'">
+                    <th scope="col" [hidden]="devices.length >= 4 || ticket.estado == service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" (click)="startDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+</ng-container>
+<ng-container *ngIf="mode == 'finished'">
+                    <th scope="col" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || option=='edit' || ticket.estado != service.ticketStatuses.open"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4 || option !='add'"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+</ng-container>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="ord-new" [hidden]="!addDevice" [formGroup]="deviceForm">
+                    <td><input type="text" formControlName="descripcion" aria-label="Descripción del equipo" placeholder="Descripción (requerido)" class="form-control"/></td>
+                    <td><input type="text" formControlName="fallaReportada" aria-label="Falla reportada del equipo" placeholder="Falla reportada (requerido)" class="form-control"/></td>
+                    <td><input type="text" formControlName="marca" aria-label="Marca" placeholder="Marca (requerido)" class="form-control"/></td>
+                    <td><input type="text" formControlName="modelo" aria-label="Modelo" placeholder="Modelo (requerido)" class="form-control"/></td>
+                    <td><input type="text" formControlName="noSerial" aria-label="Serial No." placeholder="Serial No. (requerido)" class="form-control"/></td>
+<ng-container *ngIf="mode != 'finished'">
+                    <td>
+                      <button type="button" class="btn-link ord-act" *ngIf="option == 'add'" (click)="addDeviceList(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
+                      <button type="button" class="btn-link ord-act" *ngIf="option == 'add'" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
+
+                      <button type="button" class="btn-link ord-act" *ngIf="option != 'add'" (click)="addDeviceOne(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
+                      <button type="button" class="btn-link ord-act" *ngIf="option != 'add'" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
+                    </td>
+</ng-container>
+<ng-container *ngIf="mode == 'finished'">
+                    <td [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite">
+                      <button type="button" class="btn-link ord-act" (click)="addDeviceList(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
+                      <button type="button" class="btn-link ord-act" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
+                    </td>
+</ng-container>
+                  </tr>
+                  <tr class="ord-card" *ngFor="let e of devices">
+                    <td>{{e.descripcion}}</td>
+                    <td>{{e.fallaReportada}}</td>
+                    <td>{{e.marca}}</td>
+                    <td>{{e.modelo}}</td>
+                    <td><span class="ord-serial">{{e.noSerial}}</span>
+                      <span class="ord-tools" *ngIf="deviceActions && ticket.estado != service.ticketStatuses.completed">
+                        <button type="button" class="btn-link ord-act" data-toggle="modal" data-target="#modalclient5" title="editar" [attr.aria-label]="'Editar equipo ' + e.descripcion" (click)="deviceChoosen(e)"><i class="fa fa-edit" aria-hidden="true"></i> Editar</button>
+                        <button type="button" class="btn-link ord-act" data-toggle="modal" data-target="#modalclient6" title="eliminar" [attr.aria-label]="'Eliminar equipo ' + e.descripcion" (click)="deviceChoosen(e)"><i class="fa fa-remove" aria-hidden="true"></i> Eliminar</button>
+                      </span>
+                    </td>
+                    <td *ngIf="mode != 'inbox'" [hidden]="option=='edit'">
+                      <button type="button" class="btn-link ord-act" [attr.aria-label]="'Quitar equipo ' + e.descripcion" (click)="removeDeviceList(e); deviceRowDone()"><i class="fa fa-minus" aria-hidden="true"></i> Quitar</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </form>
+      </div>
+
+      <div class="ord-panel" id="timeline" role="tabpanel" aria-labelledby="li_timeline" [class.active]="section == 'timeline'" [hidden]="section != 'timeline'">
+<app-ticket-timeline [ticket]="ticket" [traces]="traces" [trace]="trace"
+  (add)="addTrace()" (toggle)="putTrace($event.item, $event.field)"></app-ticket-timeline>
+      </div>
+
+      <div class="ord-panel" id="settings" role="tabpanel" aria-labelledby="li_settings" [class.active]="section == 'settings'" [hidden]="section != 'settings'">
+<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
+  (startAdd)="addPart=true;part={}" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"></app-ticket-parts>
+      </div>
+    </div>
   </div>
-  <!-- /.modal-dialog -->
-</div>
+
+  <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
+  <p hdDialogActions class="ord-unsaved" role="status">{{ unsavedCount ? 'Cambios sin guardar: ' + unsavedCount : '' }}</p>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" id="btnClose" (click)="closeWindow()">Cerrar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add'" [disabled]="mode == 'inbox' ? addDevice : (addDevice || ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()">Crear</button>
+</hd-dialog>
 
 <ng-container *ngIf="mode == 'all'">
 
