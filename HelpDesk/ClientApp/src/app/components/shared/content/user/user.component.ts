@@ -1,5 +1,8 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject, ViewChild } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
+import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
+import { HdPhotoFieldComponent } from '../../../../ui/hd-photo-field.component';
+import { LeaveQuestion } from '../../../../services/leave-question.service';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,8 +21,14 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
     selector: 'app-user',
     templateUrl: './user.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: ['.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }'],
-    imports: [HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
+    styles: [
+      '.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }',
+      '.hd-window-form { display: contents; }',
+      '.hd-account.text-success { color: var(--done-fg); }',
+      '.hd-account.text-warning { color: var(--prog-fg); }',
+      '.hd-account .form-control-feedback { position: static; display: inline-block; width: auto; height: auto; line-height: inherit; color: inherit; }'
+    ],
+    imports: [HdDialogComponent, HdPhotoFieldComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
 })
 export class UserComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -66,11 +75,18 @@ export class UserComponent implements OnInit, OnDestroy {
   // What is typed and not saved is asked about before leaving the screen.
   private pending = inject(PendingWork);
   private host: ElementRef<HTMLElement> = inject(ElementRef);
-  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+  private work = new FormWork(this.service, this.pending, {
     name: 'la ficha del usuario', path: '/user', form: () => this.form,
     open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
     save: () => this.option == 'add' ? this.add() : this.edit()
-  }));
+  });
+  private stopWatching = this.pending.register(this.work);
+
+  @ViewChild(HdDialogComponent) window: HdDialogComponent;
+  private question = inject(LeaveQuestion);
+  // Closing by hand with something typed asks the same question as leaving the screen does.
+  canClose = () => !this.work.unsaved() || this.pending.leave(this.question);
+
 
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
@@ -152,6 +168,40 @@ export class UserComponent implements OnInit, OnDestroy {
       });
   }
 
+  roleName(role: string) {
+    return role == this.service.roles.technician ? 'Técnico' : role.charAt(0) + role.slice(1).toLowerCase();
+  }
+
+  get windowTitle() {
+    if (this.option == 'add') return 'Nuevo usuario';
+    if (this.option == 'delete') return '¿Seguro que desea deshabilitar este Usuario?';
+    return 'Editar usuario';
+  }
+
+  // The person and the role as saved: not what is being typed.
+  get windowText() {
+    if (this.option == 'add') return 'Los campos con * son obligatorios';
+    return [this.user?.nombre, this.user?.acceso && this.roleName(this.user.acceso)].filter(Boolean).join(' · ');
+  }
+
+  // A window opens at its beginning, not where the last one was left.
+  private rewind() {
+    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+    if (body) { body.scrollTop = 0; }
+  }
+
+  // After saving, the window closes without asking and the list is loaded again.
+  private closeSaved() {
+    this.window.close();
+    this.getUsers(this.service.getUser().id,"*");
+  }
+
+  removePhoto() {
+    this.imageUrl = '';
+    this.user.image = null;
+    this.form.markAsDirty();
+  }
+
   fillModal(option='add',object){
     this.option = option;
     this.user = object;
@@ -164,6 +214,7 @@ export class UserComponent implements OnInit, OnDestroy {
     // The account name can be changed only by root once the user exists; nothing is edited when disabling.
     option == 'delete' ? this.form.disable() : this.form.enable();
     if(this.service.getUser().acceso != this.service.roles.root && option != 'add') this.form.get('cuentaUsuario').disable();
+    this.rewind();
     this.getBusiness(this.service.getUser().id);
     this.levels = this.service.levels.filter(l=>l.value <= this.service.getLevel(this.service.getUser().acceso));
 
@@ -211,7 +262,7 @@ export class UserComponent implements OnInit, OnDestroy {
       if(res.code=="1") {
         sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
       }
-      document.getElementById('closeModalBtn').click();
+      this.closeSaved();
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;
@@ -242,7 +293,7 @@ export class UserComponent implements OnInit, OnDestroy {
         sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         // When the role or the company changed, the server itself tells that user to sign in again.
       }
-      document.getElementById('closeModalBtn').click();
+      this.closeSaved();
       this.service.isLoading =false;
       },error => {
         var errors = error?.error?.errors;

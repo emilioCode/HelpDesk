@@ -116,7 +116,7 @@ describe('UserComponent', () => {
     it('adds a user, tells the others and closes the window', () => {
       const s = ready('add');
       s.component.form.patchValue({ nombre: 'Nuevo', numDocumento: '9', cuentaUsuario: 'n1', acceso: 'TECNICO', contrasena: '123456' });
-      const closed = vi.fn(); s.element.querySelector('#closeModalBtn')!.addEventListener('click', closed);
+      const closed = vi.spyOn(s.component.window, 'close');
       s.component.add();
       const req = s.http.expectOne(r => r.url.endsWith('api/User') && r.method === 'POST');
       expect(req.request.body).toMatchObject({ nombre: 'Nuevo', cuentaUsuario: 'n1', contrasena: '123456', idEmpresa: 1 });

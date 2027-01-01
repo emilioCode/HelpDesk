@@ -1,5 +1,7 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject, ViewChild } from '@angular/core';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
+import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
+import { LeaveQuestion } from '../../../../services/leave-question.service';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,8 +22,11 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
     templateUrl: './costumer.component.html',
     styleUrls: [],
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: ['.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }'],
-    imports: [HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
+    styles: [
+      '.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }',
+      '.hd-window-form { display: contents; }'
+    ],
+    imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
 })
 export class CostumerComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -67,11 +72,18 @@ export class CostumerComponent implements OnInit, OnDestroy {
   // What is typed and not saved is asked about before leaving the screen.
   private pending = inject(PendingWork);
   private host: ElementRef<HTMLElement> = inject(ElementRef);
-  private stopWatching = this.pending.register(new FormWork(this.service, this.pending, {
+  private work = new FormWork(this.service, this.pending, {
     name: 'la ficha del cliente', path: '/costumer', form: () => this.form,
     open: () => isModalOpen(this.host.nativeElement.querySelector('#modal-default')),
     save: () => this.option == 'add' ? this.add() : this.edit()
-  }));
+  });
+  private stopWatching = this.pending.register(this.work);
+
+  @ViewChild(HdDialogComponent) window: HdDialogComponent;
+  private question = inject(LeaveQuestion);
+  // Closing by hand with something typed asks the same question as leaving the screen does.
+  canClose = () => !this.work.unsaved() || this.pending.leave(this.question);
+
 
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
@@ -141,6 +153,28 @@ export class CostumerComponent implements OnInit, OnDestroy {
       });
   }
 
+  // Same rule as add() and edit(): who cannot save only reads.
+  get canSave() {
+    return this.option != 'delete' && this.service.getLevel(this.service.getUser().acceso) > 1;
+  }
+
+  get windowTitle() {
+    if (this.option == 'add') return 'Nuevo cliente';
+    if (this.option == 'delete') return '¿Seguro que desea deshabilitar este Cliente?';
+    return this.canSave ? 'Editar cliente' : 'Cliente';
+  }
+
+  get windowText() {
+    if (this.option == 'add') return 'Los campos con * son obligatorios';
+    return this.costumer?.nombre ?? '';
+  }
+
+  // A window opens at its beginning, not where the last one was left.
+  private rewind() {
+    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+    if (body) { body.scrollTop = 0; }
+  }
+
   fillModal(option='add',object){
     this.option = option;
     this.costumer = object;
@@ -151,7 +185,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
     const level = this.service.getLevel(this.service.getUser().acceso);
     option == 'delete' || level <= 1 ? this.form.disable() : this.form.enable();
     if(level != 4) this.form.get('idEmpresa').disable();
-    // console.log(this.user)
+    this.rewind();
     this.getBusiness(this.service.getUser().id);
   }
 

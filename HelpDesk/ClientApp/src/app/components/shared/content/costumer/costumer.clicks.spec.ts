@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CostumerComponent } from './costumer.component';
-import { openScreen, press, typeIn, USERS } from '../../../../testing/screen-testing';
+import { openScreen, press, reply, shownDialog, typeIn, USERS } from '../../../../testing/screen-testing';
+import { installPageBehaviors, isModalOpen } from '../../../../ui/page-behaviors';
 
 const customers = [
   { id: 1, nombre: 'Farmacia San Rafael', rnc: '130000011', contacto: 'Ana', telefono: '809-555-0101', extension: '1', correo: 'f@x.test', departamento: 'Ventas', direccion: 'Calle 1', habilitado: true, idEmpresa: 1 },
@@ -18,6 +19,7 @@ const rowOf = (s: ReturnType<typeof open>, text: string) => Array.from(s.element
 
 // The buttons of the screen pressed one by one, as a person would, instead of calling the methods.
 describe('CostumerComponent, pressing the buttons', () => {
+  installPageBehaviors();
   afterEach(() => vi.restoreAllMocks());
 
   it('"Crear cliente" opens an empty form and "Crear" sends what was typed', () => {
@@ -26,7 +28,7 @@ describe('CostumerComponent, pressing the buttons', () => {
     expect(s.component.option).toBe('add');
     typeIn(s, '[formcontrolname=nombre]', 'Cliente nuevo');
     typeIn(s, '[formcontrolname=rnc]', '999');
-    press(s, 'Crear', '.modal-footer');
+    press(s, 'Crear cliente', '.hd-dialog-foot');
     const req = s.http.expectOne(r => r.url.endsWith('api/Costumer') && r.method === 'POST');
     expect(req.request.body).toMatchObject({ nombre: 'Cliente nuevo', rnc: '999', idEmpresa: 1 });
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
@@ -36,7 +38,7 @@ describe('CostumerComponent, pressing the buttons', () => {
   it('keeps "Crear" disabled until the form is valid', () => {
     const s = open();
     press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();
-    const create = s.element.querySelector<HTMLButtonElement>('.modal-footer .btn-primary')!;
+    const create = s.element.querySelector<HTMLButtonElement>('.hd-dialog-foot .hd-btn-primary')!;
     expect(create.disabled).toBe(true);
     typeIn(s, '[formcontrolname=nombre]', 'Cliente nuevo');
     typeIn(s, '[formcontrolname=rnc]', '999');
@@ -50,7 +52,7 @@ describe('CostumerComponent, pressing the buttons', () => {
     expect(s.component.option).toBe('edit');
     expect((s.element.querySelector('[formcontrolname=nombre]') as HTMLInputElement).value).toBe('Farmacia San Rafael');
     typeIn(s, '[formcontrolname=nombre]', 'Farmacia Norte');
-    press(s, 'Guardar', '.modal-footer');
+    press(s, 'Guardar cambios', '.hd-dialog-foot');
     const req = s.http.expectOne(r => r.url.endsWith('Costumer/Put/2'));
     expect(req.request.body).toMatchObject({ id: 1, nombre: 'Farmacia Norte' });
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
@@ -64,11 +66,60 @@ describe('CostumerComponent, pressing the buttons', () => {
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
   });
 
-  it('"Cerrar" reloads the list', () => {
-    const s = open();
+  const windowOf = (s: ReturnType<typeof open>) => s.element.querySelector<HTMLElement>('#modal-default')!;
+  const create = (s: ReturnType<typeof open>) => {
     press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();
-    press(s, 'Cerrar', '.modal-footer');
+  };
+
+  it.each(['.hd-dialog-foot .hd-btn-secondary', '.hd-win-back', '.hd-dialog-cross'])('"%s" closes an untouched window and reloads the list', selector => {
+    const s = open(); create(s);
+    press(s, selector);
+    expect(isModalOpen(windowOf(s))).toBe(false);
     s.answer('Costumer/2/*', customers);
+  });
+
+  it('"Crear cliente" closes the window as it is pressed, without asking', () => {
+    const s = open(); create(s);
+    typeIn(s, '[formcontrolname=nombre]', 'Cliente nuevo');
+    typeIn(s, '[formcontrolname=rnc]', '999');
+    press(s, 'Crear cliente', '.hd-dialog-foot');
+    expect(isModalOpen(windowOf(s))).toBe(false);
+    expect(shownDialog()).toBeNull();
+    s.http.expectOne(r => r.method === 'POST');
+  });
+
+  it('asks before losing what was typed, and "Seguir sin guardar" closes and reloads', async () => {
+    const s = open(); create(s);
+    typeIn(s, '[formcontrolname=nombre]', 'A medias');
+    press(s, 'Cancelar', '.hd-dialog-foot');
+    expect(shownDialog()!.title).toBe('Cambios sin guardar');
+    expect(isModalOpen(windowOf(s))).toBe(true);
+    await reply('Seguir sin guardar');
+    expect(isModalOpen(windowOf(s))).toBe(false);
+    s.answer('Costumer/2/*', customers);
+  });
+
+  it('only lets a technician read and close', () => {
+    const s = open(USERS.technician);
+    rowOf(s, 'Farmacia San Rafael').querySelector<HTMLElement>('a.btn-link')!.click(); s.detect();
+    s.answer('Business/4', []); s.detect();
+    const foot = Array.from(s.element.querySelectorAll('.hd-dialog-foot button')).map(b => b.textContent!.trim());
+    expect(foot).toEqual(['Cerrar']);
+    expect(s.element.querySelector('.hd-dialog-title')!.textContent).toBe('Cliente');
+    expect(s.element.querySelector('.hd-dialog-text')!.textContent).toBe('Farmacia San Rafael');
+    press(s, 'Cerrar', '.hd-dialog-foot');
+    s.answer('Costumer/4/*', customers);
+  });
+
+  it('names the window for what it does and lets root choose the company', () => {
+    const s = open(USERS.root);
+    s.component.fillModal('add', {}); s.answer('Business/1', [{ id: 1, razonSocial: 'Demo Company' }]); s.detect();
+    expect(s.element.querySelector('.hd-dialog-title')!.textContent).toBe('Nuevo cliente');
+    expect(s.element.querySelector('select[formcontrolname=idEmpresa]')).not.toBeNull();
+    s.component.fillModal('delete', { ...customers[0] }); s.answer('Business/1', []); s.detect();
+    expect(s.element.querySelector('.hd-dialog-title')!.textContent).toBe('¿Seguro que desea deshabilitar este Cliente?');
+    s.component.costumer = undefined;
+    expect(s.component.windowText).toBe('');
   });
 
   it('shows no create button to a technician', () => {

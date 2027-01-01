@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UserComponent } from './user.component';
-import { openScreen, press, typeIn, USERS } from '../../../../testing/screen-testing';
+import { openScreen, press, reply, shownDialog, typeIn, USERS } from '../../../../testing/screen-testing';
+import { installPageBehaviors, isModalOpen } from '../../../../ui/page-behaviors';
 
 const users = [
   { id: 2, nombre: 'Ana Pérez', numDocumento: '001-1', cuentaUsuario: 'admin', correo: 'ana@demo.test', acceso: 'ADMINISTRADOR', idEmpresa: 1, habilitado: true, image: null },
@@ -17,6 +18,7 @@ const rowOf = (s: ReturnType<typeof open>, text: string) => Array.from(s.element
 
 // The buttons of the screen pressed one by one, as a person would, instead of calling the methods.
 describe('UserComponent, pressing the buttons', () => {
+  installPageBehaviors();
   afterEach(() => vi.restoreAllMocks());
 
   it('"Crear usuario" opens an empty form, and "Crear" sends what was typed', () => {
@@ -27,9 +29,9 @@ describe('UserComponent, pressing the buttons', () => {
     typeIn(s, '[formcontrolname=numDocumento]', '9');
     typeIn(s, '[formcontrolname=cuentaUsuario]', 'nuevo1');
     s.answer('Login/1/nuevo1', true);
-    typeIn(s, '[formcontrolname=acceso]', 'TECNICO');
+    press(s, '[data-role=TECNICO]');
     typeIn(s, '[formcontrolname=contrasena]', '123456');
-    press(s, 'Crear', '.modal-footer');
+    press(s, 'Crear usuario', '.hd-dialog-foot');
     const req = s.http.expectOne(r => r.url.endsWith('api/User') && r.method === 'POST');
     expect(req.request.body).toMatchObject({ nombre: 'Nuevo Usuario', cuentaUsuario: 'nuevo1', contrasena: '123456' });
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
@@ -50,7 +52,7 @@ describe('UserComponent, pressing the buttons', () => {
     rowOf(s, 'Carlos Ramírez').querySelector<HTMLElement>('a.btn-link')!.click(); s.detect(); s.answer('Business/2', []); s.detect();
     expect(s.component.option).toBe('edit');
     typeIn(s, '[formcontrolname=nombre]', 'Carlos R.');
-    press(s, 'Guardar', '.modal-footer');
+    press(s, 'Guardar cambios', '.hd-dialog-foot');
     const req = s.http.expectOne(r => r.url.endsWith('User/Put/2'));
     expect(req.request.body).toMatchObject({ id: 4, nombre: 'Carlos R.' });
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
@@ -64,10 +66,10 @@ describe('UserComponent, pressing the buttons', () => {
     req.flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success' });
   });
 
-  it('"Eliminar" takes the photo off, and choosing a file puts one', async () => {
+  it('"Quitar" takes the photo off, and choosing a file puts one', async () => {
     const s = open();
     rowOf(s, 'Carlos Ramírez').querySelector<HTMLElement>('a.btn-link')!.click(); s.detect(); s.answer('Business/2', []); s.detect();
-    press(s, 'Eliminar');
+    press(s, 'Quitar');
     expect(s.component.user.image).toBeNull();
     const input = s.element.querySelector<HTMLInputElement>('input[type="file"]')!;
     Object.defineProperty(input, 'files', { value: { item: () => new File(['abc'], 'a.png', { type: 'image/png' }), length: 1 }, configurable: true });
@@ -75,11 +77,87 @@ describe('UserComponent, pressing the buttons', () => {
     await vi.waitFor(() => expect(s.component.user.image).toBe('YWJj'));
   });
 
-  it('"Cerrar" reloads the list', () => {
-    const s = open();
+  const windowOf = (s: ReturnType<typeof open>) => s.element.querySelector<HTMLElement>('#modal-default')!;
+  const create = (s: ReturnType<typeof open>) => {
     press(s, 'Crear usuario'); s.answer('Business/2', []); s.detect();
-    press(s, 'Cerrar', '.modal-footer');
+  };
+  const edit = (s: ReturnType<typeof open>, name: string) => {
+    rowOf(s, name).querySelector<HTMLElement>('a.btn-link')!.click(); s.detect(); s.answer('Business/2', []); s.detect();
+  };
+
+  it('"Cancelar" closes an untouched window and reloads the list', () => {
+    const s = open(); create(s);
+    press(s, 'Cancelar', '.hd-dialog-foot');
+    expect(isModalOpen(windowOf(s))).toBe(false);
     s.answer('User/2/*', users);
+  });
+
+  it('asks before losing what was typed, and "Quedarme" keeps it', async () => {
+    const s = open(); create(s);
+    typeIn(s, '[formcontrolname=nombre]', 'A medias');
+    press(s, '.hd-dialog-cross');
+    expect(shownDialog()!.title).toBe('Cambios sin guardar');
+    await reply('Quedarme');
+    expect(isModalOpen(windowOf(s))).toBe(true);
+    expect(s.component.form.value.nombre).toBe('A medias');
+  });
+
+  it('"Guardar y seguir" saves and closes with one reload', async () => {
+    const s = open(); edit(s, 'Carlos Ramírez');
+    typeIn(s, '[formcontrolname=nombre]', 'Carlos R.');
+    press(s, 'Cancelar', '.hd-dialog-foot');
+    await reply('Guardar y seguir');
+    s.answer('User/Put/2', { code: '1', title: 'Listo', message: 'ok', icon: 'success' });
+    await new Promise(resolve => setTimeout(resolve));
+    expect(isModalOpen(windowOf(s))).toBe(false);
+    s.answer('User/2/*', users);
+  });
+
+  it('a save that fails keeps the window and what was typed', () => {
+    const s = open(); edit(s, 'Carlos Ramírez');
+    typeIn(s, '[formcontrolname=nombre]', 'Carlos R.');
+    press(s, 'Guardar cambios', '.hd-dialog-foot');
+    s.answer('User/Put/2', {}, { status: 400 });
+    expect(isModalOpen(windowOf(s))).toBe(true);
+    expect(s.component.form.value.nombre).toBe('Carlos R.');
+  });
+
+  it('names the person and the role as saved under the title, and shows the photo', () => {
+    const s = open(); edit(s, 'Carlos Ramírez');
+    typeIn(s, '[formcontrolname=nombre]', 'Otro');
+    expect(s.element.querySelector('.hd-dialog-title')!.textContent).toBe('Editar usuario');
+    expect(s.element.querySelector('.hd-dialog-text')!.textContent).toBe('Carlos Ramírez · Técnico');
+    expect(s.element.querySelector<HTMLImageElement>('img.hd-photo-preview')!.src).toContain('data:image/jpeg;base64,YWJj');
+  });
+
+  it('opens at the top, whatever was scrolled before', () => {
+    const s = open(); create(s);
+    const body = s.element.querySelector<HTMLElement>('.hd-dialog-body')!;
+    body.scrollTop = 200;
+    s.component.fillModal('add', {}); s.answer('Business/2', []);
+    expect(body.scrollTop).toBe(0);
+  });
+
+  it('offers the roles as option buttons, and keeps the chosen one by its name', () => {
+    const s = open(); edit(s, 'Carlos Ramírez');
+    const radios = Array.from(s.element.querySelectorAll<HTMLInputElement>('input[type=radio]'));
+    expect(radios.map(r => r.parentElement!.textContent!.trim())).toEqual(['Administrador', 'Moderador', 'Técnico']);
+    expect(radios.find(r => r.checked)!.dataset['role']).toBe('TECNICO');
+    press(s, '[data-role=MODERADOR]');
+    expect(s.component.form.value.acceso).toBe('MODERADOR');
+  });
+
+  it('offers root the role of root too, and only shows a window that disables', () => {
+    const s = open(USERS.root);
+    s.component.fillModal('delete', { ...users[1] }); s.answer('Business/1', []); s.detect();
+    expect(s.element.querySelector('[data-role=ROOT] + span')!.textContent).toBe('Root');
+    expect(s.element.querySelector('.hd-dialog-title')!.textContent).toBe('¿Seguro que desea deshabilitar este Usuario?');
+    const foot = Array.from(s.element.querySelectorAll('.hd-dialog-foot button')).map(b => b.textContent!.trim());
+    expect(foot).toEqual(['Cerrar']);
+    expect(s.element.querySelector<HTMLButtonElement>('.hd-photo-change')!.disabled).toBe(true);
+    expect(s.element.querySelector('.hd-photo-remove')).toBeNull();
+    s.component.user = undefined;
+    expect(s.component.windowText).toBe('');
   });
 
   it('shows no create button below administrator', () => {

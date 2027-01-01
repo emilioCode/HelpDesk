@@ -31,14 +31,14 @@ describe('The notices are in Spanish', () => {
   describe.each(screens)('$name', ({ open, put }) => {
     it('"Guardar" without an answer from the server says it was not completed', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
-      press(s, 'Guardar', '.modal-footer');
+      press(s, 'Guardar', '.modal-footer, .hd-dialog-foot');
       s.http.expectOne(r => r.url.endsWith(put)).error(new ProgressEvent('error'));
       expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
     });
 
     it('"Guardar" with wrong data shows the title and the explanation of the server', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
-      press(s, 'Guardar', '.modal-footer');
+      press(s, 'Guardar', '.modal-footer, .hd-dialog-foot');
       s.http.expectOne(r => r.url.endsWith(put))
         .flush({ title: 'Datos no válidos', errors: { Nombre: ["'Nombre' no debería estar vacío."] } }, { status: 400, statusText: 'Bad Request' });
       expect(s.notify).toHaveBeenCalledWith('Datos no válidos', "'Nombre' no debería estar vacío.", 'warning');

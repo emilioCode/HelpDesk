@@ -56,9 +56,9 @@ describe('The texts people read are in Spanish and well written', () => {
   it('the data of a customer have their accents, in the list and in both windows', () => {
     const list = openScreen(CostumerComponent); list.detect();
     expect(texts(list, 'thead th')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión']));
-    expect(texts(list, '#modal-default label')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión', 'Correo Electrónico']));
-    expect(list.element.querySelector<HTMLInputElement>('[formcontrolname=telefono]')!.placeholder).toBe('Teléfono');
-    expect(list.element.querySelector<HTMLInputElement>('[formcontrolname=extension]')!.placeholder).toBe('Extensión');
+    expect(texts(list, '#modal-default label')).toEqual(expect.arrayContaining(['Teléfono', 'Ext.', 'Correo electrónico']));
+    expect(texts(list, '#modal-default h3')).toContain('Dirección');
+    expect(list.element.querySelector<HTMLTextAreaElement>('[formcontrolname=direccion]')!.placeholder).toBe('Calle, número, sector, ciudad');
 
     const orders = openOrders({ mode: 'all' });
     expect(texts(orders, '#modalclient th')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión']));
@@ -107,8 +107,8 @@ describe('The texts people read are in Spanish and well written', () => {
     ['users', () => openScreen(UserComponent)], ['companies', () => openScreen(EmpresaComponent, USERS.root)]
   ])('the windows of the %s ask with "¿", and their crosses are called "Cerrar"', (_name, open) => {
     const s = open(); s.detect();
-    texts(s, '.modal-title').filter(t => /(Seguro que|Desea eliminar)/.test(t)).forEach(t => expect(t).toMatch(/^¿/));
-    const crosses = Array.from(s.element.querySelectorAll('.modal-header button.close'));
+    texts(s, '.modal-title, .hd-dialog-title').filter(t => /(Seguro que|Desea eliminar)/.test(t)).forEach(t => expect(t).toMatch(/^¿/));
+    const crosses = Array.from(s.element.querySelectorAll('.modal-header button.close, .hd-dialog-head .hd-dialog-cross'));
     expect(crosses.length).toBeGreaterThan(0);
     crosses.forEach(cross => expect(cross.getAttribute('aria-label')).toBe('Cerrar'));
   });
