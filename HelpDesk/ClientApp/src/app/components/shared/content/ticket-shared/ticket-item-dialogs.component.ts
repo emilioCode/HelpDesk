@@ -12,7 +12,8 @@ import { FieldHintsDirective } from '../../field-hints.directive';
     selector: 'app-ticket-item-dialogs',
     templateUrl: './ticket-item-dialogs.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: [':host { display: block; }'],
+    // A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window.
+    styles: [':host { display: block; } .hd-field { position: relative; }'],
     imports: [HdDialogComponent, HdLoadingComponent, FormsModule, ReactiveFormsModule, FieldHintsDirective]
 })
 export class TicketItemDialogsComponent implements DoCheck {
