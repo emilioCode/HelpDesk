@@ -2,7 +2,8 @@
 // (data-toggle, data-target, data-dismiss, data-backdrop). One click listener on the document, no jQuery.
 // The class names (modal, fade, in, modal-backdrop, modal-open, active, collapse) are the ones the styles and the tests use.
 
-import { closeDialog, isDialogOpen, anyDialogOpen, openDialog, openDialogs } from './native-dialog';
+import { requestClose } from './close-guard';
+import { closeDialog, isDialogOpen, anyDialogOpen, keepTabInside, openDialog, openDialogs } from './native-dialog';
 
 const FADE_MS = 150;
 const openModals: HTMLElement[] = [];
@@ -23,10 +24,19 @@ export function showModal(modal: HTMLElement | null, opener: HTMLElement | null 
   modal.removeAttribute('aria-hidden');
   modal.setAttribute('aria-modal', 'true');
   modal.scrollTop = 0;
+  // A window of a format opened over another goes above it and dims it, wherever each one is written. Below the assistant (1055).
+  if (modal.classList.contains('hd-win')) {
+    // Nothing when it is alone: what it had from last time is taken off.
+    const lift = 2 * Math.min(openModals.length - 1, 2);
+    modal.style.zIndex = lift ? String(1050 + lift) : '';
+    backdrop.style.zIndex = lift ? String(1049 + lift) : '';
+  }
   void modal.offsetWidth; // let the browser see display:block before the fade starts
   modal.classList.add('in');
   backdrop.classList.add('in');
-  modal.focus({ preventScroll: true });
+  // A window of a format can say where to start; what a dialog written inside it marks is for that dialog.
+  const first = modal.classList.contains('hd-win') ? modal.querySelector<HTMLElement>('[data-autofocus]:not(dialog *)') : null;
+  (first ?? modal).focus({ preventScroll: true });
 }
 
 export function hideModal(modal: HTMLElement | null): void {
@@ -104,7 +114,11 @@ function onClick(event: Event): void {
   if (!start || !start.closest) return;
 
   const dismiss = start.closest('[data-dismiss="modal"]') as HTMLElement | null;
-  if (dismiss) { hideModal(dismiss.closest('.modal, dialog') as HTMLElement | null); return; }
+  if (dismiss) {
+    const target = dismiss.closest('.modal, dialog') as HTMLElement | null;
+    if (target) requestClose(target, () => hideModal(target));
+    return;
+  }
 
   const toggle = start.closest('[data-toggle]') as HTMLElement | null;
   if (toggle) {
@@ -124,19 +138,38 @@ function onClick(event: Event): void {
 
   // A click on the dimmed area (the modal element itself) closes it unless the modal is static
   if (start.classList.contains('modal') && openModals.includes(start) && start.getAttribute('data-backdrop') !== 'static') {
-    hideModal(start);
+    requestClose(start, () => hideModal(start));
   }
 }
 
+// What stays in use beside a window of a format: the toasts and the assistant, which are above it, and the side menu where the window
+// starts to its right.
+function besideOf(window_: HTMLElement): HTMLElement[] {
+  const selector = window_.getBoundingClientRect().left > 0 ? 'hd-toasts, app-assistant, app-menu' : 'hd-toasts, app-assistant';
+  return Array.from(document.querySelectorAll<HTMLElement>(selector));
+}
+
 function onKeydown(event: KeyboardEvent): void {
-  // A <dialog> is above every window and takes care of its own Escape.
-  if (event.key !== 'Escape' || !openModals.length || anyDialogOpen()) return;
+  // A <dialog> is above every window and takes care of its own Escape and Tab.
+  if (!openModals.length || anyDialogOpen()) return;
   const top = openModals[openModals.length - 1];
-  if (top.getAttribute('data-keyboard') !== 'false') hideModal(top);
+  // Tab stays in a window of a format and what is beside it. The older windows are left as they were.
+  if (event.key === 'Tab' && top.classList.contains('hd-win')) keepTabInside(top, event, besideOf(top));
+  else if (event.key === 'Escape' && top.getAttribute('data-keyboard') !== 'false') requestClose(top, () => hideModal(top));
+}
+
+// The keyboard of a phone covers the page without making it shorter: the windows of a format end above it (--hd-keyboard).
+function followKeyboard(): void {
+  const view = window.visualViewport;
+  // Zoomed in with two fingers the view is also smaller, and there is no keyboard to avoid.
+  const covered = view && view.scale === 1 ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0;
+  document.documentElement.style.setProperty('--hd-keyboard', covered + 'px');
 }
 
 // Calling it twice installs it once: the document keeps a listener only once.
 export function installPageBehaviors(): void {
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKeydown);
+  window.visualViewport?.addEventListener('resize', followKeyboard);
+  window.visualViewport?.addEventListener('scroll', followKeyboard);
 }

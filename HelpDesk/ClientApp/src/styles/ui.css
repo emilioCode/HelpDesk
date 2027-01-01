@@ -249,3 +249,138 @@
 .hd-view-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 /* On the phone the header is a column: the switch keeps its own width. */
 @media (max-width: 767px) { .hd-view-switch { align-self: flex-start; margin-left: 0; } }
+
+/* ---- The forms of the redesign (ui/README.md). Everything here is opt-in: nothing changes a screen that does not ask for it. ---- */
+
+/* Standard field: ".form-group.hd-field" (the sign-in screen has its own ".hd-field", without ".form-group"). */
+.form-group.hd-field { min-width: 0; margin: 0; }
+.form-group.hd-field > label, .form-group.hd-field > legend { float: none; width: auto; margin: 0; padding: 0; border: 0; font: 600 14px/1.35 var(--font-primary); color: var(--ink); }
+.form-group.hd-field > legend { margin-bottom: 6px; }
+.form-group.hd-field > label[data-required]::after { content: none; }
+.form-group.hd-field .hd-mark { color: var(--danger); }
+.form-group.hd-field .form-control { width: 100%; min-width: 0; height: 48px; min-height: 48px; padding: 0 12px; font-size: 16px; line-height: 1.4; }
+.form-group.hd-field textarea.form-control { height: auto; min-height: 96px; padding: 12px; resize: vertical; }
+.form-group.hd-field input[type="file"].form-control { height: auto; padding: 9px 12px; }
+.form-group.hd-field .form-control[aria-invalid="true"] { border-color: var(--danger); }
+.form-group.hd-field > .hd-help, .form-group.hd-field > .hd-error, .form-group.hd-field > .field-error { display: block; margin: 0; font-size: 13px; line-height: 1.4; }
+.form-group.hd-field > .field-error { color: var(--danger); }
+fieldset.form-group.hd-field { display: block; padding: 0; border: 0; }
+fieldset.form-group.hd-field > .hd-help, fieldset.form-group.hd-field > .field-error, fieldset.form-group.hd-field > .hd-error { margin-top: 6px; }
+
+/* One of a few, as buttons: native radios, so the arrows and one Tab stop come with them. */
+.hd-options-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.form-group label.hd-option { position: relative; display: inline-flex; margin: 0; }
+.hd-option > input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hd-option > span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: 400 14px/1.2 var(--font-primary); pointer-events: none; }
+.hd-option > input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--surface); font-weight: 600; }
+.hd-option > input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-option > input:disabled { cursor: not-allowed; }
+.hd-option > input:disabled + span { background: var(--head); color: var(--muted); }
+.hd-option > input:disabled:checked + span { border-color: var(--muted); background: var(--muted); color: var(--surface); }
+[aria-invalid="true"] .hd-option > input:not(:checked) + span { border-color: var(--danger); }
+@media (forced-colors: active) { .hd-option > input:checked + span { outline: 3px solid Highlight; outline-offset: -4px; } }
+
+/* A switch as a field: the card of the design around the switch of above. The whole card can be pressed. */
+.form-group.hd-field.hd-switch-row, .hd-form-grid > .form-group.hd-field.hd-switch-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.form-group.hd-field.hd-switch-row > label { grid-column: 1; grid-row: 1; font-size: 15px; }
+.form-group.hd-field.hd-switch-row > label::before { content: ""; position: absolute; inset: 0; }
+.form-group.hd-field.hd-switch-row > input.hd-switch { grid-column: 2; grid-row: 1 / span 2; z-index: 1; width: 52px; height: 32px; margin: 0; }
+.form-group.hd-field.hd-switch-row > input.hd-switch::before { width: 24px; height: 24px; }
+.form-group.hd-field.hd-switch-row > input.hd-switch:checked::before { transform: translateX(20px); }
+.form-group.hd-field.hd-switch-row > .hd-help, .form-group.hd-field.hd-switch-row > .hd-error { grid-column: 1; }
+.form-group.hd-field.hd-switch-row > .field-error { grid-column: 1 / -1; }
+.form-group.hd-field.hd-switch-row > input.hd-switch[aria-invalid="true"] { border-color: var(--danger); }
+
+/* A titled group of fields, and fields that stay side by side also on the phone */
+.hd-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hd-section > h3 { margin: 0; font: 700 15px/1.35 var(--font-primary); color: var(--ink); }
+.hd-section > h3 + .hd-help { margin-top: -12px; font-size: 13px; }
+.hd-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.hd-row-3-1 { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+.hd-row-1-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.hd-form-grid > .hd-row { grid-column: 1 / -1; }
+
+/* The sections of a long form: a column at the side on the desktop, a strip on top on the phone. The current one has
+   aria-current="true" (a jump) or aria-selected="true" (a tab). */
+.hd-with-index { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hd-index { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.hd-index > * { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink); font: 500 15px/1.3 var(--font-primary); text-align: left; cursor: pointer; }
+.hd-index > [aria-current="true"], .hd-index > [aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
+.hd-index > :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hd-index-count { color: var(--muted); font-size: 12px; font-weight: 400; }
+@media (min-width: 768px) {
+  .hd-with-index { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .hd-index { position: sticky; top: 0; flex-direction: column; overflow: visible; border: 0; }
+  .hd-index > * { border: 0; border-radius: var(--radius-sm); font-size: 14px; }
+  .hd-index > [aria-current="true"], .hd-index > [aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+}
+
+/* Photo or logo of a record (hd-photo-field) */
+.hd-photo-field { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.hd-photo-preview { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); color: var(--accent); font: 700 20px/1 var(--font-primary); }
+.hd-photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+/* legacy-base.css shows every file field, hidden or not. */
+.hd-photo-field input[type="file"] { display: none; }
+.hd-photo-field .hd-btn { min-height: 44px; }
+.hd-photo-field .hd-photo-remove:not(:disabled) { color: var(--danger); }
+
+/* ---- Windows of a format (hd-dialog format="panel|wide|sheet"), on a <dialog> or on a .modal (overPage) ----
+   The window is a clear layer over the screen and .hd-dialog-box is what is seen. The more specific selectors are because
+   legacy-base.css and compat.css load after this file. --hd-keyboard: see page-behaviors.ts. */
+dialog.hd-dialog.hd-win { position: fixed; inset: 0 0 auto 0; width: 100%; max-width: none; height: calc(100dvh - var(--hd-keyboard, 0px)); max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.modal.fade.hd-win { bottom: var(--hd-keyboard, 0px); overflow: hidden; }
+.hd-win > .hd-dialog-box { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; padding: 0; background: var(--surface); color: var(--ink); font-family: var(--font-primary); text-align: left; }
+.hd-win > .hd-dialog-box > .hd-dialog-head { flex: none; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.hd-win > .hd-dialog-box > .hd-dialog-head .hd-dialog-title { font-size: 18px; }
+.hd-win > .hd-dialog-box > .hd-dialog-head .hd-dialog-text { margin-top: 2px; font-size: 13px; }
+.hd-win-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); cursor: pointer; }
+.hd-win-back:focus-visible { outline: 2px solid var(--accent); }
+.hd-win > .hd-dialog-box > .hd-dialog-head .hd-btn { min-height: 44px; margin: 0; }
+.hd-win > .hd-dialog-box > .hd-dialog-head .hd-dialog-cross { width: 44px; height: 44px; margin: 0; }
+.hd-win > .hd-dialog-box > .hd-dialog-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 24px; min-height: 0; margin: 0; padding: 20px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.hd-win > .hd-dialog-box > .hd-dialog-body::after { content: none; }
+.hd-win > .hd-dialog-box > .hd-dialog-body > * { flex-shrink: 0; }
+.hd-win > .hd-dialog-box > .hd-dialog-foot { flex: none; gap: 10px; margin: 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.hd-win > .hd-dialog-box > .hd-dialog-foot:not(:has(button, a)) { display: none; }
+.hd-win > .hd-dialog-box > .hd-dialog-foot > hd-loading { display: contents; }
+.hd-win > .hd-dialog-box > .hd-dialog-foot .hd-btn { flex: 1 1 0; min-height: 48px; margin: 0; font-size: 15px; }
+.hd-win-panel > .hd-dialog-box > .hd-dialog-foot .hd-btn-primary, .hd-win-sheet > .hd-dialog-box > .hd-dialog-foot .hd-btn-primary { flex-grow: 2; }
+
+@media (max-width: 767px) {
+  .hd-win-panel > .hd-dialog-box > .hd-dialog-head .hd-dialog-cross, .hd-win-wide > .hd-dialog-box > .hd-dialog-head .hd-dialog-cross { display: none; }
+  .hd-win-sheet > .hd-dialog-box { top: auto; max-height: calc(100% - 24px); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .hd-win-sheet > .hd-dialog-box::before { content: ""; flex: none; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 2px; background: var(--line-strong); }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-head { padding-top: 4px; border-bottom: 0; }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-body { padding: 4px 16px 16px; gap: 14px; }
+}
+@media (min-width: 768px) {
+  .hd-win-back { display: none; }
+  .hd-win > .hd-dialog-box > .hd-dialog-head { align-items: flex-start; padding: 20px 16px 16px 28px; }
+  .hd-win > .hd-dialog-box > .hd-dialog-head .hd-dialog-title { font-size: 22px; }
+  .hd-win > .hd-dialog-box > .hd-dialog-head .hd-dialog-text { margin-top: 4px; font-size: 14px; }
+  .hd-win > .hd-dialog-box > .hd-dialog-body { padding: 24px 28px; }
+  .hd-win > .hd-dialog-box > .hd-dialog-foot { padding: 16px 28px; }
+  .hd-win > .hd-dialog-box > .hd-dialog-foot .hd-btn, .hd-win > .hd-dialog-box > .hd-dialog-foot .hd-btn-primary { flex: none; }
+  .hd-win-panel > .hd-dialog-box { left: auto; width: 560px; max-width: 100%; box-shadow: -12px 0 32px #0A101C2E; }
+  .hd-win-panel.hd-win-lg > .hd-dialog-box { width: 820px; }
+  .hd-win-wide > .hd-dialog-box { inset: 24px 16px; max-width: 1080px; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 24px 64px #0A101C40; }
+  .hd-win-wide > .hd-dialog-box > .hd-dialog-head .hd-dialog-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+  .hd-win-wide > .hd-dialog-box > .hd-dialog-head .hd-dialog-text { margin: 0; }
+  .hd-win-sheet > .hd-dialog-box { inset: 16px; height: fit-content; max-width: 520px; max-height: calc(100% - 32px); margin: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 24px 64px #0A101C40; }
+  .hd-win-sheet.hd-win-lg > .hd-dialog-box { max-width: 720px; }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-head { padding: 14px 12px 8px 24px; border-bottom: 0; }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-head .hd-dialog-title { align-self: center; font-size: 20px; line-height: 44px; }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-body { padding: 8px 24px 20px; gap: 14px; }
+  .hd-win-sheet > .hd-dialog-box > .hd-dialog-foot { padding: 14px 24px; }
+  /* The assistant stays over the buttons of a window of the page, not on them. */
+  body:has(.modal.hd-win.in) .hd-fab { bottom: 92px; }
+}
+/* As with the older windows: from here there is room for the chat beside a window of the page. */
+@media (min-width: 1200px) {
+  body:has(.hd-chat) .modal.hd-win-panel > .hd-dialog-box { right: 402px; max-width: calc(100% - 402px); }
+  body:has(.hd-chat) .modal.hd-win-wide > .hd-dialog-box { right: 402px; }
+}
+/* On the phone the buttons are at the bottom: the toasts go to the top. */
+@media (max-width: 600px) {
+  html body:has(.hd-win[open]) .hd-toasts, html body:has(.modal.hd-win.in) .hd-toasts { top: 16px; bottom: auto; }
+}
