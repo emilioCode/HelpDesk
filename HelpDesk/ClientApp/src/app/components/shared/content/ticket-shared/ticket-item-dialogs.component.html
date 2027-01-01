@@ -1,6 +1,6 @@
 <!-- Edit a part used -->
 <hd-dialog dialogId="modalclient3" format="sheet" title="Editar parte" (dismissed)="closeParts.emit()">
-  <div [formGroup]="partEdit.group">
+  <div [formGroup]="partEdit.group" style="display: contents">
     <div class="hd-row hd-row-1-2">
       <div class="form-group hd-field">
         <label for="parte-cantidad">Cantidad</label>
@@ -30,7 +30,7 @@
 
 <!-- Edit a device -->
 <hd-dialog dialogId="modalclient5" format="sheet" title="Editar equipo" (dismissed)="closeDevices.emit()">
-  <div [formGroup]="deviceEdit.group">
+  <div [formGroup]="deviceEdit.group" style="display: contents">
     <div class="form-group hd-field">
       <label for="equipo-descripcion">Descripción</label>
       <input id="equipo-descripcion" type="text" class="form-control" autocomplete="off" data-autofocus formControlName="descripcion">
