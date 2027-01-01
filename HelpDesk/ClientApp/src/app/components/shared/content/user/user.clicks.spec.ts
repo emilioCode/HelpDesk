@@ -141,7 +141,7 @@ describe('UserComponent, pressing the buttons', () => {
   it('offers the roles as option buttons, and keeps the chosen one by its name', () => {
     const s = open(); edit(s, 'Carlos Ramírez');
     const radios = Array.from(s.element.querySelectorAll<HTMLInputElement>('input[type=radio]'));
-    expect(radios.map(r => r.parentElement!.textContent!.trim())).toEqual(['Administrador', 'Moderador', 'Técnico']);
+    expect(radios.map(r => r.parentElement!.textContent!.trim())).toEqual(['Técnico', 'Moderador', 'Administrador']);
     expect(radios.find(r => r.checked)!.dataset['role']).toBe('TECNICO');
     press(s, '[data-role=MODERADOR]');
     expect(s.component.form.value.acceso).toBe('MODERADOR');

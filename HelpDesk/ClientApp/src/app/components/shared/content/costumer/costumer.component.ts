@@ -24,7 +24,9 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: [
       '.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }',
-      '.hd-window-form { display: contents; }'
+      '.hd-window-form { display: contents; }',
+      // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
+      '.hd-field { position: relative; }'
     ],
     imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
 })

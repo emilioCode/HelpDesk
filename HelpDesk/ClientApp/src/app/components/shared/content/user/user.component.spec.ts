@@ -77,7 +77,7 @@ describe('UserComponent', () => {
     it('offers only the roles up to the one of the person', () => {
       const s = open();
       s.component.fillModal('add', {}); s.answer('Business/2', []);
-      expect(s.component.levels.map((l: any) => l.name)).toEqual(['ADMINISTRADOR', 'MODERADOR', 'TECNICO']);
+      expect(s.component.levels.map((l: any) => l.name)).toEqual(['TECNICO', 'MODERADOR', 'ADMINISTRADOR']);
     });
 
     it('disables the whole form when the window asks to disable', () => {

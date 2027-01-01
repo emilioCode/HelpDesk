@@ -24,6 +24,8 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
     styles: [
       '.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }',
       '.hd-window-form { display: contents; }',
+      // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
+      '.hd-field { position: relative; }',
       '.hd-account.text-success { color: var(--done-fg); }',
       '.hd-account.text-warning { color: var(--prog-fg); }',
       '.hd-account .form-control-feedback { position: static; display: inline-block; width: auto; height: auto; line-height: inherit; color: inherit; }'
@@ -216,7 +218,8 @@ export class UserComponent implements OnInit, OnDestroy {
     if(this.service.getUser().acceso != this.service.roles.root && option != 'add') this.form.get('cuentaUsuario').disable();
     this.rewind();
     this.getBusiness(this.service.getUser().id);
-    this.levels = this.service.levels.filter(l=>l.value <= this.service.getLevel(this.service.getUser().acceso));
+    // From the role with the least access to the one with the most, as in the design.
+    this.levels = this.service.levels.filter(l=>l.value <= this.service.getLevel(this.service.getUser().acceso)).sort((a, b) => a.value - b.value);
 
     this.renderHTML1='';
     this.renderHTML2='';
