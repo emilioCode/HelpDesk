@@ -19,6 +19,18 @@ namespace HelpDesk.Core.Services
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
         }
+        // The active technicians of the company of the signed-in user, with or without orders. For moderators and above.
+        public IEnumerable<EventTechnician> GetTechnicians()
+        {
+            _currentUser.RequireLevel(RoleLevel.Moderator);
+            var companyId = _currentUser.CompanyId;
+            return _unitOfWork.UserRepository.Query()
+                .Where(u => u.IdEmpresa == companyId && u.Acceso == Roles.Technician && u.Habilitado == true)
+                .OrderBy(u => u.Nombre).ThenBy(u => u.Id)
+                .Select(u => new EventTechnician { id = u.Id, nombre = u.Nombre })
+                .ToList();
+        }
+
         public async Task<IEnumerable<Event>> GetEvent(int userId)
         {
             userId = _currentUser.ResolveUserId(userId);

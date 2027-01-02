@@ -13,6 +13,13 @@ namespace HelpDesk.Core.CustomEntities
         public string acceso { get; set; }
     }
 
+    // One row of the calendar by technician.
+    public class EventTechnician
+    {
+        public int id { get; set; }
+        public string nombre { get; set; }
+    }
+
     // What the calendar shows of the customer of an order.
     public class EventCustomer
     {
