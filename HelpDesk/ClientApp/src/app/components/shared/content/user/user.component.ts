@@ -16,6 +16,7 @@ import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
+import { FieldInSightDirective } from '../../field-in-sight.directive';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 @Component({
     selector: 'app-user',
@@ -30,7 +31,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       '.hd-account.text-warning { color: var(--prog-fg); }',
       '.hd-account .form-control-feedback { position: static; display: inline-block; width: auto; height: auto; line-height: inherit; color: inherit; }'
     ],
-    imports: [HdDialogComponent, HdPhotoFieldComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
+    imports: [HdDialogComponent, HdPhotoFieldComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, FilterPipe]
 })
 export class UserComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -186,10 +187,13 @@ export class UserComponent implements OnInit, OnDestroy {
     return [this.user?.nombre, this.user?.acceso && this.roleName(this.user.acceso)].filter(Boolean).join(' · ');
   }
 
-  // A window opens at its beginning, not where the last one was left.
+  // A window opens at its beginning, not where the last one was left. It is still hidden here (it is shown after this press), and a
+  // hidden box keeps the place it had: so it is moved once it is on screen.
   private rewind() {
-    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
-    if (body) { body.scrollTop = 0; }
+    setTimeout(() => {
+      const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+      if (body) { body.scrollTop = 0; }
+    });
   }
 
   // After saving, the window closes without asking and the list is loaded again.

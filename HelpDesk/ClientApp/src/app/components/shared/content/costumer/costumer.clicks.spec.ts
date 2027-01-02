@@ -22,6 +22,38 @@ describe('CostumerComponent, pressing the buttons', () => {
   installPageBehaviors();
   afterEach(() => vi.restoreAllMocks());
 
+  it('opens at the top: what was scrolled before is undone once the window is on screen', async () => {
+    const s = open();
+    const window_ = s.element.querySelector<HTMLElement>('#modal-default')!;
+    const body = window_.querySelector<HTMLElement>('.hd-dialog-body')!;
+    let top = 200;
+    Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => top, set: (value: number) => { if (window_.style.display === 'block') top = value; } });
+    rowOf(s, 'Farmacia San Rafael').querySelector<HTMLElement>('a.btn-link')!.click(); s.detect(); s.answer('Business/2', []);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(top).toBe(0);
+  });
+
+  // Where things end up needs a real layout: that is checked in a browser. Here the places are given.
+  it('brings a field reached with Tab, or pressed, whole above the foot', () => {
+    const s = open();
+    press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();
+    const body = s.element.querySelector<HTMLElement>('#modal-default .hd-dialog-body')!;
+    const control = body.querySelector<HTMLElement>('[formcontrolname=departamento]')!;
+    const place = (element: Element, top: number, bottom: number) =>
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ top, bottom, height: bottom - top } as DOMRect);
+    place(body, 100, 500);
+    place(control.closest('.form-group')!, 450, 580);
+    let top = 0;
+    Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => top, set: (value: number) => { top = value; } });
+    control.dispatchEvent(new KeyboardEvent('keyup', { key: 'a', bubbles: true }));
+    expect(top).toBe(0);
+    control.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }));
+    expect(top).toBe(84);
+    top = 0;
+    control.click();
+    expect(top).toBe(84);
+  });
+
   it('names the address by the title of its section, without writing it twice', () => {
     const s = open();
     press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();

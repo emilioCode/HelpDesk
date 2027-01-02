@@ -73,7 +73,7 @@
 <!-- Modals -->
 <hd-dialog dialogId="modal-default" format="panel" [overPage]="true" [title]="windowTitle" [text]="windowText"
   [canClose]="canClose" (dismissed)="getCostumers(service.getUser().id,'*')">
-  <form [formGroup]="form" novalidate class="hd-window-form">
+  <form [formGroup]="form" novalidate class="hd-window-form" hdFieldInSight>
     <section class="hd-section">
       <h3>Datos del cliente</h3>
       <div class="hd-form-grid">

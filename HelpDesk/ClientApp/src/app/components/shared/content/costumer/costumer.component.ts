@@ -15,6 +15,7 @@ import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
+import { FieldInSightDirective } from '../../field-in-sight.directive';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 
 @Component({
@@ -28,7 +29,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
       '.hd-field { position: relative; }'
     ],
-    imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FilterPipe]
+    imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, FilterPipe]
 })
 export class CostumerComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -171,10 +172,13 @@ export class CostumerComponent implements OnInit, OnDestroy {
     return this.costumer?.nombre ?? '';
   }
 
-  // A window opens at its beginning, not where the last one was left.
+  // A window opens at its beginning, not where the last one was left. It is still hidden here (it is shown after this press), and a
+  // hidden box keeps the place it had: so it is moved once it is on screen.
   private rewind() {
-    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
-    if (body) { body.scrollTop = 0; }
+    setTimeout(() => {
+      const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+      if (body) { body.scrollTop = 0; }
+    });
   }
 
   fillModal(option='add',object){

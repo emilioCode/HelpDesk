@@ -78,7 +78,7 @@
   [canClose]="canClose" (dismissed)="getUsers(service.getUser().id,'*')">
   <hd-photo-field label="Foto" [name]="user?.nombre" [src]="service.hasImage(user?.image) ? 'data:image/jpeg;base64,' + user.image : null"
     [disabled]="option=='delete'" (picked)="handleFileInput($event)" (removed)="removePhoto()"></hd-photo-field>
-  <form [formGroup]="form" novalidate class="hd-window-form">
+  <form [formGroup]="form" novalidate class="hd-window-form" hdFieldInSight>
     <section class="hd-section">
       <h3>Persona</h3>
       <div class="hd-form-grid">
