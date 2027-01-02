@@ -1,23 +1,28 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener } from '@angular/core';
-import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
+import { NgComponentOutlet } from '@angular/common';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, inject, Injector, viewChild } from '@angular/core';
+import * as signalR from '@microsoft/signalr';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { Calendar, EventContentArg, EventInput } from '@fullcalendar/core';
-import { showModal } from '../../../../ui/page-behaviors';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import esLocale from '@fullcalendar/core/locales/es';
 import { ApiService } from '../../../../services/api.service';
+import { closeHub } from '../../../../services/hub-notices';
+import { PendingWork } from '../../../../services/pending-work.service';
+import { SINGLE_ORDER, SingleOrder } from '../waiting/single-order';
+import { WaitingComponent } from '../waiting/waiting.component';
 import { CalendarEvent, CalendarTechnician, CalendarViewName } from './calendar-view.model';
 import { CalendarFilters, loadFilters, noFilters, saveFilters, StatusKey, STATUSES, TYPES } from './calendar-filters';
-import { addDays, capitalized, daysBetween, mondayOf, MONTHS, spanOf, startOfDay, statusKeyOf, typeKeyOf } from './calendar-helpers';
+import { addDays, capitalized, daysBetween, mondayOf, MONTHS, orderModeOf, spanOf, startOfDay, statusKeyOf, typeKeyOf } from './calendar-helpers';
+import { CalendarDetailComponent } from './views/calendar-detail.component';
 import { CalendarPhoneComponent } from './views/calendar-phone.component';
 import { CalendarTechniciansComponent } from './views/calendar-technicians.component';
 
 const firstOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 
 @Component({
-    imports: [HdLoadingComponent, HdDialogComponent, HdButtonDirective, CalendarPhoneComponent, CalendarTechniciansComponent],
+    imports: [NgComponentOutlet, HdLoadingComponent, HdButtonDirective, CalendarDetailComponent, CalendarPhoneComponent, CalendarTechniciansComponent],
     selector: 'app-calendar',
     templateUrl: './calendar.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -36,7 +41,18 @@ export class CalendarComponent implements OnInit, OnDestroy {
     { name: 'agenda', label: 'Agenda' }
   ];
 
-  selected: { title: string, role: string, who: string, customer: string, description: string, path: string } | null = null;
+  /** The order of the detail. */
+  selected: CalendarEvent | null = null;
+  private detail = viewChild.required(CalendarDetailComponent);
+
+  // The window of an order is the one of the orders screens; it is there while this has what it needs to open (see SingleOrder).
+  readonly orderScreen = WaitingComponent;
+  orderWindow: Injector | null = null;
+  private injector = inject(Injector);
+  private pending = inject(PendingWork);
+  private gone = false;
+
+  hubConnection: signalR.HubConnection;
 
   /** Everything the server sent, as it came. */
   allEvents: CalendarEvent[] = [];
@@ -73,9 +89,25 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.phone = this.isPhone();
     if (this.phone) this.view = 'phone';
     this.getEvents(user.id);
+    this.listen();
   }
 
+  // The notice every screen sends when it saves something of an order, the window opened from here included. All those of the company
+  // count: an order that goes from one technician to another only names the new one.
+  private listen() {
+    this.hubConnection = new signalR.HubConnectionBuilder()
+      .withUrl(this.service.baseUrl + 'hub', { accessTokenFactory: () => this.service.getToken() })
+      .build();
+    this.hubConnection.on('refresh', (component, idEmpresa) => {
+      if (component == 'ticket' && idEmpresa == this.service.getUser()?.idEmpresa) this.refresh();
+    });
+    this.hubConnection.start().catch(err => console.error(err.toString()));
+  }
+
+  // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
+    this.gone = true;
+    closeHub(this.hubConnection);
     this.destroyCalendar();
   }
 
@@ -206,6 +238,9 @@ export class CalendarComponent implements OnInit, OnDestroy {
 
   private listTechnicians() {
     const names = new Map<string, string>();
+    // The one being looked at stays when a change leaves them without orders: the filter does not drop by itself.
+    const inUse = this.technicians.find(t => t.id === this.technicianFilter);
+    if (inUse) names.set(inUse.id, inUse.name);
     this.allEvents.filter(e => !!e.user).forEach(e => names.set(this.technicianId(e), (e.user as any).nombre));
     this.technicians = Array.from(names, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }
@@ -230,25 +265,33 @@ export class CalendarComponent implements OnInit, OnDestroy {
     return (e.user as any)?.nombre ?? 'Sin asignar';
   }
 
-  /** The address of the printable order. */
-  pathOf(e: CalendarEvent): string {
-    const ticket: any = e.ticket;
-    const report = typeKeyOf(e, this.service) === 'onsite' ? 'OrderReport' : ticket.aprobadoPor ? 'OrderReportF' : 'OrderReport1';
-    return this.service.baseUrl + report + '?value=' + ticket.noSecuencia + '-' + ticket.idEmpresa;
+  openDetail(event: CalendarEvent) {
+    this.selected = event;
+    this.cd.detectChanges();
+    this.detail().open();
   }
 
-  openDetail(event: CalendarEvent) {
-    const user: any = event.user;
-    this.selected = {
-      title: event.title,
-      role: user?.acceso ?? 'Técnico',
-      who: this.technicianName(event),
-      customer: event.customer?.nombre ?? '',
-      description: (event.ticket as any).descripcion ?? '',
-      path: this.pathOf(event)
+  /** The window of the order, over the calendar, with the rules of the screen of each role. */
+  async openOrder(event: CalendarEvent) {
+    const mode = orderModeOf(event, this.service);
+    if (!mode) return;
+    const opener = document.activeElement as HTMLElement | null;
+    // The window of the order before may still be saving.
+    await this.pending.settled();
+    if (this.gone) return;
+    const order: SingleOrder = {
+      mode,
+      number: String((event.ticket as any).noSecuencia),
+      closed: () => {
+        if (this.gone || this.orderWindow !== window_) return;
+        this.orderWindow = null;
+        this.cd.detectChanges();
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+      }
     };
+    const window_ = Injector.create({ providers: [{ provide: SINGLE_ORDER, useValue: order }], parent: this.injector });
+    this.orderWindow = window_;
     this.cd.detectChanges();
-    showModal(document.getElementById('exampleModal'));
   }
 
   /** What FullCalendar draws in the view in use. The events themselves are not changed. */
@@ -340,25 +383,58 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.setWeek(date);
   }
 
+  // Only the last answer asked for counts: several notices can arrive together.
+  private asked = 0;
+
   getEvents = (idUser: number) =>{
     const request = {
       id: idUser
     }
-    // Orden de servicio  = /OrderReport?value=20200105-1
-    // Taller             = /OrderReport1?value=20200102-1
-    // Taller (Cerrado)   = /OrderReportF?value=20200103-1
+    const turn = ++this.asked;
     this.service.isLoading = true;
     this.service.post('Event', request)
       .subscribe(res=>{
-        this.today = startOfDay(new Date());
-        this.allEvents = res.data;
-        this.listTechnicians();
-        this.applyFilters();
-        this.redraw();
+        if (turn === this.asked) {
+          this.receive(res.data);
+          this.redraw();
+        }
         this.service.isLoading = false;
       },error => {
         this.service.handleHttpError(error);
         this.service.isLoading = false;
       });
+  }
+
+  // Somebody saved an order: the events are read again and the person stays where they are, with the same view, dates and filters.
+  private refresh() {
+    const turn = ++this.asked;
+    this.service.post('Event', { id: this.service.getUser().id }).subscribe((res: any) => {
+      if (this.gone || turn !== this.asked) return;
+      const day = this.today.getTime();
+      this.receive(res.data);
+      this.updateDetail();
+      // Changing only the events keeps the page where it is scrolled; a new day is drawn again.
+      if (!this.calendar || day !== this.today.getTime()) { this.redraw(); return; }
+      this.cd.detectChanges();
+      this.calendar.setOption('events', this.calendarEvents());
+    }, error => {
+      if (!this.gone && turn === this.asked) this.service.handleHttpError(error);
+    });
+  }
+
+  private receive(events: CalendarEvent[]) {
+    this.today = startOfDay(new Date());
+    this.allEvents = events;
+    this.listTechnicians();
+    this.applyFilters();
+  }
+
+  // The detail shows the order as it is now; it closes when the order is no longer for this person.
+  private updateDetail() {
+    if (!this.selected) return;
+    const id = (this.selected.ticket as any).id;
+    const now = this.allEvents.find(e => (e.ticket as any).id === id);
+    if (now) this.selected = now;
+    else this.detail().close();
   }
 }

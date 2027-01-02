@@ -30,5 +30,5 @@ export const routes: Routes = [
   { path: 'waiting2', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'workshop', title: 'Órdenes de Servicio de Taller pendiente por asignar' } },
   { path: 'waiting3', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, requestType: 'onSite', title: 'Órdenes de Servicio a Domicilio pendiente por asignar' } },
   { path: 'finished', component: WaitingComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 2, mode: 'finished', title: 'Órdenes Completadas' } },
-  { path: 'calendar', component: CalendarComponent, canActivate: [AuthGuard], data: { minLevel: 1 } }
+  { path: 'calendar', component: CalendarComponent, canActivate: [AuthGuard], canDeactivate: [leaveGuard], data: { minLevel: 1 } }
 ];

@@ -107,13 +107,9 @@
 </div>
 
 <!-- The order of the event that was clicked -->
-<hd-dialog dialogId="exampleModal" [format]="phone ? 'panel' : 'dialog'" [title]="selected?.title ?? ''" closeLabel="Ok" [dismissOnBackdrop]="true">
-  @if (selected) {
-    @if (selected.customer) {
-      <p><strong>Cliente:</strong> {{ selected.customer }}</p>
-    }
-    <p><strong>{{ selected.role }}:</strong> {{ selected.who }}</p>
-    <p><strong>Descripción:</strong> {{ selected.description }}</p>
-    <p><a hdButton variant="primary" [href]="selected.path" target="_blank"><i class="fa fa-print"></i> Imprimir</a></p>
-  }
-</hd-dialog>
+<app-calendar-detail [event]="selected" [today]="today" [phone]="phone" (orderOpened)="openOrder($event)" />
+
+<!-- "Abrir orden": the window of the orders screens, over the calendar -->
+@if (orderWindow) {
+  <ng-container *ngComponentOutlet="orderScreen; injector: orderWindow" />
+}

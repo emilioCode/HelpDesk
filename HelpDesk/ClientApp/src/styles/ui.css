@@ -107,6 +107,11 @@
 .hd-cal-undated button { min-width: 0; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: var(--ev-bg); color: var(--ink); font: 400 13px var(--font-primary); text-align: left; cursor: pointer; }
 .hd-cal-undated button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 992px) { .hd-cal-undated { max-width: 300px; } }
+/* The detail of an order is a narrower panel than a form, and the preview of its document as wide as a sheet of paper */
+@media (min-width: 768px) {
+  .hd-win-panel.hd-cal-detail > .hd-dialog-box { width: 420px; }
+  .hd-win-wide.hd-cal-print > .hd-dialog-box { max-width: 860px; }
+}
 
 /* Toggles under an activity: icon plus a word so each one says what it does */
 .hd-toggles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

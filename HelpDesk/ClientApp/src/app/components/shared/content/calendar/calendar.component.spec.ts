@@ -233,21 +233,24 @@ describe('CalendarComponent', () => {
     const window_ = () => openDialogs().at(-1)!;
 
     it('opens the detail of an order full screen, dated or not', () => {
-      const { s } = open([event(), event({ start: null, end: null, title: 'Sin día' })]);
+      const { s } = open([event(), event({ start: null, end: null }, { noSecuencia: 6 })]);
       press(s, '.hd-cp-agenda .hd-cp-card');
-      expect(shownDialog()!.title).toBe('Servicio Taller No.5 | Estado: en Proceso');
+      expect(shownDialog()!.title).toBe('Orden No.5');
       expect(window_().classList).toContain('hd-win-panel');
       press(s, '.hd-win-back');
       expect(shownDialog()).toBeNull();
       press(s, '.hd-cp-undated .hd-cp-card');
-      expect(shownDialog()!.title).toBe('Sin día');
+      expect(shownDialog()!.title).toBe('Orden No.6');
     });
 
-    it('keeps the detail a small window on a wide screen', () => {
-      resize(1200);
-      const { c } = open();
-      click(c, c.events[0]);
-      expect(window_().classList).not.toContain('hd-win-panel');
+    it('previews the document full screen, over the detail', () => {
+      const { s } = open();
+      press(s, '.hd-cp-agenda .hd-cp-card');
+      press(s, 'Imprimir', 'dialog[open]');
+      expect(shownDialog()).toEqual({ title: 'Vista previa', text: 'Ingreso de equipos a taller', buttons: ['Volver', 'Imprimir o PDF'] });
+      expect(window_().classList).toContain('hd-win-wide');
+      press({ ...s, element: window_() }, '.hd-win-back');
+      expect(shownDialog()!.title).toBe('Orden No.5');
     });
 
     it('moves between weeks', () => {
@@ -305,13 +308,6 @@ describe('CalendarComponent', () => {
     });
   });
 
-  describe('the address of the printable order', () => {
-    const pathOf = (over: any) => { const { c } = open(); return c.pathOf(event({}, over) as any); };
-    it('is the order of service for an order on site', () => expect(pathOf({ tipoSolicitud: 'Servicio a Domicilio' })).toBe('http://app/OrderReport?value=5-1'));
-    it('is the workshop order while it is not approved', () => expect(pathOf({ aprobadoPor: null })).toBe('http://app/OrderReport1?value=5-1'));
-    it('is the closed workshop order once approved', () => expect(pathOf({ aprobadoPor: 'Ana' })).toBe('http://app/OrderReportF?value=5-1'));
-  });
-
   describe('orders without dates', () => {
     it('are in their own tray, not on today', () => {
       const { s, c } = open([unassigned({ start: null, end: null, title: 'Sin día' }), event()]);
@@ -324,7 +320,7 @@ describe('CalendarComponent', () => {
     it('open their detail from the tray', () => {
       const { s } = open([event({ start: null, end: null })]);
       press(s, 'En proceso · Carlos', '.hd-cal-undated');
-      expect(shownDialog()!.title).toBe('Servicio Taller No.5 | Estado: en Proceso');
+      expect(shownDialog()!.title).toBe('Orden No.5');
     });
 
     it('say there are none', () => {
@@ -389,7 +385,7 @@ describe('CalendarComponent', () => {
       const { c } = open([event({ customer })]);
       expect(inputs(c)[0].title).toBe('No.5 Clínica Norte');
       click(c, c.events[0]);
-      expect(detail()).toContain('Cliente: Clínica Norte');
+      expect(detail()).toContain('ClienteClínica Norte');
     });
 
     it('is not needed', () => {
@@ -404,16 +400,15 @@ describe('CalendarComponent', () => {
     it('says who has the order and what it is about', () => {
       const { c } = open();
       click(c, c.events[0]);
-      expect(detail()).toContain('TECNICO: Carlos Ramírez');
-      expect(detail()).toContain('Descripción: Laptop dañada');
-      expect(openDialogs().at(-1)!.querySelector('a')!.getAttribute('href')).toBe('http://app/OrderReport1?value=5-1');
+      expect(detail()).toContain('TécnicoCarlos Ramírez');
+      expect(detail()).toContain('DescripciónLaptop dañada');
     });
 
     it('opens for an order without a technician', () => {
       const { c } = open([unassigned()]);
       click(c, c.events[0]);
-      expect(shownDialog()!.title).toBe('Servicio Taller No.5 | Estado: en Proceso');
-      expect(detail()).toContain('Técnico: Sin asignar');
+      expect(shownDialog()!.title).toBe('Orden No.5');
+      expect(detail()).toContain('TécnicoSin asignar');
     });
   });
 
