@@ -121,4 +121,4 @@ export async function openApp(url: string, user: any = USERS.admin, extra: Provi
 export type App = Awaited<ReturnType<typeof openApp>>;
 
 export const orderWindow = (app: App) => app.element.querySelector<HTMLElement>('app-waiting #modal-default');
-export const openOrder = (app: App) => orderWindow(app)?.classList.contains('in') ? orderWindow(app)!.querySelector('.modal-title u')!.textContent : null;
+export const openOrder = (app: App) => orderWindow(app)?.classList.contains('in') ? orderWindow(app)!.querySelector('.hd-dialog-title')!.textContent!.trim().replace(/^(Orden No\.|Nueva orden)/, '') : null;

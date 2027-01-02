@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { installPageBehaviors } from '../ui/page-behaviors';
 import { App, openApp, openOrder } from '../testing/app-testing';
 import { page, press, typeIn, USERS, reply, shownDialog } from '../testing/screen-testing';
+import { chooseType } from '../testing/orders-testing';
 
 // Nothing half done is lost: leaving by the chat, by the menu or by the browser asks first.
 
@@ -30,7 +31,7 @@ const typing = (selector: string, text: string) => {
   const field = app.element.querySelector<HTMLInputElement>(selector)!;
   field.value = text; field.dispatchEvent(new Event('input', { bubbles: true })); app.detect();
 };
-const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + table + ' th:not([hidden]) a.btn-link')!.click(); app.detect(); };
+const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + table + ' th:not([hidden]) button.btn-link')!.click(); app.detect(); };
 
 // Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
 describe('work in progress', { timeout: 30000 }, () => {
@@ -182,7 +183,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       await app.go('/ticket?q=Bufete&orden=5');
       expect(dialog()).toBeNull();
       expect(value(ACTIVITY)).toBe('a medias');
-      press(app, 'Cerrar', W + '.modal-footer');
+      press(app, 'Cerrar', W + '.hd-dialog-foot');
       await app.pause();
       expect(dialog()).toBeNull();
       expect(app.router.url).toBe('/ticket?q=Bufete');
@@ -442,14 +443,14 @@ describe('work in progress', { timeout: 30000 }, () => {
       app = await openApp('/ticket?orden=5');
       plus('.hd-devices');
       expect(app.pending.atRisk).toBe(false);
-      typeIn(app, W + '.hd-devices [formcontrolname=marca]', 'Lenovo');
+      typeIn(app, '#modalclient5 [formcontrolname=marca]', 'Lenovo');
       await leave();
       // The window refuses it: the rest of the device is missing.
       expect(app.notify).toHaveBeenCalledWith(app.service.messages.titleRequiredFields, app.service.messages.deviceDataRequired, 'info');
       expect(dialog()!.textContent).toContain('No se pudo guardar');
       press(app, 'Entendido');
-      expect(value(W + '.hd-devices [formcontrolname=marca]')).toBe('Lenovo');
-      for (const [name, text] of [['descripcion', 'Laptop'], ['fallaReportada', 'No enciende'], ['modelo', 'E14'], ['noSerial', 'SN1']]) { typeIn(app, W + `.hd-devices [formcontrolname=${name}]`, text); }
+      expect(value('#modalclient5 [formcontrolname=marca]')).toBe('Lenovo');
+      for (const [name, text] of [['descripcion', 'Laptop'], ['fallaReportada', 'No enciende'], ['modelo', 'E14'], ['noSerial', 'SN1']]) { typeIn(app, `#modalclient5 [formcontrolname=${name}]`, text); }
       await leave();
       await app.save('Device/PostOne', 500);
       expect(app.router.url).toBe('/ticket?orden=5');
@@ -473,7 +474,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       expect(app.router.url).toBe('/costumer');
     });
 
-    it('a saved part or device changed in its own window', async () => {
+    it('a saved part changed in its card', async () => {
       const part = { id: 7, cantidad: 2, noSerial: 'LCD-1', descripcion: 'Pantalla' };
       const device = { id: 5, descripcion: 'Laptop', fallaReportada: 'No enciende', marca: 'Lenovo', modelo: 'E14', noSerial: 'SN1' };
       app = await openApp('/ticket');
@@ -482,9 +483,9 @@ describe('work in progress', { timeout: 30000 }, () => {
       app.http.expectOne(r => r.url.includes('/Part/')).flush([part]);
       app.http.expectOne(r => r.url.includes('/Device/')).flush([device]);
       await app.settle();
-      app.element.querySelector<HTMLElement>('[data-target="#modalclient3"]')!.click(); app.detect();
+      app.element.querySelector<HTMLElement>(W + '.parts-edit')!.click(); app.detect();
       expect(app.pending.atRisk).toBe(false);
-      typeIn(app, '#modalclient3 [formcontrolname=descripcion]', 'Pantalla nueva');
+      typeIn(app, W + '.parts-editing [formcontrolname=descripcion]', 'Pantalla nueva');
       expect(app.pending.atRisk).toBe(true);
       await leave();
       expect(await app.save('Part/Put')).toMatchObject({ id: 7, descripcion: 'Pantalla nueva' });
@@ -511,9 +512,9 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
     const fill = () => {
       typeIn(app, W + '[formcontrolname=idCliente]', '2');
-      typeIn(app, W + '[formcontrolname=tipoSolicitud]', 'Servicio a Domicilio');
+      chooseType(app, 'Servicio a Domicilio', 'app-waiting #modal-default');
       typeIn(app, W + '[formcontrolname=tipoServicio]', 'Renta');
-      typeIn(app, W + 'input[placeholder="Falla Reportada"]', 'No enciende');
+      typeIn(app, W + '[placeholder="Falla Reportada"]', 'No enciende');
     };
 
     it('empty has nothing to lose', async () => {
@@ -545,10 +546,10 @@ describe('work in progress', { timeout: 30000 }, () => {
 
     it('of the workshop goes with its devices, and leaves only when they are saved too', async () => {
       typeIn(app, W + '[formcontrolname=idCliente]', '2');
-      typeIn(app, W + '[formcontrolname=tipoSolicitud]', 'Servicio Taller');
+      chooseType(app, 'Servicio Taller', 'app-waiting #modal-default');
       typeIn(app, W + '[formcontrolname=tipoServicio]', 'Renta');
       plus('.hd-devices');
-      for (const name of ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial']) { typeIn(app, W + `.hd-devices [formcontrolname=${name}]`, 'x'); }
+      for (const name of ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial']) { typeIn(app, `#modalclient5 [formcontrolname=${name}]`, 'x'); }
       await menu('Clientes');
       press(page(), 'Guardar y seguir', 'dialog.hd-leave[open]');
       await app.pause();

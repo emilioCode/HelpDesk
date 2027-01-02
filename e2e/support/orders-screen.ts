@@ -49,12 +49,12 @@ export class OrdersScreen {
     await this.row(order).locator('a.btn-link').click();
     await ready;
     await expect(this.window.getByRole('heading', { name: `Orden No.${order.number}` })).toBeVisible();
-    await expect(this.window.locator('.modal-footer hd-loading .hd-loading')).toBeHidden();
+    await expect(this.window.locator('.hd-dialog-foot hd-loading .hd-loading')).toBeHidden();
   }
 
   async close(): Promise<void> {
     // The cross of the window is called "Cerrar" too: this is the button at the bottom.
-    await this.window.locator('.modal-footer').getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await this.window.locator('.hd-dialog-foot').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(this.window).toBeHidden();
   }
 
@@ -64,17 +64,23 @@ export class OrdersScreen {
   }
 
   async tab(name: 'General' | 'Actividades' | 'Partes utilizadas'): Promise<void> {
-    await this.window.getByRole('link', { name, exact: true }).click();
+    // A tab also says how many it holds.
+    await this.window.getByRole('tab', { name: new RegExp(`^${name}( \\d+)?$`) }).click();
   }
 
-  // The group of the window that has this label: its fields are not tied to their labels.
+  // The field of the group of the window that has this label (the label of a required one also has its mark).
   field(label: string): Locator {
     return this.general.locator('.form-group:not(:has(.form-group))').filter({ has: this.page.locator('label', { hasText: label }) })
-      .locator('input, select').first();
+      .locator('input, select, textarea').first();
   }
 
   get state(): Locator {
-    return this.field('Estado:');
+    return this.field('Estado');
+  }
+
+  // The window to add a device (the same one edits it).
+  get deviceWindow(): Locator {
+    return this.page.locator('#modalclient5');
   }
 
   deviceRow(serial: string): Locator {
@@ -83,6 +89,10 @@ export class OrdersScreen {
 
   partRow(serial: string): Locator {
     return this.parts.locator('tbody tr').filter({ hasText: serial });
+  }
+
+  get editingPart(): Locator {
+    return this.parts.locator('tbody tr.parts-editing');
   }
 
   get addingPart(): Locator {

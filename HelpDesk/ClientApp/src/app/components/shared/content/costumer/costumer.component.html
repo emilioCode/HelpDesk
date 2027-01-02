@@ -71,81 +71,78 @@
 <!-- /.content -->
 
 <!-- Modals -->
-<div class="modal fade" id="modal-default" data-backdrop="static" data-keyboard="false">
-  <div class="modal-dialog ">
-    <div class="modal-content">
-      <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" (click)='getCostumers(this.service.getUser().id,"*")' >
-          <span aria-hidden="true">&times;</span></button>
-        <!-- <h4 class="modal-title">Default Modal</h4> -->
-        <h4 class="modal-title" *ngIf="option=='add'"><b>Nuevo Cliente</b></h4>
-        <h4 class="modal-title" *ngIf="option=='edit'"><b>Cliente</b></h4>
-        <h4 class="modal-title" *ngIf="option=='delete'"><b>¿Seguro que desea deshabilitar este Cliente?</b></h4>
-      </div>
-      <div class="modal-body">
-        
-        <!---->
-        <form [formGroup]="form" novalidate>
-        <div class="hd-form-grid">
-        <h6 class="hd-form-section">Datos del cliente</h6>
-        <div class="form-group hd-col-8">
-          <label for="razonSocial">Nombre completo:</label>
-          <input type="text" class="form-control" placeholder="Nombre" formControlName="nombre">
+<hd-dialog dialogId="modal-default" format="panel" [overPage]="true" [title]="windowTitle" [text]="windowText"
+  [canClose]="canClose" (dismissed)="getCostumers(service.getUser().id,'*')">
+  <form [formGroup]="form" novalidate class="hd-window-form" hdFieldInSight>
+    <section class="hd-section">
+      <h3>Datos del cliente</h3>
+      <div class="hd-form-grid">
+        <div class="form-group hd-field hd-col-12">
+          <label>Nombre completo</label>
+          <input type="text" class="form-control" placeholder="Ej.: Farmacia San Rafael" formControlName="nombre">
         </div>
-        <div class="form-group hd-col-4">
-          <label for="razonSocial">Rnc:</label>
-          <input type="text" class="form-control" placeholder="Rnc" formControlName="rnc">
+        <div class="form-group hd-field hd-col-6">
+          <label>RNC o cédula</label>
+          <input type="text" class="form-control" placeholder="000-0000000-0" formControlName="rnc">
+          <small class="hd-help">Sin guiones también vale.</small>
         </div>
-        <h6 class="hd-form-section">Contacto</h6>
-        <div class="form-group hd-col-5">
-          <label for="correo">Contacto</label>
-          <input type="text" class="form-control" placeholder="Contacto" formControlName="contacto">
+        <div class="form-group hd-field hd-col-6">
+          <label>Departamento</label>
+          <input type="text" class="form-control" placeholder="Ej.: Compras" formControlName="departamento">
         </div>
-        <div class="form-group hd-col-4">
-          <label for="correo">Teléfono</label>
-          <input type="text" class="form-control" placeholder="Teléfono" formControlName="telefono">
-        </div>
-        <div class="form-group hd-col-3">
-          <label for="correo">Extensión</label>
-          <input type="text" class="form-control" placeholder="Extensión" formControlName="extension">
-        </div>
-        <div class="form-group hd-col-6">
-          <label for="correo">Correo Electrónico</label>
-          <input type="text" class="form-control" placeholder="Correo Electrónico" formControlName="correo">
-        </div>
-        <div class="form-group hd-col-6">
-          <label for="dpt">Departamento:</label>
-          <input type="text" class="form-control" placeholder="Departamento" formControlName="departamento">
-        </div>
-        <h6 class="hd-form-section">Dirección</h6>
-        <div class="form-group hd-col-12" *ngIf="service.getLevel(service.getUser().acceso) == 4">
-          <label for="rnc">Empresa:</label>
+        <div class="form-group hd-field hd-col-12" *ngIf="service.getLevel(service.getUser().acceso) == 4">
+          <label>Empresa</label>
           <select class="form-control" formControlName="idEmpresa">
             <option value="{{empresa.id}}" *ngFor="let empresa of empresas">{{ empresa.razonSocial }}</option>
           </select>
         </div>
-        <div class="form-group hd-col-12">
-          <label for="Direccion">Dirección</label>
-          <!-- <input type="text" class="form-control" placeholder="Dirección" formControlName="direccion"> -->
-          <textarea id="Direccion" placeholder="Dirección" formControlName="direccion" class="form-control" rows="5"></textarea>
+      </div>
+    </section>
+    <section class="hd-section">
+      <h3>Contacto</h3>
+      <div class="hd-form-grid">
+        <div class="form-group hd-field hd-col-6">
+          <label>Persona de contacto</label>
+          <input type="text" class="form-control" placeholder="Nombre" formControlName="contacto">
+        </div>
+        <div class="form-group hd-field hd-col-6">
+          <label>Correo electrónico</label>
+          <input type="email" class="form-control" placeholder="nombre@empresa.com" formControlName="correo">
         </div>
       </div>
-        </form>
-      <!---->
-
+      <div class="hd-row hd-row-3-1">
+        <div class="form-group hd-field">
+          <label>Teléfono</label>
+          <input type="tel" class="form-control" placeholder="809-555-0100" formControlName="telefono">
+        </div>
+        <div class="form-group hd-field">
+          <label>Ext.</label>
+          <input type="text" class="form-control" placeholder="12" formControlName="extension">
+        </div>
       </div>
-      <div class="modal-footer">
-          <hd-loading [active]="service.isLoading"></hd-loading>
-          <button type="button" class="btn btn-primary" data-dismiss="modal" *ngIf="option=='add'" (click)="add()" [disabled]="form.invalid || !(service.getLevel(service.getUser().acceso) > 1)"><i class="fa fa-fw fa-file-o"></i> Crear</button><!--[disabled]="service.isNullorEmpty(costumer.nombre) || service.isNullorEmpty(costumer.tipo) || !(service.getLevel(service.getUser().acceso) >= 1)"-->
-          <button type="button" class="btn btn-success" data-dismiss="modal" *ngIf="option=='edit'" (click)="edit()" [disabled]="form.invalid || !(service.getLevel(service.getUser().acceso) > 1)"><i class="fa fa-fw fa-save"></i> Guardar</button><!--[disabled]="service.isNullorEmpty(costumer.nombre) || service.isNullorEmpty(costumer.tipo) || !(service.getLevel(service.getUser().acceso) >= 1)"-->
-          <!-- <button type="button" class="btn btn-danger" data-dismiss="modal" *ngIf="option=='delete'" (click)="changeStatusEntidades(id)">Deshabilitar</button> -->
-          <button type="button" class="btn btn-default" data-dismiss="modal" (click)='getCostumers(service.getUser().id,"*")'>Cerrar</button>
-        <!-- <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button> -->
-        <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
+    </section>
+    <section class="hd-section">
+      <h3 id="customer-address-title">Dirección</h3>
+      <div class="form-group hd-field">
+        <!-- One field with the name of its section: the title names it, so no label repeats it. -->
+        <textarea id="customer-address" aria-labelledby="customer-address-title" class="form-control" rows="3" placeholder="Calle, número, sector, ciudad" formControlName="direccion"></textarea>
       </div>
-    </div>
-    <!-- /.modal-content -->
-  </div>
-  <!-- /.modal-dialog -->
-</div>
-<!-- /.modal -->
+    </section>
+    <section class="hd-section hd-status" *ngIf="showsStatus">
+      <h3>Estado</h3>
+      <div class="form-group hd-field hd-switch-row">
+        <input type="checkbox" role="switch" class="hd-switch" id="customer-enabled" formControlName="habilitado">
+        <label for="customer-enabled">Cliente habilitado</label>
+        <small class="hd-help">Lo cambian root y administradores.</small>
+      </div>
+      <div *ngIf="turningOff" hdBroughtInSight>
+        <hd-alert tone="warn">Al guardar, el cliente queda deshabilitado. Sus órdenes se conservan.</hd-alert>
+      </div>
+    </section>
+  </form>
+  <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" (click)="window.dismiss()">{{ canSave ? 'Cancelar' : 'Cerrar' }}</button>
+  <!-- The window closes as it is pressed, without asking: what was typed is on its way. -->
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add' && canSave" (click)="add(); window.close()" [disabled]="form.invalid">Crear cliente</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='edit' && canSave" (click)="edit(); window.close()" [disabled]="form.invalid">Guardar cambios</button>
+</hd-dialog>

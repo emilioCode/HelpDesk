@@ -23,7 +23,7 @@ async function switchAssistant(page: Page, on: boolean): Promise<void> {
   await toggle.press('Space');
   await expect(toggle).toBeChecked({ checked: on });
   const saved = page.waitForResponse(r => /\/api\/Business\/Put\/\d+$/.test(r.url()));
-  await page.locator('#modal-default .modal-footer').getByRole('button', { name: 'Guardar' }).click();
+  await page.locator('#modal-default .hd-dialog-foot').getByRole('button', { name: 'Guardar cambios' }).click();
   expect((await saved).ok()).toBe(true);
 }
 

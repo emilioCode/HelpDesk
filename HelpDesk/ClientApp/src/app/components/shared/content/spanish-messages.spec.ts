@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openOrders } from '../../../testing/orders-testing';
 import { openScreen, press, Screen, typeIn, USERS } from '../../../testing/screen-testing';
+import { chooseType } from '../../../testing/orders-testing';
 import { CostumerComponent } from './costumer/costumer.component';
 import { EmpresaComponent } from './empresa/empresa.component';
 import { UserComponent } from './user/user.component';
@@ -12,9 +13,9 @@ const customer = { id: 1, nombre: 'Farmacia San Rafael', rnc: '130000011', habil
 const company = { id: 1, razonSocial: 'Demo Company', secuenciaticket: '13', habilitado: true, image: null };
 const person = { id: 4, nombre: 'Carlos Ramírez', numDocumento: '001-3', cuentaUsuario: 'tecnico1', correo: 'carlos@demo.test', acceso: 'TECNICO', idEmpresa: 1, habilitado: true, image: null };
 
-const screens: { name: string, open: () => Screen<any>, put: string }[] = [
+const screens: { name: string, open: () => Screen<any>, put: string, save?: string, foot?: string }[] = [
   { name: 'customers', put: 'Costumer/Put/2', open: () => { const s = openScreen(CostumerComponent); s.answer('Costumer/2/*', [customer]); return s; } },
-  { name: 'companies', put: 'Business/Put/1', open: () => { const s = openScreen(EmpresaComponent, USERS.root); s.answer('Business/1', [company]); return s; } },
+  { name: 'companies', put: 'Business/Put/1', save: 'Guardar cambios', foot: '.hd-dialog-foot', open: () => { const s = openScreen(EmpresaComponent, USERS.root); s.answer('Business/1', [company]); return s; } },
   { name: 'users', put: 'User/Put/2', open: () => { const s = openScreen(UserComponent); s.answer('User/2/*', [person]); return s; } }
 ];
 
@@ -28,17 +29,17 @@ function pressRow(open: () => Screen<any>, button: number): Screen<any> {
 describe('The notices are in Spanish', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  describe.each(screens)('$name', ({ open, put }) => {
+  describe.each(screens)('$name', ({ open, put, save = 'Guardar', foot = '.modal-footer, .hd-dialog-foot' }) => {
     it('"Guardar" without an answer from the server says it was not completed', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
-      press(s, 'Guardar', '.modal-footer');
+      press(s, save, foot);
       s.http.expectOne(r => r.url.endsWith(put)).error(new ProgressEvent('error'));
       expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
     });
 
     it('"Guardar" with wrong data shows the title and the explanation of the server', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
-      press(s, 'Guardar', '.modal-footer');
+      press(s, save, foot);
       s.http.expectOne(r => r.url.endsWith(put))
         .flush({ title: 'Datos no válidos', errors: { Nombre: ["'Nombre' no debería estar vacío."] } }, { status: 400, statusText: 'Bad Request' });
       expect(s.notify).toHaveBeenCalledWith('Datos no válidos', "'Nombre' no debería estar vacío.", 'warning');
@@ -51,12 +52,12 @@ describe('The notices are in Spanish', () => {
     expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
   });
 
-  it('"Crear" of a company without an answer from the server says it was not completed', () => {
+  it('"Crear empresa" without an answer from the server says it was not completed', () => {
     const s = screens[1].open(); s.detect();
     press(s, 'Crear entidad');
     typeIn(s, '[formcontrolname=razonSocial]', 'Nueva SRL');
     typeIn(s, '[formcontrolname=secuenciaticket]', '1');
-    press(s, 'Crear', '.modal-footer');
+    press(s, 'Crear empresa', '.hd-dialog-foot');
     s.http.expectOne(r => r.url.endsWith('api/Business/1') && r.method === 'POST').error(new ProgressEvent('error'));
     expect(s.notify).toHaveBeenCalledWith('Aviso', NOT_COMPLETED, 'warning');
   });
@@ -79,15 +80,15 @@ describe('The notices are in Spanish', () => {
       const s = openOrders({ mode: 'all' });
       press(s, 'Crear orden'); s.settle({ 'Costumer/2/*': [{ ...customer, id: 2 }] }); s.detect();
       typeIn(s, '#modal-default [formcontrolname=idCliente]', '2');
-      typeIn(s, '#modal-default [formcontrolname=tipoSolicitud]', type);
+      chooseType(s, type);
       typeIn(s, '#modal-default [formcontrolname=tipoServicio]', 'Renta');
       return s;
     }
 
     it('"Crear" shows what the server said and the number of the order', () => {
       const s = filled('Servicio a Domicilio');
-      typeIn(s, '#modal-default input[placeholder="Falla Reportada"]', 'No enciende');
-      press(s, 'Crear', '#modal-default .modal-footer');
+      typeIn(s, '#modal-default [placeholder="Falla Reportada"]', 'No enciende');
+      press(s, 'Crear orden', '#modal-default .hd-dialog-foot');
       // The same answer that SpanishMessagesTests (back end) expects from the API.
       s.http.expectOne(r => r.method === 'POST' && r.url.endsWith('api/Ticket'))
         .flush({ code: '1', title: 'Guardado', message: 'Se creó correctamente.', icon: 'success', data: { id: 50, noSecuencia: 13 } });
