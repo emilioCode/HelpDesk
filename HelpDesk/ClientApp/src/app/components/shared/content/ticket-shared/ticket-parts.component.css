@@ -18,11 +18,16 @@
 .hd-parts .parts-card > td:nth-child(2)::before { content: "· "; }
 .hd-parts .parts-card > .parts-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .hd-parts .parts-card > .parts-tools:empty { display: none; }
-.hd-parts .parts-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
-/* The row to add one is laid out as the window of a part: quantity beside serial, then the description. */
-.hd-parts tbody tr.parts-new:not([hidden]) { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
-.hd-parts tbody tr.parts-new > td:nth-child(n+3) { grid-column: 1 / -1; }
+.hd-parts .parts-act { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
+/* The forms to add and to edit one: quantity beside serial, then the description and the buttons, apart from each other. */
+.hd-parts tbody tr.parts-form:not([hidden]) { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.hd-parts tbody tr.parts-new > td:nth-child(n+3), .hd-parts tbody tr > td.parts-wide { grid-column: 1 / -1; }
+.hd-parts tbody tr.parts-editing { border-color: var(--accent); }
+.hd-parts tbody tr > td.parts-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+.parts-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.hd-parts .parts-act.parts-main { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.hd-parts .parts-act:disabled { opacity: .55; cursor: not-allowed; }
 /* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
 .hd-field { position: relative; }
-.hd-parts .parts-new .hd-field { color: var(--ink); }
+.hd-parts .parts-form .hd-field { color: var(--ink); }
 .parts-add:focus-visible, .parts-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

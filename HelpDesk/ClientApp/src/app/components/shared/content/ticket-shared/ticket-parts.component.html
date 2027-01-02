@@ -1,5 +1,5 @@
 <!-- Partes Utilizadas -->
-<section class="hd-section">
+<section class="hd-section" (mousedown)="holdField($event)">
   <h3>Partes utilizadas</h3>
   <table class="table hd-parts">
     <thead>
@@ -7,30 +7,54 @@
         <th scope="col">Cantidad</th>
         <th scope="col">Serial No.</th>
         <th scope="col">Descripci&oacute;n</th>
-        <th scope="col" [hidden]="!canAdd || ticket.estado == service.ticketStatuses.completed || parts.length >= 3 || option =='add'"><button type="button" class="btn-link parts-add" (click)="start()" [hidden]="addPart"><i class="fa fa-plus" aria-hidden="true"></i> Agregar parte</button></th>
+        <th scope="col" [hidden]="!canAdd || ticket.estado == service.ticketStatuses.completed || parts.length >= 3 || option =='add'"><button type="button" class="btn-link parts-add" (click)="startAdd.emit()" [hidden]="addPart"><i class="fa fa-plus" aria-hidden="true"></i> Agregar parte</button></th>
       </tr>
     </thead>
     <tbody>
-      <tr class="parts-new" [hidden]="!addPart" [formGroup]="form.group">
+      <tr class="parts-new parts-form" [hidden]="!addPart" [formGroup]="form.group">
         <td><div class="form-group hd-field"><label>Cantidad</label><input type="number" [min]="1" inputmode="numeric" formControlName="cantidad" autocomplete="off" class="form-control"></div></td>
         <td><div class="form-group hd-field"><label>Serial No.</label><input type="text" formControlName="noSerial" autocomplete="off" class="form-control"></div></td>
         <td><div class="form-group hd-field"><label>Descripción</label><input type="text" formControlName="descripcion" autocomplete="off" class="form-control"></div></td>
         <td>
-          <button type="button" class="btn-link parts-act" (click)="onSave(); done()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
-          <button type="button" class="btn-link parts-act" (click)="cancel.emit(); done()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
+          <div class="parts-buttons">
+            <button type="button" class="btn-link parts-act" (click)="onSave()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
+            <button type="button" class="btn-link parts-act" (click)="cancel.emit()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
+          </div>
         </td>
       </tr>
-      <tr class="parts-card" *ngFor="let e of parts">
-        <td>{{e.cantidad}}</td>
-        <td>{{e.noSerial}}</td>
-        <td><span class="parts-name">{{e.descripcion}}</span></td>
-        <td class="parts-tools">
-          <ng-container *ngIf="actions && ticket.estado != service.ticketStatuses.completed">
-            <button type="button" class="btn-link parts-act" data-toggle="modal" data-target="#modalclient3" title="editar" [attr.aria-label]="'Editar parte ' + e.descripcion" (click)="choose.emit(e)"><i class="fa fa-edit" aria-hidden="true"></i> Editar</button>
-            <button type="button" class="btn-link parts-act" data-toggle="modal" data-target="#modalclient4" [title]="deleteTitle" [attr.aria-label]="'Eliminar parte ' + e.descripcion" (click)="choose.emit(e)"><i class="fa fa-remove" aria-hidden="true"></i> Eliminar</button>
-          </ng-container>
-        </td>
-      </tr>
+      <ng-container *ngFor="let e of parts; trackBy: partId">
+        <!-- The card of the part being edited turns into its form. -->
+        <ng-container *ngIf="isEditing(e); else card"><ng-container *ngTemplateOutlet="editRow"></ng-container></ng-container>
+        <ng-template #card>
+          <tr class="parts-card" [attr.data-part]="e.id">
+            <td>{{e.cantidad}}</td>
+            <td>{{e.noSerial}}</td>
+            <td><span class="parts-name">{{e.descripcion}}</span></td>
+            <td class="parts-tools">
+              <ng-container *ngIf="actions && ticket.estado != service.ticketStatuses.completed">
+                <button type="button" class="btn-link parts-act parts-edit" title="editar" [attr.aria-label]="'Editar parte ' + e.descripcion" (click)="startEdit.emit(e)"><i class="fa fa-edit" aria-hidden="true"></i> Editar</button>
+                <button type="button" class="btn-link parts-act" data-toggle="modal" data-target="#modalclient4" title="eliminar" [attr.aria-label]="'Eliminar parte ' + e.descripcion" (click)="choose.emit(e)"><i class="fa fa-remove" aria-hidden="true"></i> Eliminar</button>
+              </ng-container>
+            </td>
+          </tr>
+        </ng-template>
+      </ng-container>
+      <!-- The part being edited is no longer in the list (somebody removed it): what was typed stays on the screen. -->
+      <ng-container *ngIf="editingUnlisted"><ng-container *ngTemplateOutlet="editRow"></ng-container></ng-container>
+      <ng-template #editRow>
+        <tr class="parts-editing parts-form" [formGroup]="editForm.group">
+          <td class="parts-wide parts-title">Editando parte</td>
+          <td><div class="form-group hd-field"><label>Cantidad</label><input type="number" [min]="1" inputmode="numeric" formControlName="cantidad" autocomplete="off" class="form-control"></div></td>
+          <td><div class="form-group hd-field"><label>Serial No.</label><input type="text" formControlName="noSerial" autocomplete="off" class="form-control"></div></td>
+          <td class="parts-wide"><div class="form-group hd-field"><label>Descripción</label><input type="text" formControlName="descripcion" autocomplete="off" class="form-control"></div></td>
+          <td class="parts-wide">
+            <div class="parts-buttons">
+              <button type="button" class="btn-link parts-act" (click)="cancelEdit.emit()">Cancelar</button>
+              <button type="button" class="btn-link parts-act parts-main" (click)="saveEdit.emit(editing)" [disabled]="editForm.group.invalid">Guardar parte</button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
     </tbody>
   </table>
 </section>

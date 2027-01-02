@@ -50,13 +50,6 @@
 .ord .hd-devices .ord-serial::before { content: "· "; }
 .ord .hd-devices .ord-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .ord .hd-devices .ord-act { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
-/* The row to add one is laid out as the window of a device: brand beside model, the rest the whole width. */
-.ord .hd-devices tbody tr.ord-new:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.ord .hd-devices tbody tr.ord-new > td { grid-column: 1 / -1; }
-.ord .hd-devices tbody tr.ord-new > td:nth-child(3), .ord .hd-devices tbody tr.ord-new > td:nth-child(4) { grid-column: span 1; }
-.ord .hd-devices tbody tr.ord-new > td[hidden] { display: none; }
-.ord .hd-devices .ord-new textarea.form-control { min-height: 72px; }
-.ord-mark { color: var(--danger); }
 /* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
 .hd-field { position: relative; }
 

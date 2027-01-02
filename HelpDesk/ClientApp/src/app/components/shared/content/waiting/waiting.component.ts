@@ -5,7 +5,7 @@ import { HdEmptyComponent } from '../../../../ui/hd-empty.component';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
 import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
-import { LeaveQuestion } from '../../../../services/leave-question.service';
+import { askToDiscard, LeaveQuestion } from '../../../../services/leave-question.service';
 import { showModal, hideModal, isModalOpen } from '../../../../ui/page-behaviors';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -68,13 +68,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
   }
 
-  // The forms. The data of the screen stays in the plain objects (ticket, device, costumer), which the code of the screen reads and
+  // The forms. The data of the screen stays in the plain objects (ticket, costumer), which the code of the screen reads and
   // changes everywhere; each form keeps its controls and the validation, and both are kept equal (see ngDoCheck and watch).
   ticketForm: FormGroup;
-  deviceForm: FormGroup;
   costumerForm: FormGroup;
 
-  // Limits of the new device and of the new customer are the ones of the server (DeviceValidator, CustomerValidator) and of the columns.
+  // Limits of the new customer are the ones of the server (CustomerValidator) and of the columns.
   private initializeForms(){
     this.ticketForm = this.formBuilder.group({
       idCliente: [null, Validators.required],
@@ -89,13 +88,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       idUsuario: [null],
       aprobadoPor: [null]
     });
-    this.deviceForm = this.formBuilder.group({
-      descripcion: [null],
-      fallaReportada: [null, [Validators.required, Validators.maxLength(80)]],
-      marca: [null, [Validators.required, Validators.maxLength(50)]],
-      modelo: [null, [Validators.required, Validators.maxLength(50)]],
-      noSerial: [null, [Validators.required, Validators.maxLength(50)]]
-    });
     this.costumerForm = this.formBuilder.group({
       nombre: [null, [Validators.required, Validators.maxLength(100)]],
       rnc: [null, [Validators.required, Validators.maxLength(30)]],
@@ -108,7 +100,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       direccion: [null]
     });
     this.watch(this.ticketForm, () => this.ticket);
-    this.watch(this.deviceForm, () => this.device);
     this.watch(this.costumerForm, () => this.costumer);
   }
 
@@ -122,7 +113,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   // What the code of the screen leaves in the objects goes to the controls, with the same rules the template used to apply with [disabled].
   ngDoCheck(){
     this.mirror(this.ticketForm, this.ticket);
-    this.mirror(this.deviceForm, this.device);
     this.mirror(this.costumerForm, this.costumer);
     this.applyDisabled();
   }
@@ -182,8 +172,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   costumer:any={};
   users:any;
   devices:any = [];
-  device:any={};
-  addDevice=false;
   traces:any=[];
   trace:any={};
   costumerAPs:any =[];
@@ -293,16 +281,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(!(event.target as HTMLElement).closest?.('.ord-actions')) this.menuOpen = false;
   }
 
-  startDevice(){
-    this.addDevice = true;
-    this.device = {};
-    this.focusSoon('.ord-new input');
-  }
-
-  // The row of the button pressed goes away: the focus goes back to where devices are added, or to the section.
+  // A device was added or taken out, and the button pressed may be gone: the focus goes to where devices are added, or to the section.
   deviceRowDone(){
     setTimeout(() => {
-      if(this.addDevice) return;
       const add = this.host.nativeElement.querySelector<HTMLElement>('.ord-add:not([hidden])');
       (add && !add.closest('[hidden]') ? add : this.window('#li_activity'))?.focus();
     });
@@ -493,12 +474,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   // left behind is: a field that was still being typed or chosen, and what waits for its own button (an activity, a device or a part).
   // An order or a customer being created is not on the server until "Crear".
   private orderOpen = false;
-  private savedItem: any = null;
   private unsentDevices: any[] = null;
   private readonly dateFields = ['fechaInicio', 'fechaTermino'];
   private readonly watched = ['idCliente', 'tipoServicio', 'descripcion', 'estado', ...this.dateFields];
 
   @ViewChild(TicketPartsComponent) private partsTab: TicketPartsComponent;
+  // Not on Completadas, which only shows devices.
+  @ViewChild(TicketItemDialogsComponent) private itemDialogs: TicketItemDialogsComponent;
 
   private openWork(): OpenWork {
     return {
@@ -518,6 +500,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     if(this.savedOrder && this.savedOrder.id === this.ticket?.id) this.asking.forEach(name => this.ticket[name] = this.savedOrder[name]);
     this.asking = [];
     this.dialogs.withdraw(this);
+    this.itemDialogs?.withdraw();
   }
 
   // Goes on with the answer to a question about the order in the window. `fields` are what was just chosen for it.
@@ -560,10 +543,15 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     return !!item && names.some(name => !this.service.isNullorEmpty(item[name]) && String(item[name]).trim() !== '');
   }
 
-  private readonly deviceFields = ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'];
   private readonly partFields = ['cantidad', 'noSerial', 'descripcion'];
 
-  private get writingDevice(): boolean { return this.addDevice && this.written(this.device, this.deviceFields); }
+  // The window of a device, open with something changed in it.
+  // (Compared here, not asked to the window: it receives the device after this screen has counted what is not saved.)
+  private get deviceWindowChanged(): boolean {
+    return isModalOpen(this.window('#modalclient5'))
+      && this.deviceFields.some(name => String(this.deviceToEdit[name] ?? '') !== String(this.deviceGiven[name] ?? ''));
+  }
+  private get writingDevice(): boolean { return this.deviceAdding && this.deviceWindowChanged; }
   private get writingPart(): boolean { return this.addPart && this.written(this.part, this.partFields); }
   private get writingTrace(): boolean { return !this.service.validateTrim(this.trace.texto); }
   private get writingCostumer(): boolean {
@@ -572,13 +560,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   private window(id: string): HTMLElement { return this.host.nativeElement.querySelector<HTMLElement>(id); }
 
-  // A saved device or part whose own window was used to change it. It is the object of the list, so it stays changed until the list is read again.
-  private editing(item: any, list: any[], dialog: string, names: string[]): boolean {
-    return !!this.savedItem && this.savedItem.item === item && (isModalOpen(this.window(dialog)) || (list || []).includes(item))
-      && names.some(name => String(item[name] ?? '') !== String(this.savedItem[name] ?? ''));
+  private get editingPart(): boolean {
+    return !!this.partEditing && this.partFields.some(name => String(this.partEditing[name] ?? '') !== String(this.partBefore[name] ?? ''));
   }
-  private get editingPart(): boolean { return this.editing(this.parToEdit, this.parts, '#modalclient3', this.partFields); }
-  private get editingDevice(): boolean { return this.editing(this.deviceToEdit, this.devices, '#modalclient5', this.deviceFields); }
+  private get editingDevice(): boolean { return !this.deviceAdding && this.deviceWindowChanged; }
 
   // ---- The start and end dates ----
   // Chrome fires "change" on a date field at every key once the value is a valid date (typing 2026 goes through 0002, 0020 and 0202),
@@ -638,8 +623,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     return this.dateFields.some(name => this.halfWritten(name));
   }
 
-  private rememberItem(item: any){ this.savedItem = Object.assign({}, item, { item }); }
-
   private unsaved(): boolean {
     if(!this.orderOpen) return false;
     if(this.writingDevice || this.writingCostumer) return true;
@@ -667,8 +650,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
 
     if(this.option == 'add'){
-      // The devices of a workshop order go with it; one of an order on site needs the order to exist.
-      if(this.writingDevice && this.ticket.tipoSolicitud != this.service.requestTypes.onSite && this.addDeviceList(this.device) === false) return false;
+      // The device being added goes with the order.
+      if(this.writingDevice && this.addDeviceList(this.deviceToEdit) === false) return false;
       if(!await sent(() => this.add())) return false;
     }
     if(this.unsentDevices){
@@ -677,16 +660,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     // Before the order: it cannot be completed without an activity.
     if(this.writingTrace && !await sent(() => this.addTrace())) return false;
-    if(this.writingDevice && !await sent(() => this.addDeviceOne(this.device))) return false;
+    if(this.writingDevice && !await sent(() => this.addDeviceOne(this.deviceToEdit))) return false;
     if(this.writingPart && !await sent(() => this.partsTab.onSave())) return false;
-    if(this.editingPart){
-      if(!await sent(() => this.editPartUsed(this.parToEdit))) return false;
-      hideModal(this.window('#modalclient3'));
-    }
-    if(this.editingDevice){
-      if(!await sent(() => this.editDevice(this.deviceToEdit))) return false;
-      hideModal(this.window('#modalclient5'));
-    }
+    if(this.editingPart && !await sent(() => this.editPartUsed(this.partEditing))) return false;
+    if(this.editingDevice && !await sent(() => this.editDevice(this.deviceToEdit))) return false;
     if(this.watched.some(name => this.changed(name))){
       const estado = this.ticket.estado;
       if(!await sent(() => this.putTicket(this.changed('estado') ? 'ESTADO' : 'EDITAR'))) return false;
@@ -700,22 +677,15 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private drop(){
     if(this.option == 'edit' && this.savedOrder && this.savedOrder.id === this.ticket.id) Object.assign(this.ticket, this.savedOrder);
     if(this.option == 'add') this.ticket = {};
-    if(this.savedItem){
-      const { item, ...fields } = this.savedItem;
-      Object.assign(item, fields);
-    }
     this.clearRows();
     this.costumer = {};
   }
 
   private clearRows(){
     this.trace = {};
-    this.addDevice = false;
-    this.device = {};
-    this.addPart = false;
-    this.part = {};
+    this.closeDeviceWindow();
+    this.closePartForms();
     this.unsentDevices = null;
-    this.savedItem = null;
     this.typingDate = false;
     this.dateToSend = false;
   }
@@ -803,33 +773,51 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   i=0;
-  // Only reachable while an order is being created (option 'add'), which only the 'all' screen does.
-  addDeviceList(item){
-    if(this.ticket.tipoSolicitud ==this.service.requestTypes.onSite){
-      this.addDeviceOne(item);
-    }else if(this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
-      if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
-      ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-        this.deviceForm.markAllAsTouched();
-        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
-        return false;
-      }
-      if(this.deviceTooLong){
-        this.deviceForm.markAllAsTouched();
-        this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
-        return false;
-      }
-      item.id =  this.i++;
-      item.idEmpresa = this.service.getUser().idEmpresa;
-      item.idSolicitud = 0;
-      this.devices.push(item)
-      this.addDevice =false;
-    }
+  // The window of a device was confirmed to add it.
+  addNewDevice(item){
+    return this.option == 'add' ? this.addDeviceList(item) : this.addDeviceOne(item);
   }
 
-  // What is missing is checked on the device itself; the form is asked only about the limits.
-  private get deviceTooLong(): boolean {
-    return Object.keys(this.deviceForm.controls).some(name => this.deviceForm.get(name).hasError('maxlength'));
+  // While an order is being created (option 'add', which only the 'all' screen does) its devices are kept with it, and go once it exists.
+  addDeviceList(item){
+    if(this.option != 'add' && this.ticket.tipoSolicitud ==this.service.requestTypes.onSite){
+      return this.addDeviceOne(item);
+    }
+    if(!this.deviceAccepted(item)) return false;
+    item.id =  this.i++;
+    item.idEmpresa = this.service.getUser().idEmpresa;
+    item.idSolicitud = 0;
+    this.devices.push(item)
+    this.deviceTaken(item);
+  }
+
+  // The window already asks for this and says it under each field; nothing incomplete or too long is taken by any other way either.
+  private deviceAccepted(item): boolean {
+    const names = this.deviceFields;
+    const missing = names.some(name => this.service.validateTrim(item[name]));
+    const tooLong = !missing && names.slice(1).some(name => item[name].length > (name == 'fallaReportada' ? 80 : 50));
+    if(!missing && !tooLong) return true;
+    this.itemDialogs?.deviceEdit.group.markAllAsTouched();
+    this.service.notify(this.service.messages.titleRequiredFields,
+      missing ? this.service.messages.deviceDataRequired : this.service.messages.deviceDataTooLong, 'info');
+    return false;
+  }
+
+  // The device was taken: its window closes without asking, unless it already shows something else.
+  private deviceTaken(item){
+    const added = this.deviceAdding;
+    if(this.deviceToEdit === item) this.closeDeviceWindow();
+    // After an edit the focus is already back on the button of the device.
+    if(added) this.deviceRowDone();
+  }
+
+  private closeDeviceWindow(){
+    hideModal(this.window('#modalclient5'));
+  }
+
+  deviceWindowClosed(){
+    this.itemDialogs?.withdraw();
+    this.deviceAdding = false;
   }
 
   removeDeviceList(item){
@@ -1350,75 +1338,97 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       });
   }
 
+  // The devices on their way to the server: a second press does not send them twice.
+  private sending = new WeakSet<object>();
+
   addDevicePostOne(device){
+    this.sending.add(device);
     this.service.isLoading = true;
     // console.log('devices')
     // console.log(this.devices)
      this.pending.saving<any>(this.service.post('Device/PostOne', device))
       .subscribe(res=>{
       // console.log( res )
-      
+      this.sending.delete(device);
       if(res.code=="1") {
         // console.log('devices saved')
         // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
+        this.deviceTaken(device);
         sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       }else{
+        // The window stays open, with what was typed, to try again.
         this.devices = [];
-        this.addDevice = true;   // what was typed is still there to try again
         this.service.notify(res.title,res.message,res.icon);
       }
       this.service.isLoading =false;
       },error => {
-        this.addDevice = true;
+        this.sending.delete(device);
         this.service.handleHttpError(error);
         this.service.isLoading =false;
       });
   }
 
   addDeviceOne(item){
-    if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
-    ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
-      this.deviceForm.markAllAsTouched();
-      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
-      return false;
-    }
-    if(this.deviceTooLong){
-      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
-      this.deviceForm.markAllAsTouched();
-      return false;
-    }
+    if(this.sending.has(item) || !this.deviceAccepted(item)) return false;
     item.id = 0;
     item.idEmpresa = this.service.getUser().idEmpresa;
     item.idSolicitud = Number(this.ticket.id);
     // this.devices.push(item)
     this.addDevicePostOne(item);
-    this.addDevice =false;
   }
 
+  // The part of the question to remove it.
   parToEdit:any={};
   partChoosen(item){
     this.parToEdit = item;
-    this.rememberItem(item);
+  }
 
+  // ---- The forms of the parts: the row to add one and the card being edited, one at a time ----
+  // A copy is edited: the part of the list does not change until the server has taken it.
+  partEditing:any=null;
+  private partBefore:any=null;
+
+  startPart(){
+    return this.openPartForm(() => { this.addPart = true; this.part = {}; });
+  }
+
+  startPartEdit(item){
+    return this.openPartForm(() => { this.partBefore = { ...item }; this.partEditing = { ...item }; });
+  }
+
+  // Opening a form closes the other one; it asks first when something was typed in it.
+  private openPartForm(open: () => void){
+    const go = () => { this.closePartForms(); open(); this.changes.markForCheck(); };
+    if(!this.writingPart && !this.editingPart){ go(); return; }
+    const order = this.ticket.id;
+    return askToDiscard(this.dialogs, 'la parte', this).then(yes => { if(yes && this.ticket.id === order) go(); });
+  }
+
+  private closePartForms(){
+    this.addPart = false;
+    this.part = {};
+    this.partEditing = null;
   }
 
   editPartUsed(part){
+    if(this.sending.has(part)) return false;
     if(part.cantidad <1 || this.service.isNullorEmpty(part.noSerial) || this.service.isNullorEmpty(part.descripcion)
     || this.service.isNullorEmpty(part.cantidad) ){
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.fillRequiredFields,'warning');
       return false;
     }
+    this.sending.add(part);
     this.service.isLoading = true;
     
     this.pending.saving<any>(this.service.post('Part/Put', part))
     .subscribe(res=>{
     // console.log( res )
-    
+    this.sending.delete(part);
     if(res.code=="1") {
       // console.log('part edited')
-      this.savedItem = null;
-      this.addPart = false;
-      this.part = {};
+      const listed = (this.parts || []).find(p => p.id === part.id);
+      if(listed) Object.assign(listed, part);
+      if(this.partEditing === part) this.partEditing = null;
       sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
@@ -1427,6 +1437,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     this.service.isLoading =false;
     },error => {
+      this.sending.delete(part);
       this.service.handleHttpError(error);
       this.service.isLoading =false;
     });
@@ -1440,8 +1451,8 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     
     if(res.code=="1") {
       // console.log('part deleted')
-      this.addPart = false;
-      this.part = {};
+      // What is being typed about another part stays.
+      if(this.partEditing?.id === part.id) this.partEditing = null;
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
       sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
@@ -1456,11 +1467,31 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     });
   }
 
+  // The device of its window (to add or to edit it) or of the question to remove it.
   deviceToEdit:any={};
+  deviceAdding=false;
+  // The device as its window received it.
+  private deviceGiven:any={};
+  private readonly deviceFields = ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'];
+
+  newDevice(){
+    this.deviceAdding = true;
+    this.deviceToEdit = {};
+    this.deviceGiven = {};
+  }
+
+  // A copy is edited: the device of the list does not change until the server has taken it.
+  startDeviceEdit(item){
+    this.deviceAdding = false;
+    this.deviceToEdit = { ...item };
+    this.deviceGiven = { ...item };
+  }
+
   deviceChoosen(item){
     // console.log(item);
+    this.deviceAdding = false;
     this.deviceToEdit = item;
-    this.rememberItem(item);
+    this.deviceGiven = { ...item };
   }
 
   deleteDevice(part){
@@ -1471,8 +1502,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     
     if(res.code=="1") {
       // console.log('device deleted')
-      this.addPart = false;
-      this.part = {};
       // this.getDevices(this.ticket.id,this.service.getUser().idEmpresa);
       sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
@@ -1488,22 +1517,19 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   editDevice(part){
-    if(this.service.validateTrim(part.marca) || this.service.validateTrim(part.fallaReportada)
-    ||this.service.validateTrim(part.modelo) ||this.service.validateTrim(part.noSerial)){
-      this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
-      return false;
-    }
+    if(this.sending.has(part) || !this.deviceAccepted(part)) return false;
+    this.sending.add(part);
     this.service.isLoading = true;
     
     this.pending.saving<any>(this.service.post('Device/Put' + (this.mode == 'inbox' ? '/' : ''), part))
     .subscribe(res=>{
     // console.log( res )
+    this.sending.delete(part);
     
     if(res.code=="1") {
-      // console.log('part edited')
-      this.savedItem = null;
-      this.addPart = false;
-      this.part = {};
+      const listed = (this.devices || []).find(d => d.id === part.id);
+      if(listed) Object.assign(listed, part);
+      this.deviceTaken(part);
       sendNotice(this.hubConnection, 'ticket',this.ticket.idEmpresa,this.ticket.idUsuario,this.ticket.id===undefined?0:this.ticket.id)
       this.service.notify(res.title,res.message,res.icon);
     }else{
@@ -1512,6 +1538,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }
     this.service.isLoading =false;
     },error => {
+      this.sending.delete(part);
       this.service.handleHttpError(error);
       this.service.isLoading =false;
     });
