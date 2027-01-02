@@ -128,6 +128,17 @@
         <textarea id="customer-address" aria-labelledby="customer-address-title" class="form-control" rows="3" placeholder="Calle, número, sector, ciudad" formControlName="direccion"></textarea>
       </div>
     </section>
+    <section class="hd-section hd-status" *ngIf="showsStatus">
+      <h3>Estado</h3>
+      <div class="form-group hd-field hd-switch-row">
+        <input type="checkbox" role="switch" class="hd-switch" id="customer-enabled" formControlName="habilitado">
+        <label for="customer-enabled">Cliente habilitado</label>
+        <small class="hd-help">Lo cambian root y administradores.</small>
+      </div>
+      <div *ngIf="turningOff" hdBroughtInSight>
+        <hd-alert tone="warn">Al guardar, el cliente queda deshabilitado. Sus órdenes se conservan.</hd-alert>
+      </div>
+    </section>
   </form>
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
   <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" (click)="window.dismiss()">{{ canSave ? 'Cancelar' : 'Cerrar' }}</button>

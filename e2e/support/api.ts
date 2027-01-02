@@ -56,7 +56,9 @@ export class Api {
 
   // An on-site order: the type a technician can add devices to. Without an assignee it waits for one.
   async createOrder(assignee?: Api): Promise<Order> {
-    const [customer] = await this.call('get', `Costumer/${this.user.id}/*`);
+    // The one of the seed, by its address: the list puts the newest first, and a test may add its own.
+    const customers = await this.call('get', `Costumer/${this.user.id}/*`);
+    const customer = customers.find((c: any) => c.correo === CUSTOMER_EMAIL);
     const { data } = await this.call('post', 'Ticket', {
       idCliente: customer.id, idUsuario: assignee?.user.id ?? 0, idEmpresa: this.user.idEmpresa, estado: 'Abierto',
       tipoSolicitud: 'Servicio a Domicilio', tipoServicio: 'Contrato', descripcion: unique('Falla ficticia')

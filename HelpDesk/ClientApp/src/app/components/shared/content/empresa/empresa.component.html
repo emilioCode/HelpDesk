@@ -163,6 +163,18 @@
                   [src]="service.hasImage(empresa.image) ? 'data:image/jpeg;base64,' + empresa.image : null"
                   [disabled]="option == 'delete'" (picked)="handleFileInput($event)" (removed)="removePhoto()"></hd-photo-field>
               }
+              @case ('estado') {
+                <div class="form-group hd-field hd-switch-row">
+                  <input type="checkbox" role="switch" class="hd-switch" id="empresa-enabled" formControlName="habilitado">
+                  <label for="empresa-enabled">Empresa habilitada</label>
+                  <small class="hd-help">Solo lo cambia root.</small>
+                </div>
+                @if (turningOff) {
+                  <div hdBroughtInSight>
+                    <hd-alert tone="warn">Al guardar, nadie de esta empresa podrá iniciar sesión, salvo root.</hd-alert>
+                  </div>
+                }
+              }
             }
           </div>
         </section>
