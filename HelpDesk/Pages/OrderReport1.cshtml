@@ -358,6 +358,9 @@
         <div>Siga el estado de su orden con este c&oacute;digo o en:<br />@Model.trackingUrl</div>
     </div>
     <style>.qr-follow svg { width: 96px; height: 96px; }</style>
+    @* preview=1 shows the page inside another one: it is not printed and does not close itself. *@
+    @if (Request.Query["preview"] != "1")
+    {
     <script type="text/javascript">
 
         window.print();
@@ -367,5 +370,6 @@
         }, 3000);
 
     </script>
+    }
 </body>
 </html>
