@@ -168,10 +168,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       expect(s.component.addPart).toBe(false);
     });
 
-    it('the pencil of a part opens its window and "Guardar parte" sends the change', () => {
+    it('the pencil of a part turns its card into a form and "Guardar parte" sends the change', () => {
       const s = withParts();
       tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
-      press(s, 'Guardar parte', '#modalclient3');
+      press(s, 'Guardar parte', inWindow + ' .parts-editing');
       posted(s, 'Part/Put').flush(done);
     });
 
@@ -182,11 +182,14 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Part/Delete/7').flush(done);
     });
 
-    it('"Cancelar" of the edit window reloads the parts', () => {
+    it('"Cancelar" of the form brings the card back and sends nothing', () => {
       const s = withParts();
       tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
-      press(s, 'Cancelar', '#modalclient3');
-      s.http.match(r => r.url.includes('Part/')).forEach(r => r.flush([part]));
+      typeIn(s, inWindow + ' .parts-editing [formcontrolname=descripcion]', 'Otra');
+      press(s, 'Cancelar', inWindow + ' .parts-editing');
+      expect(tab(s).querySelector('.parts-editing')).toBeNull();
+      expect(tab(s).querySelector('.parts-name')!.textContent).toBe('Pantalla');
+      s.http.expectNone(r => r.url.includes('Part/'));
     });
   });
 

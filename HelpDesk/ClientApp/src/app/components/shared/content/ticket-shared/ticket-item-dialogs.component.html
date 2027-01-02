@@ -1,26 +1,3 @@
-<!-- Edit a part used -->
-<hd-dialog dialogId="modalclient3" format="sheet" title="Editar parte" (dismissed)="closeParts.emit()">
-  <div [formGroup]="partEdit.group" style="display: contents">
-    <div class="hd-row hd-row-1-2">
-      <div class="form-group hd-field">
-        <label for="parte-cantidad">Cantidad</label>
-        <input id="parte-cantidad" type="number" class="form-control" [min]="1" inputmode="numeric" autocomplete="off" data-autofocus formControlName="cantidad">
-      </div>
-      <div class="form-group hd-field">
-        <label for="parte-serial">Serial No.</label>
-        <input id="parte-serial" type="text" class="form-control" autocomplete="off" formControlName="noSerial">
-      </div>
-    </div>
-    <div class="form-group hd-field">
-      <label for="parte-descripcion">Descripción</label>
-      <input id="parte-descripcion" type="text" class="form-control" autocomplete="off" formControlName="descripcion">
-    </div>
-  </div>
-  <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeParts.emit()">Cancelar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editPart.emit(parToEdit)" [disabled]="partEdit.group.invalid">Guardar parte</button>
-</hd-dialog>
-
 <!-- Remove a part used -->
 <hd-dialog dialogId="modalclient4" format="sheet" role="alertdialog" tone="danger" [cross]="false"
   [title]="'¿Eliminar la parte ' + (parToEdit?.descripcion ?? '') + '?'" [text]="summary(parToEdit?.cantidad && 'Cantidad: ' + parToEdit.cantidad, parToEdit?.noSerial)">

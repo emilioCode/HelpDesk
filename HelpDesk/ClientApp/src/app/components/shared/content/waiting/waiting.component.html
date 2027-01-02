@@ -291,8 +291,9 @@
       </div>
 
       <div class="ord-panel" id="settings" role="tabpanel" aria-labelledby="li_settings" [class.active]="section == 'settings'" [hidden]="section != 'settings'">
-<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true" [deleteTitle]="mode == 'all' ? 'editar' : 'eliminar'"
-  (startAdd)="addPart=true;part={}" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"></app-ticket-parts>
+<app-ticket-parts [ticket]="ticket" [parts]="parts" [part]="part" [option]="option" [addPart]="addPart" [editing]="partEditing" [canAdd]="mode != 'finished'" [actions]="mode == 'finished' ? false : mode == 'inbox' ? service.getLevel(service.getUser().acceso)>1 : true"
+  (startAdd)="startPart()" (save)="addPartOne($event)" (cancel)="addPart=false;part={}" (choose)="partChoosen($event)"
+  (startEdit)="startPartEdit($event)" (saveEdit)="editPartUsed($event)" (cancelEdit)="partEditing=null"></app-ticket-parts>
       </div>
     </div>
   </div>
@@ -444,5 +445,5 @@
 </ng-container>
 
 <app-ticket-item-dialogs *ngIf="mode != 'finished'" [parToEdit]="parToEdit" [deviceToEdit]="deviceToEdit" [addingDevice]="deviceAdding"
-  (editPart)="editPartUsed($event)" (deletePart)="deletePartUsed($event)" (closeParts)="getParts(ticket.id,service.getUser().idEmpresa)"
+  (deletePart)="deletePartUsed($event)"
   (addDevice)="addNewDevice($event)" (editDevice)="editDevice($event)" (deleteDevice)="deleteDevice($event)" (closeDevices)="deviceWindowClosed()"></app-ticket-item-dialogs>

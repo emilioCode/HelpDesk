@@ -8,7 +8,7 @@ import { DialogService } from '../../../../ui/dialog.service';
 import { askToDiscard } from '../../../../services/leave-question.service';
 import { FieldHintsDirective } from '../../field-hints.directive';
 
-// The dialogs of a ticket to add, edit or remove a device, and to edit or remove a part used. They are opened from the buttons of the
+// The dialogs of a ticket to add, edit or remove a device, and to remove a part used. They are opened from the buttons of the
 // lists (data-toggle and the id), work on the part or device the screen gives them and tell the screen what was decided.
 @Component({
     selector: 'app-ticket-item-dialogs',
@@ -23,17 +23,14 @@ export class TicketItemDialogsComponent implements DoCheck {
   @Input() deviceToEdit: any = {};
   // The window of a device is the one to add it: the device the screen gives is a new, empty one.
   @Input() addingDevice = false;
-  @Output() editPart = new EventEmitter<any>();
   @Output() deletePart = new EventEmitter<any>();
-  @Output() closeParts = new EventEmitter<void>();
   @Output() addDevice = new EventEmitter<any>();
   @Output() editDevice = new EventEmitter<any>();
   @Output() deleteDevice = new EventEmitter<any>();
   @Output() closeDevices = new EventEmitter<void>();
 
-  // Each dialog to edit has its own form over the part or device the screen gives, which takes what is typed. Limits are the ones
-  // of the server (PieceValidator, DeviceValidator). The dialogs to remove only say what is going to be removed.
-  partEdit: MirroredForm;
+  // The window of a device has its own form over the device the screen gives, which takes what is typed. Limits are the ones of the
+  // server (DeviceValidator). The dialogs to remove only say what is going to be removed.
   deviceEdit: MirroredForm;
 
   private dialogs = inject(DialogService);
@@ -46,11 +43,6 @@ export class TicketItemDialogsComponent implements DoCheck {
   readonly canCloseDevice = () => !this.deviceChanged || askToDiscard(this.dialogs, 'el equipo', this);
 
   constructor(public service: ApiService, private formBuilder: FormBuilder) {
-    const part = () => this.formBuilder.group({
-      cantidad: [null, [Validators.required, Validators.min(1)]],
-      noSerial: [null, [Validators.required, Validators.maxLength(50)]],
-      descripcion: [null, Validators.required]
-    });
     const device = () => this.formBuilder.group({
       descripcion: [null, notBlank],
       fallaReportada: [null, [notBlank, Validators.maxLength(80)]],
@@ -58,7 +50,6 @@ export class TicketItemDialogsComponent implements DoCheck {
       modelo: [null, [notBlank, Validators.maxLength(50)]],
       noSerial: [null, [notBlank, Validators.maxLength(50)]]
     });
-    this.partEdit = new MirroredForm(part(), () => this.parToEdit);
     this.deviceEdit = new MirroredForm(device(), () => this.deviceToEdit);
   }
 
@@ -67,7 +58,7 @@ export class TicketItemDialogsComponent implements DoCheck {
       this.givenFrom = this.deviceToEdit;
       this.given = { ...this.deviceToEdit };
     }
-    [this.partEdit, this.deviceEdit].forEach(f => f.sync());
+    this.deviceEdit.sync();
   }
 
   get deviceChanged(): boolean {

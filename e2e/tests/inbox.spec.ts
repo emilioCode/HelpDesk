@@ -152,7 +152,8 @@ test.describe('Buzón as an administrator', () => {
     await inbox.reloadAndOpen(order);
     await inbox.tab('Partes utilizadas');
     await inbox.partRow(before).getByTitle('editar').click();
-    const edit = page.locator('#modalclient3');
+    // The card turns into the form of the part.
+    const edit = inbox.editingPart;
     await expect(edit.getByRole('textbox').nth(0)).toHaveValue(before);
     await edit.getByRole('spinbutton').fill('7');
     await edit.getByRole('textbox').nth(0).fill(after);

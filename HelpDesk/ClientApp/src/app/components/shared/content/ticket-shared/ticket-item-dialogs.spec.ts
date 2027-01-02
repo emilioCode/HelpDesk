@@ -4,7 +4,7 @@ import { escape, openScreen, press, reply, shownDialog, typeIn, USERS, Screen } 
 import { installPageBehaviors } from '../../../../ui/page-behaviors';
 import { TicketItemDialogsComponent } from './ticket-item-dialogs.component';
 
-// The four windows of a ticket that edit or remove a part used or a device. Each is opened by the button of a list; here the test opens it
+// The windows of a ticket that add, edit or remove a device, and remove a part used. Each is opened by the button of a list; here the test opens it
 // the same way (openDialog), after giving the focus to that button, as a person's click does.
 const part = { id: 7, cantidad: 2, noSerial: 'LCD-1', descripcion: 'Pantalla' };
 const device = { id: 5, idSolicitud: 1, descripcion: 'Laptop', fallaReportada: 'No enciende', marca: 'Lenovo', modelo: 'E14', noSerial: 'SN1' };
@@ -38,68 +38,6 @@ describe('The windows of parts and devices (ticket-item-dialogs)', () => {
     s?.fixture.destroy();
     s?.element.remove();
     vi.restoreAllMocks();
-  });
-
-  describe('editing a part used', () => {
-    it('is a sheet with the fields and their keyboards, and its buttons say what they do', () => {
-      open();
-      const window_ = s.element.querySelector('#modalclient3')!;
-      expect(window_.classList.contains('hd-win-sheet')).toBe(true);
-      expect(window_.querySelector<HTMLInputElement>('[formcontrolname=cantidad]')!.type).toBe('number');
-      expect(window_.querySelector<HTMLInputElement>('[formcontrolname=cantidad]')!.min).toBe('1');
-      expect(Array.from(window_.querySelectorAll('label')).map(labelText)).toEqual(['Cantidad', 'Serial No.', 'Descripción']);
-      expect(window_.querySelectorAll('.hd-dialog-foot button').length).toBe(2);
-      expect(shownDialog()).toBeNull();
-    });
-
-    it('opens with the quantity focused, and gives the focus back to the button that opened it', () => {
-      open();
-      const opener = show('modalclient3');
-      expect(document.activeElement).toBe(s.element.querySelector('[formcontrolname=cantidad]'));
-      expect(shownDialog()!.title).toBe('Editar parte');
-      escape();
-      expect(document.activeElement).toBe(opener);
-    });
-
-    it('sends the typed values on "Guardar parte" and keeps the form in step with the part', () => {
-      open();
-      const saved = vi.fn();
-      s.component.editPart.subscribe(saved);
-      show('modalclient3');
-      typeIn(s, '#modalclient3 [formcontrolname=cantidad]', '4');
-      typeIn(s, '#modalclient3 [formcontrolname=noSerial]', 'SSD-9');
-      press(s, 'Guardar parte', '#modalclient3');
-      expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 7, cantidad: 4, noSerial: 'SSD-9', descripcion: 'Pantalla' }));
-    });
-
-    it('cannot be saved while a required field is empty, and "Cancelar" does not save', () => {
-      open();
-      const saved = vi.fn();
-      const closed = vi.fn();
-      s.component.editPart.subscribe(saved);
-      s.component.closeParts.subscribe(closed);
-      show('modalclient3');
-      typeIn(s, '#modalclient3 [formcontrolname=descripcion]', '');
-      expect(s.element.querySelector<HTMLButtonElement>('#modalclient3 .hd-btn-primary')!.disabled).toBe(true);
-      press(s, 'Cancelar', '#modalclient3');
-      expect(saved).not.toHaveBeenCalled();
-      expect(closed).toHaveBeenCalledTimes(1);
-    });
-
-    it('Escape closes it and tells the screen', () => {
-      open();
-      const closed = vi.fn();
-      s.component.closeParts.subscribe(closed);
-      show('modalclient3');
-      escape();
-      expect(closed).toHaveBeenCalledTimes(1);
-    });
-
-    it('a part with no quantity or serial cannot be saved as it is', () => {
-      open({ id: 9, cantidad: null, noSerial: null, descripcion: 'Cable' });
-      show('modalclient3');
-      expect(s.element.querySelector<HTMLButtonElement>('#modalclient3 .hd-btn-primary')!.disabled).toBe(true);
-    });
   });
 
   describe('removing a part used', () => {

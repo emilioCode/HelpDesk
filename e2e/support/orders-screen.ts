@@ -86,6 +86,10 @@ export class OrdersScreen {
     return this.parts.locator('tbody tr').filter({ hasText: serial });
   }
 
+  get editingPart(): Locator {
+    return this.parts.locator('tbody tr.parts-editing');
+  }
+
   get addingPart(): Locator {
     return this.parts.locator('tbody tr').first();
   }

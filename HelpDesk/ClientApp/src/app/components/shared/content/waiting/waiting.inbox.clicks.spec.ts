@@ -148,11 +148,11 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       posted(s, 'Device/Delete/5').flush(done);
     });
 
-    it('the pencil of a part opens its window and "Guardar parte" sends what was typed', () => {
+    it('the pencil of a part turns its card into a form and "Guardar parte" sends what was typed', () => {
       const s = managed({}, { 'Part/1/1': [part] });
       press(s, inWindow + ' .hd-parts button[title="editar"]');
-      typeIn(s, '#modalclient3 [formcontrolname=cantidad]', '4');
-      press(s, 'Guardar parte', '#modalclient3');
+      typeIn(s, inWindow + ' .parts-editing [formcontrolname=cantidad]', '4');
+      press(s, 'Guardar parte', inWindow + ' .parts-editing');
       const req = posted(s, 'Part/Put');
       expect(String(req.request.body.cantidad)).toBe('4');
       req.flush(done);
