@@ -31,6 +31,8 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       // The assistant button floats over the end of a window, where the switch is: room under it while there is a button.
       '::ng-deep body:has(.hd-fab) app-user .hd-status { margin-bottom: 56px; }',
       '.hd-switch:disabled + label { cursor: not-allowed; }',
+      // A button, so that the keyboard reaches its explanation; it looks like the toggle links of the other rows, faded.
+      '.hd-own-status { border: 0; padding: 0; font: inherit; opacity: .5; cursor: not-allowed; }',
       '.hd-account.text-success { color: var(--done-fg); }',
       '.hd-account.text-warning { color: var(--prog-fg); }',
       '.hd-account .form-control-feedback { position: static; display: inline-block; width: auto; height: auto; line-height: inherit; color: inherit; }'
@@ -87,11 +89,12 @@ export class UserComponent implements OnInit, OnDestroy {
     return this.option == 'edit' && this.service.getLevel(this.service.getUser().acceso) >= 3;
   }
 
-  // Pending the owner's decision: the server ignores an administrator's change of their own status (and still reports success), so
-  // anybody but root finds their own switch locked. This is the only place of that rule.
-  get ownStatusLocked() {
+  // The server ignores anybody but root changing their own status (and still reports success), so for them it is locked, in the
+  // window and in the table. This is the only place of that rule and of its explanation.
+  readonly ownStatusText = 'No puedes cambiar el estado de tu propio usuario.';
+  statusLockedFor(user: any) {
     const me = this.service.getUser();
-    return me.acceso !== this.service.roles.root && this.user?.id == me.id;
+    return me.acceso !== this.service.roles.root && user?.id == me.id;
   }
 
   // Enabled as saved and switched off in the window: what that will do is said before saving.
@@ -244,7 +247,7 @@ export class UserComponent implements OnInit, OnDestroy {
     // The account name can be changed only by root once the user exists; nothing is edited when disabling.
     option == 'delete' ? this.form.disable() : this.form.enable();
     if(this.service.getUser().acceso != this.service.roles.root && option != 'add') this.form.get('cuentaUsuario').disable();
-    if(!this.showsStatus || this.ownStatusLocked) this.form.get('habilitado').disable();
+    if(!this.showsStatus || this.statusLockedFor(object)) this.form.get('habilitado').disable();
     this.rewind();
     this.getBusiness(this.service.getUser().id);
     // From the role with the least access to the one with the most, as in the design.
@@ -346,6 +349,7 @@ export class UserComponent implements OnInit, OnDestroy {
       });
   }
   delete(){
+    if (this.statusLockedFor(this.user)) return;
     this.service.isLoading = true;
     this.user.habilitado = !this.user.habilitado;
      this.pending.saving<any>(this.service.post('User/Put/'+this.user.id, this.user))

@@ -189,4 +189,87 @@ describe('UserComponent, pressing the buttons', () => {
     expect(s.element.textContent).not.toContain('Crear usuario');
     s.settle();
   });
+
+  describe('the enabled toggle of one\'s own row', () => {
+    const why = 'No puedes cambiar el estado de tu propio usuario.';
+    const rootRow = { id: 1, nombre: 'Root', numDocumento: '000', cuentaUsuario: 'root', correo: null, acceso: 'ROOT', idEmpresa: 1, habilitado: true, image: null };
+    const toggleOf = (s: ReturnType<typeof open>, name: string) => rowOf(s, name).querySelectorAll<HTMLElement>('.btn-link')[1];
+    const ok = { code: '1', title: 'Listo', message: 'ok', icon: 'success' };
+    const openAsRoot = () => {
+      const s = openScreen(UserComponent, USERS.root);
+      s.answer('User/1/*', [rootRow, ...users].map(u => ({ ...u })));
+      s.detect();
+      return s;
+    };
+
+    it('does nothing for an administrator: no request, no notice, no change', () => {
+      const s = open();
+      toggleOf(s, 'Ana Pérez').click(); s.detect();
+      s.http.expectNone(r => r.method === 'POST');
+      expect(s.hub.invoke).not.toHaveBeenCalled();
+      expect(toggleOf(s, 'Ana Pérez').querySelector('.fa-toggle-on')).not.toBeNull();
+      expect(toggleOf(s, 'Ana Pérez').querySelector('.fa-toggle-off')).toBeNull();
+    });
+
+    it('is a button that keyboard and touch reach, and says whose it is, its state and why it is locked', () => {
+      const s = open();
+      const toggle = toggleOf(s, 'Ana Pérez') as HTMLButtonElement;
+      // Enter and Space press a native button as a click does; not natively disabled, so Tab still reaches it.
+      expect(toggle.tagName).toBe('BUTTON');
+      expect(toggle.type).toBe('button');
+      expect(toggle.disabled).toBe(false);
+      expect(toggle.getAttribute('aria-disabled')).toBe('true');
+      expect(toggle.getAttribute('role')).toBe('switch');
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+      expect(toggle.getAttribute('aria-label')).toBe('Usuario habilitado: Ana Pérez');
+      expect(toggle.title).toBe(why);
+      expect(s.element.querySelector('#' + toggle.getAttribute('aria-describedby'))!.textContent).toBe(why);
+    });
+
+    it('is refused by the code of the toggle too, not only by the button', () => {
+      const s = open();
+      const me = { ...users[0] };
+      s.component.fillModal('delete', me); s.answer('Business/2', []);
+      s.component.delete();
+      s.http.expectNone(r => r.method === 'POST');
+      expect(s.hub.invoke).not.toHaveBeenCalled();
+      expect(me.habilitado).toBe(true);
+      expect(s.component.service.isLoading).toBe(false);
+    });
+
+    it('leaves the other rows as they were: the change is sent and told', () => {
+      const s = open();
+      expect(toggleOf(s, 'Carlos Ramírez').getAttribute('aria-disabled')).toBeNull();
+      toggleOf(s, 'Carlos Ramírez').click(); s.detect();
+      const req = s.http.expectOne(r => r.method === 'POST');
+      expect(req.request.body).toMatchObject({ id: 4, habilitado: false });
+      req.flush(ok);
+      expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'users', 1, 4, 0);
+      expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'session', 1, 4, 0);
+    });
+
+    it('stays open to root on its own row', () => {
+      const s = openAsRoot();
+      expect(toggleOf(s, 'Root').getAttribute('aria-disabled')).toBeNull();
+      toggleOf(s, 'Root').click(); s.detect();
+      const req = s.http.expectOne(r => r.method === 'POST');
+      expect(req.request.body).toMatchObject({ id: 1, habilitado: false });
+      req.flush(ok);
+      expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'session', 1, 1, 0);
+    });
+
+    it.each([
+      ['an administrator', open, ['Ana Pérez', 'Carlos Ramírez'], ['Ana Pérez']],
+      ['root', openAsRoot, ['Root', 'Ana Pérez', 'Carlos Ramírez'], []]
+    ])('is locked in the table and in the window alike for %s', (_who, start, names, locked) => {
+      const s = start();
+      const inTable = names.filter(n => toggleOf(s, n).getAttribute('aria-disabled') === 'true');
+      const inWindow = names.filter(n => {
+        rowOf(s, n).querySelector<HTMLElement>('a.btn-link')!.click(); s.detect(); s.settle({ 'Business/': [] }); s.detect();
+        return s.element.querySelector<HTMLInputElement>('#user-enabled')!.disabled;
+      });
+      expect(inTable).toEqual(locked);
+      expect(inWindow).toEqual(locked);
+    });
+  });
 });

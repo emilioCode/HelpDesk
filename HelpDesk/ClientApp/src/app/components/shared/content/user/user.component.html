@@ -45,7 +45,13 @@
               <td width="17%">{{ item.correo }}</td>
               <td  width="15%">
                 <a class="btn-link" (click)="fillModal('edit',item)" *ngIf="service.getLevel(service.getUser().acceso) > 2" data-toggle="modal" data-target="#modal-default"><i class="fa fa-fw fa-edit"></i></a>
-                <a class="btn-link" (click)="fillModal('delete',item);delete()" *ngIf="service.getLevel(service.getUser().acceso) >= 3"><i class="fa fa-fw fa-toggle-on" *ngIf="item.habilitado"></i><i class="fa fa-fw fa-toggle-off" *ngIf="!item.habilitado"></i></a>
+                <a class="btn-link" (click)="fillModal('delete',item);delete()" *ngIf="service.getLevel(service.getUser().acceso) >= 3 && !statusLockedFor(item)"><i class="fa fa-fw fa-toggle-on" *ngIf="item.habilitado"></i><i class="fa fa-fw fa-toggle-off" *ngIf="!item.habilitado"></i></a>
+                <ng-container *ngIf="service.getLevel(service.getUser().acceso) >= 3 && statusLockedFor(item)">
+                  <!-- aria-disabled and no handler, not disabled: Tab still reaches it and hears why. -->
+                  <button type="button" class="btn-link hd-own-status" role="switch" aria-disabled="true" [attr.aria-checked]="!!item.habilitado"
+                    [attr.aria-label]="'Usuario habilitado: ' + item.nombre" aria-describedby="own-status-why" [title]="ownStatusText"><i class="fa fa-fw fa-toggle-on" aria-hidden="true" *ngIf="item.habilitado"></i><i class="fa fa-fw fa-toggle-off" aria-hidden="true" *ngIf="!item.habilitado"></i></button>
+                  <span id="own-status-why" class="sr-only">{{ ownStatusText }}</span>
+                </ng-container>
               </td>
             </tr>
           </tbody>
@@ -132,7 +138,7 @@
       <div class="form-group hd-field hd-switch-row">
         <input type="checkbox" role="switch" class="hd-switch" id="user-enabled" formControlName="habilitado">
         <label for="user-enabled">Usuario habilitado</label>
-        <small class="hd-help">{{ ownStatusLocked ? 'No puedes cambiar el estado de tu propio usuario.' : 'Lo cambian root y administradores.' }}</small>
+        <small class="hd-help">{{ statusLockedFor(user) ? ownStatusText : 'Lo cambian root y administradores.' }}</small>
       </div>
       <div *ngIf="turningOff" hdBroughtInSight>
         <hd-alert tone="warn">Al guardar, {{ form.get('nombre').value || user.nombre }} ya no podrá iniciar sesión.</hd-alert>
