@@ -1,3 +1,5 @@
+<!-- The list: another screen that opens only the window of one order does not draw it -->
+<ng-container *ngIf="!single">
 <br/>
 
 <!-- Main content -->
@@ -88,6 +90,7 @@
   <!-- /.row -->
 <!-- </section> -->
 <!-- /.content -->
+</ng-container>
 
 <!-- The window of an order -->
 <hd-dialog dialogId="modal-default" format="wide" [overPage]="true" [canClose]="canClose"
