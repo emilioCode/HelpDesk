@@ -9,21 +9,14 @@ import listPlugin from '@fullcalendar/list';
 import esLocale from '@fullcalendar/core/locales/es';
 import { ApiService } from '../../../../services/api.service';
 import { CalendarEvent, CalendarViewName } from './calendar-view.model';
-import { CalendarFilters, loadFilters, noFilters, saveFilters, StatusKey, STATUSES, TypeKey, TYPES } from './calendar-filters';
+import { CalendarFilters, loadFilters, noFilters, saveFilters, StatusKey, STATUSES, TYPES } from './calendar-filters';
+import { addDays, capitalized, daysBetween, mondayOf, MONTHS, spanOf, startOfDay, statusKeyOf, typeKeyOf } from './calendar-helpers';
+import { CalendarPhoneComponent } from './views/calendar-phone.component';
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DAY = 24 * 60 * 60 * 1000;
-
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
-const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-const mondayOf = (date: Date) => addDays(date, -((date.getDay() + 6) % 7));
 const firstOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
-// Rounded: a day with a clock change does not last 24 hours.
-const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / DAY);
-const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 @Component({
-    imports: [HdLoadingComponent, HdDialogComponent, HdButtonDirective],
+    imports: [HdLoadingComponent, HdDialogComponent, HdButtonDirective, CalendarPhoneComponent],
     selector: 'app-calendar',
     templateUrl: './calendar.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -58,6 +51,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
   today: Date = startOfDay(new Date());
 
   filters: CalendarFilters = noFilters();
+  /** The filters as they apply, for the phone view: its technician is the one in use. */
+  shownFilters: CalendarFilters = noFilters();
   technicians: { id: string, name: string }[] = [];
   phone = false;
 
@@ -69,7 +64,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
     const user = this.service.getUser();
     this.filters = loadFilters(user.id);
     this.phone = this.isPhone();
-    if (this.phone) this.view = 'agenda';
+    if (this.phone) this.view = 'phone';
     this.getEvents(user.id);
   }
 
@@ -77,7 +72,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.destroyCalendar();
   }
 
-  // Month, week and agenda on tablets and desktops, a plain list of the month on phones
+  // Month, week and agenda on tablets and desktops, the week strip with its agenda on phones
   private isPhone() { return window.innerWidth < 768; }
 
   @HostListener('window:resize')
@@ -85,7 +80,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
     if (this.isPhone() === this.phone) return;
     this.phone = this.isPhone();
     if (this.phone) this.wideView = this.view;
-    this.view = this.phone ? 'agenda' : this.wideView;
+    this.view = this.phone ? 'phone' : this.wideView;
     this.redraw();
   }
 
@@ -165,10 +160,11 @@ export class CalendarComponent implements OnInit, OnDestroy {
   private applyFilters() {
     const technician = this.isTechnician ? 'all' : this.technicianFilter;
     const { status, type } = this.filters;
+    this.shownFilters = { ...this.filters, technician: this.technicianFilter };
     this.events = this.allEvents.filter(e =>
       (technician === 'all' || (technician === 'none' ? !e.user : this.technicianId(e) === technician)) &&
       (status === 'all' || this.statusOf(e) === status) &&
-      (type === 'all' || this.typeOf(e) === type));
+      (type === 'all' || typeKeyOf(e, this.service) === type));
   }
 
   private technicianId(e: CalendarEvent): string {
@@ -182,22 +178,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.technicians = Array.from(names, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }
 
-  // Aprobada is a completed order that somebody approved.
   statusOf(e: CalendarEvent): StatusKey {
-    const ticket: any = e.ticket;
-    switch (ticket.estado) {
-      case this.service.ticketStatuses.inProgress: return 'progress';
-      case this.service.ticketStatuses.completed: return ticket.aprobadoPor ? 'approved' : 'done';
-      default: return 'open';
-    }
+    return statusKeyOf(e, this.service);
   }
 
   statusLabel(e: CalendarEvent): string {
     return STATUSES.find(s => s.key === this.statusOf(e))!.label;
-  }
-
-  private typeOf(e: CalendarEvent): TypeKey {
-    return (e.ticket as any).tipoSolicitud === this.service.requestTypes.workshop ? 'workshop' : 'onsite';
   }
 
   classOf(e: CalendarEvent): string {
@@ -215,7 +201,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   /** The address of the printable order. */
   pathOf(e: CalendarEvent): string {
     const ticket: any = e.ticket;
-    const report = this.typeOf(e) === 'onsite' ? 'OrderReport' : ticket.aprobadoPor ? 'OrderReportF' : 'OrderReport1';
+    const report = typeKeyOf(e, this.service) === 'onsite' ? 'OrderReport' : ticket.aprobadoPor ? 'OrderReportF' : 'OrderReport1';
     return this.service.baseUrl + report + '?value=' + ticket.noSecuencia + '-' + ticket.idEmpresa;
   }
 
@@ -233,13 +219,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     showModal(document.getElementById('exampleModal'));
   }
 
-  /** The days an order covers, from its start to its end; an unfinished one reaches today. */
-  private spanOf(e: CalendarEvent): { first: Date, days: number } {
-    const first = startOfDay(new Date(e.start ?? e.end!));
-    const last = e.end ? startOfDay(new Date(e.end)) : this.today;
-    return { first, days: Math.max(1, daysBetween(first, last) + 1) };
-  }
-
   /** What FullCalendar draws in the view in use. The events themselves are not changed. */
   calendarEvents(): EventInput[] {
     const dated = this.events.filter(e => e.start || e.end);
@@ -248,7 +227,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
 
     if (this.view === 'week') {
       return dated.flatMap(e => {
-        const { first, days } = this.spanOf(e);
+        const { first, days } = spanOf(e, this.today);
         return Array.from({ length: 7 }, (_, i) => addDays(this.weekStart, i)).flatMap(day => {
           const k = daysBetween(first, day) + 1;
           if (k < 1 || k > days) return [];
@@ -260,7 +239,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
 
     // Month and agenda show each order once, on its start day.
     return dated.map(e => {
-      const type = TYPES.find(t => t.key === this.typeOf(e))!.label;
+      const type = TYPES.find(t => t.key === typeKeyOf(e, this.service))!.label;
       const sub = [this.statusLabel(e), type, this.technicianName(e), ...(e.end ? [] : ['sin terminar'])].join(' · ');
       return input(e, e.start ?? e.end, this.view === 'agenda' ? sub : '');
     });

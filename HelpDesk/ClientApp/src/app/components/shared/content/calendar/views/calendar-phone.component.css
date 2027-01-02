@@ -1,6 +1,5 @@
-/* Status colours: open blue, in progress orange, completed green, approved purple */
-:host { display: flex; flex-direction: column; gap: 16px; min-width: 0; color: var(--ink); --cp-progress: #B45309; --cp-approved: #5B3FB5; }
-:host-context([data-theme="dark"]) { --cp-progress: #F5A65B; --cp-approved: #C3B0FF; }
+/* The status colours are the ones of the calendar (.hd-cal in ui.css) */
+:host { display: flex; flex-direction: column; gap: 16px; min-width: 0; color: var(--ink); }
 
 .hd-cp-head { display: flex; flex-direction: column; gap: 10px; }
 .hd-cp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
@@ -25,9 +24,9 @@
 .hd-cp-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: var(--font-primary); text-align: left; cursor: pointer; }
 .hd-cp-day:focus-visible, .hd-cp-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hd-cp-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-[data-status="progress"] .hd-cp-dot { background: var(--cp-progress); }
+[data-status="progress"] .hd-cp-dot { background: var(--cal-progress); }
 [data-status="done"] .hd-cp-dot { background: var(--done-fg); }
-[data-status="approved"] .hd-cp-dot { background: var(--cp-approved); }
+[data-status="approved"] .hd-cp-dot { background: var(--cal-approved); }
 .hd-cp-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .hd-cp-name { font-size: 15px; font-weight: 700; }
 .hd-cp-sub { color: var(--muted); font-size: 13px; }

@@ -15,13 +15,14 @@ function open(events: any[] = [order()], inputs: Record<string, unknown> = {}) {
   const s = openScreen(CalendarPhoneComponent, USERS.admin);
   const set = (values: Record<string, unknown>) => { Object.entries(values).forEach(([k, v]) => s.fixture.componentRef.setInput(k, v)); s.detect(); };
   set({ events, weekStart: MONDAY, ...inputs });
-  const selected = vi.fn(), week = vi.fn(), filters = vi.fn();
+  const selected = vi.fn(), week = vi.fn(), filters = vi.fn(), cleared = vi.fn();
   s.component.eventSelected.subscribe(selected);
   s.component.weekChange.subscribe(week);
-  s.component.filtersChange.subscribe(filters);
+  s.component.filterChange.subscribe(filters);
+  s.component.filtersClear.subscribe(cleared);
   const all = (selector: string) => Array.from(s.element.querySelectorAll<HTMLElement>(selector));
   const texts = (selector: string) => all(selector).map(e => e.textContent!.replace(/\s+/g, ' ').trim());
-  return { s, set, selected, week, filters, all, texts, days: () => all('.hd-cp-day'), agenda: () => texts('.hd-cp-agenda .hd-cp-name') };
+  return { s, set, selected, week, filters, cleared, all, texts, days: () => all('.hd-cp-day'), agenda: () => texts('.hd-cp-agenda .hd-cp-name') };
 }
 
 describe('CalendarPhoneComponent', () => {
@@ -198,23 +199,23 @@ describe('CalendarPhoneComponent', () => {
       expect(texts('select[name="type"] option')).toEqual(['Taller y domicilio', 'Taller', 'Domicilio']);
 
       typeIn(s, 'select[name="technician"]', 'none');
-      expect(filters).toHaveBeenLastCalledWith({ technician: 'none', status: 'all', type: 'all' });
+      expect(filters).toHaveBeenLastCalledWith({ name: 'technician', value: 'none' });
       typeIn(s, 'select[name="status"]', 'approved');
-      expect(filters).toHaveBeenLastCalledWith({ technician: 'all', status: 'approved', type: 'all' });
+      expect(filters).toHaveBeenLastCalledWith({ name: 'status', value: 'approved' });
       typeIn(s, 'select[name="type"]', 'workshop');
-      expect(filters).toHaveBeenLastCalledWith({ technician: 'all', status: 'all', type: 'workshop' });
+      expect(filters).toHaveBeenLastCalledWith({ name: 'type', value: 'workshop' });
 
       press(s, 'Ver resultados');
       expect(shownDialog()).toBeNull();
     });
 
     it('show what is chosen and clear it all', () => {
-      const { s, filters } = open([], { technicians, filters: { technician: '4', status: 'done', type: 'onsite' } });
+      const { s, cleared } = open([], { technicians, filters: { technician: '4', status: 'done', type: 'onsite' } });
       press(s, '.hd-cp-filters');
       const value = (name: string) => s.element.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value;
       expect([value('technician'), value('status'), value('type')]).toEqual(['4', 'done', 'onsite']);
       press(s, 'Quitar filtros');
-      expect(filters).toHaveBeenLastCalledWith({ technician: 'all', status: 'all', type: 'all' });
+      expect(cleared).toHaveBeenCalled();
     });
 
     it('give a technician "Mis órdenes" and no technician filter', () => {

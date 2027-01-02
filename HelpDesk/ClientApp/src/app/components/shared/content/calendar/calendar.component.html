@@ -5,6 +5,8 @@
       <hd-loading [active]="service.isLoading"></hd-loading>
       <div class="box-body hd-cal">
 
+        <!-- The phone view brings its own toolbar and its filters in a sheet -->
+        @if (view !== 'phone') {
         <div class="hd-cal-bar">
           <div class="hd-cal-nav">
             <button type="button" hdButton aria-label="Anterior" (click)="move(-1)">‹</button>
@@ -65,11 +67,17 @@
             }
           </ul>
         </div>
+        }
 
         <div class="hd-cal-body">
           <div class="hd-cal-main">
             <!-- A child view is mounted here with its own @case; see calendar-view.model.ts -->
             @switch (view) {
+              @case ('phone') {
+                <app-calendar-phone [events]="events" [weekStart]="weekStart" [today]="today" [filters]="shownFilters" [technicians]="technicians"
+                  [showTechnicianFilter]="!isTechnician" (eventSelected)="openDetail($event)" (weekChange)="setWeek($event)"
+                  (filterChange)="setFilter($event.name, $event.value)" (filtersClear)="clearFilters()" />
+              }
               @default { <div id="calendar"></div> }
             }
           </div>
@@ -95,7 +103,7 @@
 </div>
 
 <!-- The order of the event that was clicked -->
-<hd-dialog dialogId="exampleModal" [title]="selected?.title ?? ''" closeLabel="Ok" [dismissOnBackdrop]="true">
+<hd-dialog dialogId="exampleModal" [format]="phone ? 'panel' : 'dialog'" [title]="selected?.title ?? ''" closeLabel="Ok" [dismissOnBackdrop]="true">
   @if (selected) {
     @if (selected.customer) {
       <p><strong>Cliente:</strong> {{ selected.customer }}</p>

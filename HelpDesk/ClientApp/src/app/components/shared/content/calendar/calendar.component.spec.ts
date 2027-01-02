@@ -113,21 +113,91 @@ describe('CalendarComponent', () => {
       expect(c.weekStart).toEqual(new Date(2027, 0, 18));
     });
 
-    it('are only the list of the month on a phone, and return when the window grows', () => {
+    it('are the week strip on a phone, and return when the window grows', () => {
       resize(400);
       const { s, c } = open();
-      expect(option(c, 'initialView')).toBe('listMonth');
-      expect(s.element.querySelector('.hd-cal-views')).toBeNull();
+      expect(c.view).toBe('phone');
+      expect(s.element.querySelector('app-calendar-phone')).not.toBeNull();
+      expect(s.element.querySelector('#calendar')).toBeNull();
+      expect(s.element.querySelector('.hd-cal-bar')).toBeNull();
+      expect(s.element.querySelector('.hd-cal-undated')).toBeNull();
       resize(1200);
       window.dispatchEvent(new globalThis.Event('resize'));
       expect(option(c, 'initialView')).toBe('dayGridMonth');
+      expect(s.element.querySelector('app-calendar-phone')).toBeNull();
       c.setView('week');
       resize(400);
       window.dispatchEvent(new globalThis.Event('resize'));
-      expect(c.view).toBe('agenda');
+      expect(c.view).toBe('phone');
+      expect(s.element.querySelector('app-calendar-phone')).not.toBeNull();
       resize(1200);
       window.dispatchEvent(new globalThis.Event('resize'));
       expect(c.view).toBe('week');
+    });
+  });
+
+  describe('on a phone', () => {
+    beforeEach(() => resize(400));
+    const names = (s: any, part: string) => Array.from(s.element.querySelectorAll(part + ' .hd-cp-name') as NodeListOf<Element>, text);
+    const window_ = () => openDialogs().at(-1)!;
+
+    it('opens the detail of an order full screen, dated or not', () => {
+      const { s } = open([event(), event({ start: null, end: null, title: 'Sin día' })]);
+      press(s, '.hd-cp-agenda .hd-cp-card');
+      expect(shownDialog()!.title).toBe('Servicio Taller No.5 | Estado: en Proceso');
+      expect(window_().classList).toContain('hd-win-panel');
+      press(s, '.hd-win-back');
+      expect(shownDialog()).toBeNull();
+      press(s, '.hd-cp-undated .hd-cp-card');
+      expect(shownDialog()!.title).toBe('Sin día');
+    });
+
+    it('keeps the detail a small window on a wide screen', () => {
+      resize(1200);
+      const { c } = open();
+      click(c, c.events[0]);
+      expect(window_().classList).not.toContain('hd-win-panel');
+    });
+
+    it('moves between weeks', () => {
+      const { s, c } = open([event({ start: '2027-01-19T08:00:00', end: '2027-01-19T09:00:00' })]);
+      expect(names(s, '.hd-cp-agenda')).toEqual([]);
+      press(s, '[aria-label="Semana siguiente"]');
+      expect(c.weekStart).toEqual(new Date(2027, 0, 18));
+      press(s, '[aria-label^="Martes 19"]');
+      expect(names(s, '.hd-cp-agenda').length).toBe(1);
+      press(s, 'Hoy');
+      expect(c.weekStart).toEqual(new Date(2027, 0, 11));
+      expect(text(s.element.querySelector('.hd-cp-agenda .hd-cp-heading'))).toBe('Martes 12 · hoy');
+    });
+
+    it('filters from the sheet, with what is remembered', () => {
+      const { s, c } = open([event(), other()]);
+      press(s, '.hd-cp-filters');
+      choose(s, 'technician', '7');
+      expect(c.events.length).toBe(1);
+      expect(names(s, '.hd-cp-agenda').length).toBe(1);
+      expect(text(s.element.querySelector('.hd-cp-filters'))).toBe('Filtros (1)');
+      expect(JSON.parse(localStorage.getItem('hd-calendar-filters:2')!)).toEqual({ technician: '7', status: 'all', type: 'all' });
+      press(s, 'Quitar filtros');
+      expect(c.events.length).toBe(2);
+      expect(text(s.element.querySelector('.hd-cp-filters'))).toBe('Filtros');
+    });
+
+    it('does not forget a remembered technician without orders when another filter changes', () => {
+      localStorage.setItem('hd-calendar-filters:2', '{"technician":"99"}');
+      const { s, c } = open([event()]);
+      expect(text(s.element.querySelector('.hd-cp-filters'))).toBe('Filtros');
+      press(s, '.hd-cp-filters');
+      choose(s, 'status', 'progress');
+      expect(c.filters.technician).toBe('99');
+      expect(c.events.length).toBe(1);
+    });
+
+    it('gives a technician their own orders, without the technician filter', () => {
+      const { s } = open([event()], USERS.technician);
+      expect(text(s.element.querySelector('.hd-cp-mine'))).toBe('Mis órdenes');
+      expect(s.element.querySelector('select[name=technician]')).toBeNull();
     });
   });
 
