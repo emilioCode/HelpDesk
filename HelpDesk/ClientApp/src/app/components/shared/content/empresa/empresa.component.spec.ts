@@ -293,7 +293,7 @@ describe('EmpresaComponent, the window', () => {
 
   it('has an index that jumps to a section and marks it', () => {
     const s = edit();
-    expect(index(s).map(b => b.textContent!.trim())).toEqual(['Datos de la empresa', 'Correo de salida', 'Órdenes', 'Funciones', 'Logo']);
+    expect(index(s).map(b => b.textContent!.trim())).toEqual(['Datos de la empresa', 'Correo de salida', 'Órdenes', 'Funciones', 'Logo', 'Estado']);
     expect(index(s)[0].getAttribute('aria-current')).toBe('true');
     index(s)[2].click(); s.detect();
     expect(index(s)[2].getAttribute('aria-current')).toBe('true');
@@ -307,17 +307,17 @@ describe('EmpresaComponent, the window', () => {
     let scrolled = 0;
     const box = (top: number) => ({ top, bottom: top + 100 }) as DOMRect;
     body.getBoundingClientRect = () => ({ top: 0, bottom: 500 }) as DOMRect;
-    ['datos', 'correo', 'ordenes', 'funciones', 'logo'].forEach((id, i) =>
+    ['datos', 'correo', 'ordenes', 'funciones', 'logo', 'estado'].forEach((id, i) =>
       s.element.querySelector<HTMLElement>('#emp-' + id)!.getBoundingClientRect = () => box(i * 300 - scrolled));
-    Object.defineProperties(body, { clientHeight: { value: 500 }, scrollHeight: { value: 1300 }, scrollTop: { get: () => scrolled, set: v => scrolled = v, configurable: true } });
+    Object.defineProperties(body, { clientHeight: { value: 500 }, scrollHeight: { value: 1600 }, scrollTop: { get: () => scrolled, set: v => scrolled = v, configurable: true } });
     const scroll = (to: number) => { scrolled = to; body.dispatchEvent(new Event('scroll')); return s.component.current(); };
     expect(scroll(320)).toBe('correo');
-    expect(scroll(800)).toBe('logo');
-    s.component.current.set('funciones');
-    expect(scroll(800)).toBe('funciones');
+    expect(scroll(1100)).toBe('estado');
+    s.component.current.set('logo');
+    expect(scroll(1100)).toBe('logo');
     // Out of sight it is not kept, and before the first one the first is marked.
     s.component.current.set('datos');
-    expect(scroll(800)).toBe('logo');
+    expect(scroll(1100)).toBe('estado');
     expect(scroll(-200)).toBe('datos');
   });
 
