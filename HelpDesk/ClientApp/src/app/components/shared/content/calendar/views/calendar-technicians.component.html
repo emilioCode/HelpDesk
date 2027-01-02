@@ -1,0 +1,54 @@
+@if (failed) {
+  <p class="hd-alert hd-alert-warn hd-tech-failed" role="alert">No se pudo cargar la lista de técnicos: solo se ven los que tienen órdenes.</p>
+}
+
+<!-- Only this area moves sideways, never the page. -->
+<div class="hd-tech-scroll">
+  <table class="hd-tech-table">
+    <thead>
+      <tr>
+        <th scope="col" class="hd-tech-name">Técnico</th>
+        @for (day of days; track day.title) {
+          <th scope="col" [class.hd-tech-current]="day.today" [attr.aria-current]="day.today ? 'date' : null">{{ day.title }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows; track row.key) {
+        <tr [class.hd-tech-pending]="row.highlight">
+          <th scope="row" class="hd-tech-name">
+            <span class="hd-tech-who">{{ row.name }}</span>
+            <span class="hd-tech-count">{{ row.count }} {{ row.count === 1 ? 'orden' : 'órdenes' }} esta semana{{ filtered ? ' con estos filtros' : '' }}</span>
+            @if (row.unlisted) { <span class="hd-tech-count">No está entre los técnicos activos</span> }
+            @if (row.highlight) { <span class="sr-only">, con órdenes pendientes</span> }
+          </th>
+          @for (cell of row.cells; track $index) {
+            <td>
+              @for (card of cell; track card) {
+                <button type="button" [class]="'hd-tech-card ' + card.tone" (click)="eventSelected.emit(card.event)">
+                  <span class="hd-tech-label"><span class="hd-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
+                  <span>{{ card.sub }}</span>
+                  @if (card.sub !== card.status) { <span class="sr-only">, {{ card.status }}</span> }
+                </button>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (outside.length) {
+  <section class="hd-tech-outside" aria-label="Sin fecha o en fin de semana">
+    <h4>Sin fecha o en fin de semana ({{ outside.length }})</h4>
+    <div class="hd-tech-list">
+      @for (card of outside; track card) {
+        <button type="button" [class]="'hd-tech-card ' + card.tone" (click)="eventSelected.emit(card.event)">
+          <span class="hd-tech-label"><span class="hd-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
+          <span>{{ card.sub }}</span>
+        </button>
+      }
+    </div>
+  </section>
+}

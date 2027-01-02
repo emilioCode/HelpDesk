@@ -64,6 +64,9 @@ export class PendingWork implements OnDestroy {
 
   get busy(): boolean { return this.saves.busy; }
 
+  /** When nothing is being saved: at once, or when what is on its way has ended, well or not. */
+  settled(): Promise<boolean> { return this.saves.settled(); }
+
   get atRisk(): boolean { return this.busy || !!this.open?.unsaved(); }
 
   wouldLose(to: string): boolean { return !!this.open && !this.open.keeps(to) && this.atRisk; }

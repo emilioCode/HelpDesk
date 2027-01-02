@@ -25,6 +25,7 @@ import { DialogService } from '../../../../ui/dialog.service';
 import { TicketItemDialogsComponent } from '../ticket-shared/ticket-item-dialogs.component';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 import { OrdersBoardComponent } from '../orders-board/orders-board.component';
+import { SINGLE_ORDER } from './single-order';
 import { OrdersView, readOrdersView, saveOrdersView } from '../orders-board/board-view';
 
 @Component({
@@ -48,11 +49,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   // The full list can also be seen as a board of states; each person finds it as they left it.
   view: OrdersView = 'list';
   loadFailed = false;
+  // Another screen (the calendar) only wants the window of one order: then there is no list, and it says the mode instead of the route.
+  readonly single = inject(SINGLE_ORDER, { optional: true });
   @ViewChild(OrdersBoardComponent) private board: OrdersBoardComponent;
 
   constructor(public service: ApiService, private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder, private router: Router) { 
     this.initializeForms();
-    const data = this.activatedRoute.snapshot.data;
+    const data: any = this.single ? { mode: this.single.mode } : this.activatedRoute.snapshot.data;
     this.requestType = data.requestType ? this.service.requestTypes[data.requestType] : null;
     this.title = data.title;
     this.mode = data.mode || 'pending';
@@ -325,9 +328,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   ngOnInit() {
-    this.address = followQuery(this.activatedRoute, this.router, ['q'], ([q]) => this.search = q || '');
+    this.address = this.single ? new Subscription() : followQuery(this.activatedRoute, this.router, ['q'], ([q]) => this.search = q || '');
+    if(this.single){
+      // The address is the one of the other screen. The window opens when the orders arrive.
+      this.pendingOrder = this.single.number;
     // Only the full list and the inbox open an order from the address.
-    if(this.mode == 'all' || this.mode == 'inbox'){
+    }else if(this.mode == 'all' || this.mode == 'inbox'){
       this.address.add(followQuery(this.activatedRoute, this.router, ['orden'], ([orden]) => {
         this.pendingOrder = orden;
         // The address stopped asking for the order (the browser went back): the window it opened closes.
@@ -453,11 +459,17 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.orderOpen = false;
     this.board?.windowClosed();
     if(!this.pending.busy) this.drop();
+    if(this.single){ this.leaveSingle(); return; }
     const address = this.router.parseUrl(this.router.url);
     if(!('orden' in address.queryParams)) return;
     const { orden, ...others } = address.queryParams;
     address.queryParams = others;
     this.router.navigateByUrl(address, { replaceUrl: true });
+  }
+
+  // The screen that asked for the window takes it away once what it was saving has been told to the others (sendNotice).
+  private leaveSingle(){
+    this.pending.settled().then(() => this.single.closed());
   }
 
   // What the server has of the order in the window. The form writes on the order as soon as something is chosen, so this is what
@@ -490,7 +502,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       drop: () => this.drop(),
       keeps: to => this.keeps(to),
       interrupt: () => this.interrupt(),
-      address: () => this.orderOpen && this.option == 'edit' && (this.mode == 'all' || this.mode == 'inbox')
+      address: () => !this.single && this.orderOpen && this.option == 'edit' && (this.mode == 'all' || this.mode == 'inbox')
         ? this.path(this.router.url) + '?orden=' + this.ticket.noSecuencia : null
     };
   }
@@ -868,6 +880,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.loadFailed = true;
         this.service.handleHttpError(error);
         this.service.isLoading = false;
+        if(this.single) this.leaveSingle();
       });
   }
 

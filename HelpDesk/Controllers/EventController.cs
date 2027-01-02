@@ -28,5 +28,14 @@ namespace HelpDesk.Controllers
             };
             return Ok(res);
         }
+
+        // GET: api/Event/Technicians
+        [HttpGet("Technicians")]
+        public IActionResult GetTechnicians()
+        {
+            // The company comes from the token, so there is nothing to answer without one, also while Auth:Enforce is off.
+            if (User?.Identity?.IsAuthenticated != true) return Unauthorized();
+            return Ok(new ObjectResponse { data = _eventService.GetTechnicians() });
+        }
     }
 }

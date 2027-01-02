@@ -1,35 +1,115 @@
-
 <br/>
 <div class="row">
   <div class="col-xs-12">
     <div class="box box-primary">
       <hd-loading [active]="service.isLoading"></hd-loading>
-      <div class="box-body no-padding">
+      <div class="box-body hd-cal">
 
-        <!-- THE CALENDAR -->
-        <div id="calendar"></div>
+        <!-- The phone view brings its own toolbar and its filters in a sheet -->
+        @if (view !== 'phone') {
+        <div class="hd-cal-bar">
+          <div class="hd-cal-nav">
+            <button type="button" hdButton aria-label="Anterior" (click)="move(-1)">‹</button>
+            <button type="button" hdButton aria-label="Siguiente" (click)="move(1)">›</button>
+            <button type="button" hdButton (click)="goToday()">Hoy</button>
+            <h2 class="hd-cal-title">{{ title }}</h2>
+          </div>
+          @if (!phone) {
+            <div class="hd-cal-views" role="group" aria-label="Vista">
+              @for (v of views; track v.name) {
+                <button type="button" hdButton [variant]="view === v.name ? 'primary' : 'secondary'" [attr.aria-pressed]="view === v.name" (click)="setView(v.name)">{{ v.label }}</button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="hd-cal-bar">
+          <div class="hd-cal-filters">
+            @if (isTechnician) {
+              <span class="hd-cal-mine">Mis órdenes</span>
+            } @else {
+              <label class="hd-field">
+                <span class="hd-label">Técnico</span>
+                <select class="hd-input" name="technician" #technician (change)="setFilter('technician', technician.value)">
+                  <option value="all" [selected]="technicianFilter === 'all'">Todos</option>
+                  @for (t of technicians; track t.id) {
+                    <option [value]="t.id" [selected]="technicianFilter === t.id">{{ t.name }}</option>
+                  }
+                  <option value="none" [selected]="technicianFilter === 'none'">Sin asignar</option>
+                </select>
+              </label>
+            }
+            <label class="hd-field">
+              <span class="hd-label">Estado</span>
+              <select class="hd-input" name="status" #status (change)="setFilter('status', status.value)">
+                <option value="all" [selected]="filters.status === 'all'">Todos</option>
+                @for (s of statuses; track s.key) {
+                  <option [value]="s.key" [selected]="filters.status === s.key">{{ s.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="hd-field">
+              <span class="hd-label">Tipo</span>
+              <select class="hd-input" name="type" #type (change)="setFilter('type', type.value)">
+                <option value="all" [selected]="filters.type === 'all'">Taller y domicilio</option>
+                @for (t of types; track t.key) {
+                  <option [value]="t.key" [selected]="filters.type === t.key">{{ t.label }}</option>
+                }
+              </select>
+            </label>
+            @if (hasFilters) {
+              <button type="button" hdButton variant="ghost" (click)="clearFilters()">Quitar filtros</button>
+            }
+          </div>
+          <ul class="hd-cal-legend" aria-label="Leyenda de estados">
+            @for (s of statuses; track s.key) {
+              <li [class]="'hd-ev-' + s.key"><span class="hd-dot" aria-hidden="true"></span>{{ s.label }}</li>
+            }
+          </ul>
+        </div>
+        }
+
+        <div class="hd-cal-body">
+          <div class="hd-cal-main">
+            <!-- A child view is mounted here with its own @case; see calendar-view.model.ts -->
+            @switch (view) {
+              @case ('phone') {
+                <app-calendar-phone [events]="events" [weekStart]="weekStart" [today]="today" [filters]="shownFilters" [technicians]="technicians"
+                  [showTechnicianFilter]="!isTechnician" (eventSelected)="openDetail($event)" (weekChange)="setWeek($event)"
+                  (filterChange)="setFilter($event.name, $event.value)" (filtersClear)="clearFilters()" />
+              }
+              @case ('technicians') {
+                <app-calendar-technicians [events]="events" [weekStart]="weekStart" [today]="today" [technicians]="activeTechnicians" [failed]="techniciansFailed"
+                  [technician]="technicianFilter" [filtered]="filters.status !== 'all' || filters.type !== 'all'" (eventSelected)="openDetail($event)" />
+              }
+              @default { <div id="calendar"></div> }
+            }
+          </div>
+
+          @if (view === 'month' || view === 'week' || view === 'agenda') {
+            <aside class="hd-cal-undated" aria-label="Sin fecha">
+              <h3>Sin fecha ({{ undated.length }})</h3>
+              @for (e of undated; track $index) {
+                <button type="button" [class]="classOf(e)" (click)="openDetail(e)">
+                  <span class="hd-ev-title"><span class="hd-dot" aria-hidden="true"></span>{{ label(e) }}</span>
+                  <span class="hd-ev-sub">{{ statusLabel(e) }} · {{ technicianName(e) }}</span>
+                </button>
+              } @empty {
+                <p class="hd-muted">{{ hasFilters ? 'Ninguna con estos filtros.' : 'Ninguna.' }}</p>
+              }
+            </aside>
+          }
+        </div>
       </div>
       <!-- /.box-body -->
     </div>
   </div>
 </div>
 
-<!--
-  <p>
-    calendar works!
-  </p>
-
-  <button (click)="showModal()" class="btn btn-primary">Launch modal</button>
-  <hr/> 
--->
-
-
-
 <!-- The order of the event that was clicked -->
-<hd-dialog dialogId="exampleModal" [title]="selected?.title ?? ''" closeLabel="Ok" [dismissOnBackdrop]="true">
-  @if (selected) {
-    <p><strong>{{ selected.role }}:</strong> {{ selected.who }}</p>
-    <p><strong>Descripción:</strong> {{ selected.description }}</p>
-    <p><a hdButton variant="primary" [href]="selected.path" target="_blank"><i class="fa fa-print"></i> Imprimir</a></p>
-  }
-</hd-dialog>
+<app-calendar-detail [event]="selected" [today]="today" [phone]="phone" (orderOpened)="openOrder($event)" />
+
+<!-- "Abrir orden": the window of the orders screens, over the calendar -->
+@if (orderWindow) {
+  <ng-container *ngComponentOutlet="orderScreen; injector: orderWindow" />
+}

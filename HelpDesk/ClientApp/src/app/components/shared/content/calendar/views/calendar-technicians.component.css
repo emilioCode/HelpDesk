@@ -1,0 +1,26 @@
+:host { display: block; min-width: 0; }
+.hd-tech-failed { margin: 0 0 12px; }
+.hd-tech-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.hd-tech-table { width: 100%; min-width: 820px; table-layout: fixed; border-collapse: collapse; }
+.hd-tech-table th, .hd-tech-table td { padding: 6px; vertical-align: top; text-align: left; border-left: 1px solid var(--line); }
+.hd-tech-table tr > :first-child { border-left: 0; }
+.hd-tech-table thead th { padding: 8px 10px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.hd-tech-table thead th.hd-tech-current { color: var(--accent); }
+.hd-tech-table tbody tr { border-top: 1px solid var(--line); }
+.hd-tech-table th.hd-tech-name { width: 180px; padding: 10px; overflow-wrap: anywhere; }
+.hd-tech-table td { height: 96px; }
+.hd-tech-who { display: block; color: var(--ink); font-size: 14px; font-weight: 700; }
+.hd-tech-count { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.hd-tech-pending th.hd-tech-name { background: var(--prog-bg); }
+.hd-tech-pending .hd-tech-count { color: var(--prog-fg); font-weight: 700; }
+
+.hd-tech-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: var(--ev-bg); color: var(--ink); font: 400 12px/1.35 var(--font-primary); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hd-tech-card + .hd-tech-card { margin-top: 6px; }
+.hd-tech-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-tech-label { display: flex; align-items: center; font-weight: 600; }
+/* The colors and the dot of each status are those of the calendar (ui.css). */
+
+.hd-tech-outside { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.hd-tech-outside h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.hd-tech-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.hd-tech-list .hd-tech-card + .hd-tech-card { margin-top: 0; }

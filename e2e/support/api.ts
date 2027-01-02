@@ -87,6 +87,10 @@ export class Api {
     await this.call('post', 'Ticket/EDIT/ESTADO', { ...await this.read(order), estado: 'Completado' });
   }
 
+  async approve(order: Order): Promise<void> {
+    await this.call('post', 'Ticket/EDIT/APROBAR', await this.read(order));
+  }
+
   async addDevice(order: Order, serial: string): Promise<void> {
     await this.call('post', 'Device/PostOne', {
       idSolicitud: order.id, idEmpresa: order.companyId, descripcion: 'Equipo inventado', fallaReportada: 'No enciende',

@@ -1,0 +1,48 @@
+<hd-dialog #detail dialogId="exampleModal" format="panel" className="hd-cal-detail" [title]="title" [dismissOnBackdrop]="true">
+  @if (event) {
+    <p hdWindowSubtitle class="hd-cal hd-cd-state"><span [class]="'hd-ev-' + status"><span class="hd-dot" aria-hidden="true"></span></span>{{ statusLabel }} · {{ typeLabel }}</p>
+  }
+  @if (event) {
+    <dl class="hd-cd-data">
+      @if (event.customer) {
+        <div><dt>Cliente</dt><dd>{{ event.customer.nombre }}</dd></div>
+      }
+      <div><dt>Técnico</dt><dd>{{ technician }}</dd></div>
+      <div><dt>Fechas</dt><dd>{{ dates }}</dd></div>
+      <div>
+        <dt>Equipos</dt>
+        @for (d of event.devices; track d.id) {
+          <dd>{{ d.descripcion }}@if (deviceData(d); as data) {<small>{{ data }}</small>}</dd>
+        } @empty {
+          <dd>Sin equipos.</dd>
+        }
+      </div>
+      <div><dt>Descripción</dt><dd class="hd-cd-text">{{ ticket.descripcion || 'Sin descripción.' }}</dd></div>
+    </dl>
+  }
+  @if (event) {
+    <button hdDialogActions type="button" hdButton (click)="openPreview()">Imprimir</button>
+  }
+  @if (event && onlyReading) {
+    <p hdDialogActions class="hd-cd-note">Orden aprobada: solo consulta e impresión.</p>
+  }
+  @if (event && canOpen) {
+    <button hdDialogActions type="button" hdButton variant="primary" (click)="openOrder()">Abrir orden</button>
+  }
+</hd-dialog>
+
+<!-- The printable document, over the detail: it is read first and printed from here -->
+<hd-dialog #preview dialogId="orderPreview" format="wide" className="hd-cal-print" [title]="phone ? 'Vista previa' : report?.kind ?? ''"
+  [text]="(phone ? report?.kind : report?.why) ?? ''" (hdhidden)="previewClosed()">
+  @if (reportUrl) {
+    <div class="hd-cd-paper">
+      <hd-loading [active]="reportState === 'loading'"></hd-loading>
+      @if (reportState === 'failed') {
+        <hd-alert tone="error">No se pudo cargar el documento. Vuelva a intentarlo.</hd-alert>
+      }
+      <iframe #frame [src]="reportUrl" title="Documento de la orden" [hidden]="reportState === 'failed'" (load)="reportLoaded()"></iframe>
+    </div>
+  }
+  <button hdDialogActions type="button" hdButton (click)="closePreview()">Volver</button>
+  <button hdDialogActions type="button" hdButton variant="primary" [disabled]="reportState !== 'ready'" (click)="print()">{{ phone ? 'Imprimir o PDF' : 'Imprimir' }}</button>
+</hd-dialog>
