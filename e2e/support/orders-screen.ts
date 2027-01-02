@@ -78,6 +78,11 @@ export class OrdersScreen {
     return this.field('Estado');
   }
 
+  // The window to add a device (the same one edits it).
+  get deviceWindow(): Locator {
+    return this.page.locator('#modalclient5');
+  }
+
   deviceRow(serial: string): Locator {
     return this.general.locator('.hd-devices tbody tr').filter({ hasText: serial });
   }

@@ -53,15 +53,17 @@ test.describe('Buzón as a technician', () => {
   });
 
   const device = (serial: string) => ['Impresora inventada', 'No imprime', 'MarcaFicticia', 'Modelo-1', serial];
+  const deviceLabels = ['Descripción', 'Falla reportada', 'Marca', 'Modelo', 'Serial No.'];
 
   async function addDevice(serial: string) {
     await inbox.reloadAndOpen(order);
-    await inbox.general.locator('.hd-devices thead .fa-plus').click();
-    const adding = inbox.general.locator('.hd-devices tbody tr').first();
-    for (const [i, value] of device(serial).entries()) await adding.getByRole('textbox').nth(i).fill(value);
+    await inbox.general.getByRole('button', { name: 'Agregar equipo' }).click();
+    const adding = inbox.deviceWindow;
+    for (const [i, value] of device(serial).entries()) await adding.getByLabel(deviceLabels[i]).fill(value);
     const save = inbox.page.waitForResponse(r => r.url().endsWith('/api/Device/PostOne'));
-    await adding.locator('button:has(.fa-check)').click();
+    await adding.getByRole('button', { name: 'Agregar equipo' }).click();
     expect((await save).ok()).toBe(true);
+    await expect(adding).toBeHidden();
   }
 
   test('the "+" of the devices adds a device, and the inbox shows it after a reload', async () => {
