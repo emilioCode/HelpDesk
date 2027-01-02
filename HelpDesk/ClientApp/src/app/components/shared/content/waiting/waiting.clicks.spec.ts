@@ -167,10 +167,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       expect(s.component.addPart).toBe(false);
     });
 
-    it('the pencil of a part opens its window and "Editar" sends the change', () => {
+    it('the pencil of a part opens its window and "Guardar parte" sends the change', () => {
       const s = withParts();
       tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
-      press(s, /Editar/, '#modalclient3');
+      press(s, 'Guardar parte', '#modalclient3');
       posted(s, 'Part/Put').flush(done);
     });
 
@@ -181,10 +181,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Part/Delete/7').flush(done);
     });
 
-    it('"Cerrar" of the edit window reloads the parts', () => {
+    it('"Cancelar" of the edit window reloads the parts', () => {
       const s = withParts();
       tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
-      press(s, 'Cerrar', '#modalclient3');
+      press(s, 'Cancelar', '#modalclient3');
       s.http.match(r => r.url.includes('Part/')).forEach(r => r.flush([part]));
     });
   });
@@ -192,10 +192,10 @@ describe('WaitingComponent, pressing the buttons', () => {
   describe('the devices already saved', () => {
     const withDevice = () => opened({ tipoSolicitud: 'Servicio Taller' }, USERS.admin, 'pending', { 'Device/1': [device] });
 
-    it('the pencil opens the window of the device and "Editar" sends the change', () => {
+    it('the pencil opens the window of the device and "Guardar equipo" sends the change', () => {
       const s = withDevice();
       s.element.querySelector<HTMLElement>(inWindow + ' button[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
-      press(s, /Editar/, '#modalclient5');
+      press(s, 'Guardar equipo', '#modalclient5');
       posted(s, 'Device/Put').flush(done);
     });
 
@@ -208,7 +208,7 @@ describe('WaitingComponent, pressing the buttons', () => {
 
     // What each field of a window shows, by its label.
     const fields = (s: Orders, window: string) => Object.fromEntries(Array.from(s.element.querySelectorAll(window + ' .form-group'))
-      .map(g => [g.querySelector('label')!.textContent!.replace(':', '').trim(), g.querySelector('input')!.value]));
+      .map(g => [g.querySelector('label')!.textContent!.replace(/\s*\*\s*obligatorio$/, '').trim(), g.querySelector<HTMLInputElement>('input, textarea')!.value]));
 
     it('the window to edit a device shows each value next to its name, and the one to remove it says which one it is', () => {
       const s = withDevice();
@@ -222,10 +222,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       expect(remove.querySelector('.hd-btn-danger')!.textContent).toBe('Eliminar equipo');
     });
 
-    it('"Cerrar" of the window reloads the devices', () => {
+    it('"Cancelar" of the window reloads the devices', () => {
       const s = withDevice();
       s.element.querySelector<HTMLElement>(inWindow + ' button[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
-      press(s, 'Cerrar', '#modalclient5');
+      press(s, 'Cancelar', '#modalclient5');
       s.http.match(r => r.url.includes('Device/')).forEach(r => r.flush([device]));
     });
   });

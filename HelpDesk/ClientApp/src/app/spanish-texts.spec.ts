@@ -56,9 +56,9 @@ describe('The texts people read are in Spanish and well written', () => {
   it('the data of a customer have their accents, in the list and in both windows', () => {
     const list = openScreen(CostumerComponent); list.detect();
     expect(texts(list, 'thead th')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión']));
-    expect(texts(list, '#modal-default label')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión', 'Correo Electrónico']));
-    expect(list.element.querySelector<HTMLInputElement>('[formcontrolname=telefono]')!.placeholder).toBe('Teléfono');
-    expect(list.element.querySelector<HTMLInputElement>('[formcontrolname=extension]')!.placeholder).toBe('Extensión');
+    expect(texts(list, '#modal-default label')).toEqual(expect.arrayContaining(['Teléfono', 'Ext.', 'Correo electrónico']));
+    expect(texts(list, '#modal-default h3')).toContain('Dirección');
+    expect(list.element.querySelector<HTMLTextAreaElement>('[formcontrolname=direccion]')!.placeholder).toBe('Calle, número, sector, ciudad');
 
     const orders = openOrders({ mode: 'all' });
     expect(texts(orders, '#modalclient th')).toEqual(expect.arrayContaining(['Teléfono', 'Extensión']));
