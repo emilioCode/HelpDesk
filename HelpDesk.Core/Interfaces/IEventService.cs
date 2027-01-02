@@ -7,5 +7,6 @@ namespace HelpDesk.Core.Interfaces
     public interface IEventService
     {
         Task<IEnumerable<Event>> GetEvent(int userId);
+        IEnumerable<EventTechnician> GetTechnicians();
     }
 }
