@@ -1,0 +1,90 @@
+<div class="hd-cp-head">
+  <div class="hd-cp-bar">
+    <div class="hd-cp-nav">
+      <button type="button" hdButton variant="ghost" class="hd-cp-arrow" aria-label="Semana anterior" (click)="move(-1)">‹</button>
+      <h2 class="hd-cp-title" aria-live="polite">{{ title }}</h2>
+      <button type="button" hdButton variant="ghost" class="hd-cp-arrow" aria-label="Semana siguiente" (click)="move(1)">›</button>
+    </div>
+    <div class="hd-cp-actions">
+      <button type="button" hdButton class="hd-cp-today" (click)="goToday()">Hoy</button>
+      <button type="button" hdButton class="hd-cp-filters" aria-haspopup="dialog" (click)="openFilters()">Filtros{{ activeFilters ? ' (' + activeFilters + ')' : '' }}</button>
+    </div>
+  </div>
+  @if (!showTechnicianFilter) {
+    <span class="hd-cp-mine">Mis órdenes</span>
+  }
+  <div #strip class="hd-cp-strip" role="group" aria-label="Días de la semana">
+    @for (d of days; track $index) {
+      <button type="button" class="hd-cp-day" [class.hd-cp-is-today]="d.today" [attr.aria-pressed]="d.selected" [attr.aria-current]="d.today ? 'date' : null"
+        [attr.aria-label]="d.label" (click)="pickDay(d.date)" (keydown)="onStripKey($event, $index)">
+        <span>{{ d.initial }}</span>
+        <span class="hd-cp-number">{{ d.number }}</span>
+        <span class="hd-cp-mark" [class.hd-cp-has]="d.orders > 0" aria-hidden="true"></span>
+      </button>
+    }
+  </div>
+</div>
+
+<section class="hd-cp-agenda" aria-label="Órdenes del día">
+  <h3 class="hd-cp-heading" aria-live="polite">{{ dayTitle }}</h3>
+  @for (c of agenda; track c.event) {
+    <ng-container *ngTemplateOutlet="card; context: { $implicit: c }"></ng-container>
+  } @empty {
+    <p class="hd-cp-none">{{ activeFilters ? 'No hay órdenes este día con los filtros elegidos.' : 'No hay órdenes este día.' }}</p>
+  }
+</section>
+
+<section class="hd-cp-undated" aria-label="Sin fecha">
+  <h3 class="hd-cp-heading">Sin fecha ({{ undated.length }})</h3>
+  @for (c of undated; track c.event) {
+    <ng-container *ngTemplateOutlet="card; context: { $implicit: c }"></ng-container>
+  } @empty {
+    <p class="hd-cp-none">{{ activeFilters ? 'Ninguna con estos filtros.' : 'Ninguna.' }}</p>
+  }
+</section>
+
+<ng-template #card let-c>
+  <button type="button" class="hd-cp-card" [attr.data-status]="c.status" (click)="eventSelected.emit(c.event)">
+    <span class="hd-cp-dot" aria-hidden="true"></span>
+    <span class="hd-cp-text">
+      <span class="hd-cp-name">{{ c.title }}</span>
+      <span class="hd-cp-sub">{{ c.sub }}</span>
+    </span>
+    <span class="hd-cp-go" aria-hidden="true">›</span>
+  </button>
+</ng-template>
+
+<hd-dialog dialogId="calendar-phone-filters" format="sheet" title="Filtros" [dismissOnBackdrop]="true">
+  @if (showTechnicianFilter) {
+    <label class="hd-field">
+      <span class="hd-label">Técnico</span>
+      <select class="hd-input" name="technician" #technician (change)="setFilter('technician', technician.value)">
+        <option value="all" [selected]="filters.technician === 'all'">Todos</option>
+        @for (t of technicians; track t.id) {
+          <option [value]="t.id" [selected]="filters.technician === t.id">{{ t.name }}</option>
+        }
+        <option value="none" [selected]="filters.technician === 'none'">Sin asignar</option>
+      </select>
+    </label>
+  }
+  <label class="hd-field">
+    <span class="hd-label">Estado</span>
+    <select class="hd-input" name="status" #status (change)="setFilter('status', status.value)">
+      <option value="all" [selected]="filters.status === 'all'">Todos</option>
+      @for (s of statuses; track s.key) {
+        <option [value]="s.key" [selected]="filters.status === s.key">{{ s.label }}</option>
+      }
+    </select>
+  </label>
+  <label class="hd-field">
+    <span class="hd-label">Tipo</span>
+    <select class="hd-input" name="type" #type (change)="setFilter('type', type.value)">
+      <option value="all" [selected]="filters.type === 'all'">Taller y domicilio</option>
+      @for (t of types; track t.key) {
+        <option [value]="t.key" [selected]="filters.type === t.key">{{ t.label }}</option>
+      }
+    </select>
+  </label>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary hd-cp-clear" (click)="clearFilters()">Quitar filtros</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary hd-cp-apply" (click)="closeFilters()">Ver resultados</button>
+</hd-dialog>
