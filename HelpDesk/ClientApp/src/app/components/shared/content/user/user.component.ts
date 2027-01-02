@@ -28,6 +28,8 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       '.hd-window-form { display: contents; }',
       // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
       '.hd-field { position: relative; }',
+      // The assistant button floats over the end of a window, where the switch is: room under it while there is a button.
+      '::ng-deep body:has(.hd-fab) app-user .hd-status { margin-bottom: 56px; }',
       '.hd-switch:disabled + label { cursor: not-allowed; }',
       '.hd-account.text-success { color: var(--done-fg); }',
       '.hd-account.text-warning { color: var(--prog-fg); }',

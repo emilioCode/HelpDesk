@@ -28,7 +28,9 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       '.form-control.ng-invalid.ng-touched { border-color: #dd4b39; }',
       '.hd-window-form { display: contents; }',
       // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
-      '.hd-field { position: relative; }'
+      '.hd-field { position: relative; }',
+      // The assistant button floats over the end of a window, where the switch is: room under it while there is a button.
+      '::ng-deep body:has(.hd-fab) app-costumer .hd-status { margin-bottom: 56px; }'
     ],
     imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, BroughtInSightDirective, HdAlertComponent, FilterPipe]
 })

@@ -22,7 +22,8 @@ export function keepInSight(control: Element | null): void {
   if (by) body.scrollTop += by;
 }
 
-// On something that appears in a window as a field is changed (a notice under it): if it came up below the foot, it is brought up.
+// On something that appears at the end of a window as a field is changed (a notice under it): the window goes to its end, so it is
+// above the foot and above the assistant button, for which there is room there.
 @Directive({ selector: '[hdBroughtInSight]' })
 export class BroughtInSightDirective implements AfterViewInit {
   private element: HTMLElement = inject(ElementRef).nativeElement;
@@ -31,9 +32,7 @@ export class BroughtInSightDirective implements AfterViewInit {
     // Once it has its height.
     setTimeout(() => {
       const body = this.element.closest<HTMLElement>('.hd-dialog-body');
-      if (!body) return;
-      const below = this.element.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + MARGIN;
-      if (below > MARGIN) body.scrollTop += below;
+      if (body) body.scrollTop = body.scrollHeight;
     });
   }
 }

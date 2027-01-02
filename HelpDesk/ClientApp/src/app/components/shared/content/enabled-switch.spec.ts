@@ -171,6 +171,17 @@ describe('the enabled switch, what each window adds', () => {
     expect(s.element.querySelector('#modal-default .hd-alert b')).toBeNull();
   });
 
+  it('takes the window to its end when the notice appears', async () => {
+    const s = open(CostumerComponent, USERS.admin);
+    show(s, 'edit', customer);
+    await new Promise(resolve => setTimeout(resolve));
+    const body = s.element.querySelector<HTMLElement>('#modal-default .hd-dialog-body')!;
+    Object.defineProperty(body, 'scrollHeight', { value: 900 });
+    press(s);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(body.scrollTop).toBe(900);
+  });
+
   it('is locked on the own user of an administrator, who sends the stored value', () => {
     const s = open(UserComponent, USERS.admin);
     show(s, 'edit', { ...person, id: USERS.admin.id, acceso: 'ADMINISTRADOR' });
