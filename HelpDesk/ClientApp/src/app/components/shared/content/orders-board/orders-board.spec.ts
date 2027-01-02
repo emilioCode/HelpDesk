@@ -256,7 +256,7 @@ describe('the board of orders', () => {
       s.settle();
       s.component.tickets = s.component.tickets.map((t: any) => t.id === 3 ? { ...t, estado: 'en Proceso' } : t);
       s.detect();
-      press(s, 'Cerrar', inWindow + ' .modal-footer');
+      press(s, 'Cerrar', inWindow + ' .hd-dialog-foot');
       vi.advanceTimersByTime(400);
       expect(document.activeElement).toBe(control(s, 3, 'open'));
       expect(column(s, 'inProgress').contains(document.activeElement)).toBe(true);
@@ -439,7 +439,7 @@ describe('the board of orders', () => {
       click(s, control(s, 5, 'open'));
       s.settle();
       s.detect();
-      press(s, 'Cerrar', inWindow + ' .modal-footer');
+      press(s, 'Cerrar', inWindow + ' .hd-dialog-foot');
       const held = s.component.ticket;
       const before = { ...held };
       click(s, control(s, 5, 'action'));

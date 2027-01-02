@@ -131,7 +131,7 @@ describe('links into the screens', () => {
       const app = await visit('/ticket?orden=9');
       app.settle();
       expect(isOpen(app)).toBe(true);
-      expect(orderWindow(app).querySelector('.modal-title')!.textContent).toContain('9');
+      expect(orderWindow(app).querySelector('.hd-dialog-title')!.textContent).toContain('9');
     });
 
     it('opens it while the list is already on the screen', async () => {
@@ -141,7 +141,7 @@ describe('links into the screens', () => {
       await app.go('/ticket?orden=3');
       app.settle();
       expect(isOpen(app)).toBe(true);
-      expect(orderWindow(app).querySelector('.modal-title')!.textContent).toContain('3');
+      expect(orderWindow(app).querySelector('.hd-dialog-title')!.textContent).toContain('3');
     });
 
     it('says it was not found when there is no such order, and takes it out of the address', async () => {
@@ -169,7 +169,7 @@ describe('links into the screens', () => {
     it('takes the number out of the address when the window is closed, keeping the rest', async () => {
       const app = await visit('/ticket?q=Bufete&orden=5');
       app.settle();
-      press(app, 'Cerrar', '#modal-default .modal-footer');
+      press(app, 'Cerrar', '#modal-default .hd-dialog-foot');
       await settled();
       expect(app.router.url).toBe('/ticket?q=Bufete');
       expect(box(app).value).toBe('Bufete');
@@ -183,7 +183,7 @@ describe('links into the screens', () => {
       app.settle();
       app.element.querySelector<HTMLElement>('#example2 tbody tr a.btn-link')!.click();
       app.settle();
-      press(app, 'Cerrar', '#modal-default .modal-footer');
+      press(app, 'Cerrar', '#modal-default .hd-dialog-foot');
       await settled();
       expect(app.router.url).toBe('/ticket');
     });

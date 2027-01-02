@@ -7,7 +7,7 @@ const completed = { estado: 'Completado', fechaTermino: '2026-10-06T00:00:00', h
 const deviceFields = { descripcion: 'Impresora', fallaReportada: 'Atasca el papel', marca: 'HP', modelo: 'M404', noSerial: 'SN2' };
 const fillDevice = (s: Orders) => Object.entries(deviceFields).forEach(([name, value]) => typeIn(s, inWindow + ' .hd-devices tbody [formcontrolname=' + name + ']', value));
 // The inbox draws two plus buttons (one for orders at home, one for the other types); a person only sees one of them.
-const plus = (s: Orders) => Array.from(s.element.querySelectorAll<HTMLElement>(inWindow + ' .hd-devices th a.btn-link')).filter(shown);
+const plus = (s: Orders) => Array.from(s.element.querySelectorAll<HTMLElement>(inWindow + ' .hd-devices th button.ord-add')).filter(shown);
 const inbox = (over: any = {}, user: any = USERS.technician, answers: Record<string, unknown> = {}) => opened({ idUsuario: user.id, ...over }, user, 'inbox', answers);
 
 describe('The inbox (Buzón), pressing the buttons', () => {
@@ -38,7 +38,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
     it('sees their own name and cannot hand the order to someone else', () => {
       const s = inbox();
       expect(s.element.querySelector(inWindow + ' [formcontrolname=idUsuario]')).toBeNull();
-      expect(s.element.querySelector(inWindow + ' .modal-body')!.textContent).toContain(USERS.technician.nombre);
+      expect(s.element.querySelector(inWindow + ' .hd-dialog-body')!.textContent).toContain(USERS.technician.nombre);
     });
 
     it('changing each date and time sends the order', () => {
@@ -83,9 +83,9 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       const s = inbox({}, USERS.technician, { 'api/Device/1': [device], 'Part/1/1': [part] });
       expect(plus(s).length).toBe(0);
       expect(s.element.querySelector(inWindow + ' .hd-devices')!.textContent).toContain('SN1');
-      expect(s.element.querySelector(inWindow + ' .hd-devices span[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-devices button[title]')).toBeNull();
       expect(s.element.querySelector(inWindow + ' .hd-parts')!.textContent).toContain('LCD-1');
-      expect(s.element.querySelector(inWindow + ' .hd-parts span[title]')).toBeNull();
+      expect(s.element.querySelector(inWindow + ' .hd-parts button[title]')).toBeNull();
     });
 
     it('sees the devices of the order, asked with the same address as in the other lists', () => {
@@ -101,7 +101,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
 
     it('has no button to approve a completed order', () => {
       const s = inbox(completed);
-      const body = s.element.querySelector(inWindow + ' .modal-body')!;
+      const body = s.element.querySelector(inWindow + ' .hd-dialog-body')!;
       expect(Array.from(body.querySelectorAll('a')).some(a => a.textContent!.trim() === 'Aprobar')).toBe(false);
     });
   });
@@ -134,7 +134,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
 
     it('the pencil of a saved device opens its window and "Guardar equipo" sends what was typed', () => {
       const s = managed({}, { 'api/Device/1': [device] });
-      press(s, inWindow + ' .hd-devices span[title="editar"]');
+      press(s, inWindow + ' .hd-devices button[title="editar"]');
       typeIn(s, '#modalclient5 [formcontrolname=marca]', 'Dell');
       press(s, 'Guardar equipo', '#modalclient5');
       const req = posted(s, 'Device/Put/');
@@ -144,14 +144,14 @@ describe('The inbox (Buzón), pressing the buttons', () => {
 
     it('the trash of a saved device opens its window and "Eliminar" removes it', () => {
       const s = managed({}, { 'api/Device/1': [device] });
-      press(s, inWindow + ' .hd-devices span[title="eliminar"]');
+      press(s, inWindow + ' .hd-devices button[title="eliminar"]');
       press(s, /Eliminar/, '#modalclient6');
       posted(s, 'Device/Delete/5').flush(done);
     });
 
     it('the pencil of a part opens its window and "Guardar parte" sends what was typed', () => {
       const s = managed({}, { 'Part/1/1': [part] });
-      press(s, inWindow + ' .hd-parts span[title="editar"]');
+      press(s, inWindow + ' .hd-parts button[title="editar"]');
       typeIn(s, '#modalclient3 [formcontrolname=cantidad]', '4');
       press(s, 'Guardar parte', '#modalclient3');
       const req = posted(s, 'Part/Put');
@@ -161,7 +161,7 @@ describe('The inbox (Buzón), pressing the buttons', () => {
 
     it('the trash of a part opens its window and "Eliminar" removes it', () => {
       const s = managed({}, { 'Part/1/1': [part] });
-      press(s, inWindow + ' .hd-parts span[title="eliminar"]');
+      press(s, inWindow + ' .hd-parts button[title="eliminar"]');
       press(s, /Eliminar/, '#modalclient4');
       posted(s, 'Part/Delete/7').flush(done);
     });

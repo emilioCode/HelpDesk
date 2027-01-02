@@ -1,0 +1,28 @@
+:host { display: block; }
+/* The parts are a list of cards at every width: the description, then the quantity and the serial, and what can be done with it. */
+.hd-parts { display: flex; flex-direction: column; margin: 0; border: 0; }
+/* The sheet for the phone makes every table of the order window a block: this one stays a column, with the button to add after the cards. */
+:host-context(#modal-default) .hd-parts { display: flex; }
+.hd-parts thead { display: block; order: 2; }
+.hd-parts thead tr { display: block; }
+.hd-parts thead th { display: none; }
+.hd-parts thead th:nth-child(n+4):not([hidden]) { display: block; padding: 0; border: 0; background: transparent; }
+.hd-parts .parts-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--accent); font-weight: 600; font-size: 14px; }
+.hd-parts .parts-add[hidden] { display: none; }
+.hd-parts tbody { display: block; border: 0; }
+.hd-parts tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.hd-parts tbody tr[hidden] { display: none; }
+.hd-parts tbody tr > td { display: block; width: auto; min-width: 0; padding: 0 !important; border: 0 !important; overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
+.hd-parts .parts-card > td:nth-child(3) { order: -1; flex: 0 0 100%; font-size: 15px; font-weight: 600; color: var(--ink); }
+.hd-parts .parts-card > td:nth-child(1)::before { content: "Cantidad: "; }
+.hd-parts .parts-card > td:nth-child(2)::before { content: "· "; }
+.hd-parts .parts-card > .parts-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.hd-parts .parts-card > .parts-tools:empty { display: none; }
+.hd-parts .parts-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
+/* The row to add one is laid out as the window of a part: quantity beside serial, then the description. */
+.hd-parts tbody tr.parts-new:not([hidden]) { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.hd-parts tbody tr.parts-new > td:nth-child(n+3) { grid-column: 1 / -1; }
+/* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
+.hd-field { position: relative; }
+.hd-parts .parts-new .hd-field { color: var(--ink); }
+.parts-add:focus-visible, .parts-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

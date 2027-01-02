@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOrders, order } from '../../../../testing/orders-testing';
+import { chooseType, openOrders, order } from '../../../../testing/orders-testing';
 import { press, typeIn } from '../../../../testing/screen-testing';
 
 const inWindow = '#modal-default';
-const day = (s: ReturnType<typeof openOrders>) => s.element.querySelector(inWindow + ' .hd-schedule .input-group span')!.textContent!.trim();
+const day = (s: ReturnType<typeof openOrders>) => s.element.querySelector(inWindow + ' .ord-created')!.textContent!.replace('Creada el', '').trim();
 const field = (s: ReturnType<typeof openOrders>, name: string) => s.element.querySelector<HTMLInputElement>(`${inWindow} [formcontrolname=${name}]`)!;
 
 // The dates of an order are days: they are the same for a person behind UTC, in UTC and ahead of it.
@@ -24,14 +24,13 @@ describe.each(['America/Santo_Domingo', 'UTC', 'Europe/Madrid'])('The dates of a
     const s = openOrders({ mode: 'all' });
     press(s, 'Crear orden'); s.settle({ 'Costumer/2/*': [{ id: 2, nombre: 'Bufete', rnc: '1' }] }); s.detect();
     typeIn(s, inWindow + ' [formcontrolname=idCliente]', '2');
-    typeIn(s, inWindow + ' [formcontrolname=tipoSolicitud]', 'Servicio a Domicilio');
+    chooseType(s, 'Servicio a Domicilio');
     typeIn(s, inWindow + ' [formcontrolname=tipoServicio]', 'Renta');
-    typeIn(s, inWindow + ' input[placeholder="Falla Reportada"]', 'No enciende');
-    press(s, 'Crear', inWindow + ' .modal-footer');
+    typeIn(s, inWindow + ' [placeholder="Falla Reportada"]', 'No enciende');
+    press(s, 'Crear orden', inWindow + ' .hd-dialog-foot');
     s.http.expectOne(r => r.method === 'POST' && r.url.endsWith('api/Ticket')).flush({ code: '1', title: 'Listo', message: 'ok', icon: 'success', data: { id: 50, noSecuencia: 13, fechaCreacion: created } });
     s.detect();
     expect(day(s)).toBe('26/12/2026');
-    expect(s.element.querySelector(inWindow + ' .hd-order-head')!.textContent).toContain('26/12/2026');
     expect(field(s, 'fechaInicio').min).toBe('2026-12-26');
   });
 

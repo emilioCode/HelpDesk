@@ -1,10 +1,12 @@
-import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy, ElementRef, inject, ViewChild } from '@angular/core';
+import { Component, DoCheck, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, HostListener, inject, ViewChild } from '@angular/core';
 import { HdBadgeComponent, HdTone } from '../../../../ui/hd-badge.component';
 import { HdProgressComponent } from '../../../../ui/hd-progress.component';
 import { HdEmptyComponent } from '../../../../ui/hd-empty.component';
 import { HdLoadingComponent } from '../../../../ui/hd-loading.component';
 import { HdButtonDirective } from '../../../../ui/hd-button.directive';
-import { showFirstTab, showModal, hideModal, isModalOpen } from '../../../../ui/page-behaviors';
+import { HdDialogComponent } from '../../../../ui/hd-dialog.component';
+import { LeaveQuestion } from '../../../../services/leave-question.service';
+import { showModal, hideModal, isModalOpen } from '../../../../ui/page-behaviors';
 import { FormBuilder, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -29,8 +31,8 @@ import { OrdersView, readOrdersView, saveOrdersView } from '../orders-board/boar
     selector: 'app-waiting',
     templateUrl: './waiting.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: [],
-    imports: [HdBadgeComponent, HdProgressComponent, HdEmptyComponent, HdLoadingComponent, HdButtonDirective, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, TicketTimelineComponent, TicketPartsComponent, TicketItemDialogsComponent, DatePipe, FilterPipe, OrdersBoardComponent]
+    styleUrls: ['./waiting.component.css'],
+    imports: [HdDialogComponent, HdBadgeComponent, HdProgressComponent, HdEmptyComponent, HdLoadingComponent, HdButtonDirective, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, TicketTimelineComponent, TicketPartsComponent, TicketItemDialogsComponent, DatePipe, FilterPipe, OrdersBoardComponent]
 })
 export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   search: any = "";
@@ -89,10 +91,10 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     });
     this.deviceForm = this.formBuilder.group({
       descripcion: [null],
-      fallaReportada: [null, Validators.maxLength(80)],
-      marca: [null, Validators.maxLength(50)],
-      modelo: [null, Validators.maxLength(50)],
-      noSerial: [null, Validators.maxLength(50)]
+      fallaReportada: [null, [Validators.required, Validators.maxLength(80)]],
+      marca: [null, [Validators.required, Validators.maxLength(50)]],
+      modelo: [null, [Validators.required, Validators.maxLength(50)]],
+      noSerial: [null, [Validators.required, Validators.maxLength(50)]]
     });
     this.costumerForm = this.formBuilder.group({
       nombre: [null, [Validators.required, Validators.maxLength(100)]],
@@ -204,6 +206,132 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   private pending = inject(PendingWork);
   private stopWatching = this.pending.register(this.openWork());
 
+  // ---- The window: its sections, its actions and what it says is not saved ----
+  section: 'activity' | 'timeline' | 'settings' = 'activity';
+  menuOpen = false;
+  private changes = inject(ChangeDetectorRef);
+  private leaveQuestion = inject(LeaveQuestion);
+
+  // Asked by the cross, "Volver" and Escape. "Cerrar" does not ask, as always.
+  readonly canClose = () => !this.unsaved() || this.pending.leave(this.leaveQuestion);
+
+  closeWindow(){
+    hideModal(this.orderWindow());
+  }
+
+  showSection(section: 'activity' | 'timeline' | 'settings'){
+    // Every section starts at its top: they share the part of the window that scrolls.
+    if(section != this.section) this.scrollToTop();
+    this.section = section;
+    this.changes.markForCheck();
+  }
+
+  private scrollToTop(){
+    const body = this.host.nativeElement.querySelector('#modal-default .hd-dialog-body');
+    if(body) body.scrollTop = 0;
+  }
+
+  // A browser that takes the focus somewhere only makes sure of the caret or of a part of a date: the whole control is
+  // brought into sight, below the tabs (scroll-padding). Only for the keyboard, so that nothing moves under a press.
+  keepInSight(event: KeyboardEvent){
+    if(event.key === 'Tab') (event.target as HTMLElement).scrollIntoView?.({ block: 'nearest' });
+  }
+
+  // The screen takes the person to another section: the focus goes with them, not left in the one that is hidden.
+  private goToSection(section: 'activity' | 'timeline' | 'settings'){
+    this.showSection(section);
+    this.focusSoon('[aria-controls=' + section + ']');
+  }
+
+  // The arrows, Home and End move between the tabs, and the one reached is shown.
+  tabKey(event: KeyboardEvent){
+    const tabs = ['activity', 'timeline', 'settings'] as const;
+    const at = tabs.indexOf(this.section);
+    const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if(to === undefined) return;
+    event.preventDefault();
+    // A new order only has the first section.
+    if(this.option == 'add') return;
+    this.goToSection(tabs[(to + tabs.length) % tabs.length]);
+  }
+
+  get clientName(): string {
+    const found = (this.costumers || []).find(c => String(c.id) === String(this.ticket.idCliente));
+    return found ? found.nombre : this.ticket.cliente;
+  }
+
+  // On the phone the actions of the order are in a menu.
+  toggleMenu(){
+    this.menuOpen = !this.menuOpen;
+    if(this.menuOpen) this.focusSoon('.ord-menu > *');
+  }
+
+  menuKey(event: KeyboardEvent){
+    if(event.key !== 'Escape' || !this.menuOpen) return;
+    // Only the menu closes, not the window.
+    event.preventDefault();
+    event.stopPropagation();
+    this.menuOpen = false;
+    this.focusSoon('.ord-more');
+  }
+
+  menuChosen(){
+    if(!this.menuOpen) return;
+    this.menuOpen = false;
+    this.focusSoon('.ord-more');
+  }
+
+  menuLeft(event: FocusEvent){
+    const next = event.relatedTarget as Node | null;
+    const menu = event.currentTarget as Node;
+    // A press on something that takes no focus gives it to the window, which is around the menu: that is the click's business.
+    if(next && !menu.contains(next) && !next.contains(menu)) this.menuOpen = false;
+  }
+
+  @HostListener('document:click', ['$event'])
+  outsideMenu(event: Event){
+    if(!(event.target as HTMLElement).closest?.('.ord-actions')) this.menuOpen = false;
+  }
+
+  startDevice(){
+    this.addDevice = true;
+    this.device = {};
+    this.focusSoon('.ord-new input');
+  }
+
+  // The row of the button pressed goes away: the focus goes back to where devices are added, or to the section.
+  deviceRowDone(){
+    setTimeout(() => {
+      if(this.addDevice) return;
+      const add = this.host.nativeElement.querySelector<HTMLElement>('.ord-add:not([hidden])');
+      (add && !add.closest('[hidden]') ? add : this.window('#li_activity'))?.focus();
+    });
+  }
+
+  private focusSoon(selector: string){
+    setTimeout(() => this.window(selector)?.focus());
+  }
+
+  // How many things unsaved() finds, for the note at the foot of the window.
+  get unsavedCount(): number {
+    if(!this.unsaved()) return 0;
+    const count = (things: unknown[]) => things.filter(Boolean).length;
+    const rows = count([this.writingDevice, this.writingCostumer]);
+    if(this.option == 'add'){
+      return rows + this.devices.length + count(['idCliente', 'tipoSolicitud', 'tipoServicio', 'descripcion'].map(n => this.written(this.ticket, [n])))
+        + count([Number(this.ticket.idUsuario) > 0]);
+    }
+    return rows + count(this.watched.map(n => this.changed(n) || this.halfWritten(n)))
+      + count([this.unsentDevices, this.writingTrace, this.writingPart, this.editingPart, this.editingDevice]);
+  }
+
+  // Who can edit or remove a saved device from the window.
+  get deviceActions(): boolean {
+    if(this.mode == 'pending') return true;
+    if(this.mode == 'inbox') return this.service.getLevel(this.service.getUser().acceso) > 1;
+    return this.mode == 'all' && this.option == 'edit';
+  }
+
   // Each screen opens its own real-time connection, so it closes it when the screen goes away.
   ngOnDestroy() {
     this.stopWatching();
@@ -302,6 +430,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     this.hubConnection.start().catch(err => console.error(err.toString()));
   }
 
+  // The window is drawn by hd-dialog: it is there, with its order, once the view is up to date.
+  private showOrderWindow(){
+    this.changes.detectChanges();
+    showModal(this.orderWindow());
+  }
+
   private orderWindow(): HTMLElement {
     return this.host.nativeElement.querySelector<HTMLElement>('#modal-default');
   }
@@ -319,7 +453,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     const found = this.tickets.filter(t => String(t.noSecuencia) === wanted)[0];
     if(found){
       this.fillModal('edit', found);
-      showModal(this.orderWindow());
+      this.showOrderWindow();
       this.openedByLink = true;
     }else{
       this.service.notify(this.service.messages.titleOrderNotFound, this.service.messages.orderNotFound, 'warning');
@@ -331,6 +465,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
 
   // The order window was closed: the address no longer says which order is open.
   orderClosed(){
+    this.menuOpen = false;
     this.interrupt();
     if(this.leaving) return;
     this.openedByLink = false;
@@ -495,8 +630,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     return value !== '' && (year < 1900 || year > 2100);
   }
 
+  private halfWritten(name: string): boolean {
+    return !!this.host.nativeElement.querySelector<HTMLInputElement>('#modal-default input[type=date][formcontrolname=' + name + ']')?.validity.badInput;
+  }
+
   private get halfWrittenDate(): boolean {
-    return Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('#modal-default input[type=date]')).some(x => x.validity.badInput);
+    return this.dateFields.some(name => this.halfWritten(name));
   }
 
   private rememberItem(item: any){ this.savedItem = Object.assign({}, item, { item }); }
@@ -585,7 +724,9 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     // Opening the window starts on the General tab; a refresh of the open window (doProcess false) keeps the tab the person is on.
     // The refresh also keeps the rows and the activity that are being written.
     if (doProcess) {
-      showFirstTab('#modal-default');
+      this.section = 'activity';
+      this.menuOpen = false;
+      this.scrollToTop();
       this.clearRows();
       this.orderOpen = true;
     }
@@ -624,19 +765,6 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         this.keepSaved();
       
     }
-
-    if(doProcess){
-      // var element  = document.getElementById('timeline')
-      // element.classList.remove("active")
-      if(document.getElementById("li_timeline")!==null)document.getElementById("li_timeline").classList.remove('active');
-      if(document.getElementById("li_settings")!==null)document.getElementById("li_settings").classList.remove('active');
-  
-      var element  = document.getElementById('activity')
-      element.classList.add("active")
-      document.getElementById("li_activity").classList.remove('active')
-      document.getElementById("li_activity").classList.add('active')
-    }
-
 
     if(this.option == 'edit'){
       this.getDevices(this.ticket.id);
@@ -682,10 +810,12 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
     }else if(this.ticket.tipoSolicitud ==this.service.requestTypes.workshop){
       if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
       ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
+        this.deviceForm.markAllAsTouched();
         this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
         return false;
       }
-      if(this.deviceForm.invalid){
+      if(this.deviceTooLong){
+        this.deviceForm.markAllAsTouched();
         this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
         return false;
       }
@@ -695,6 +825,11 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.devices.push(item)
       this.addDevice =false;
     }
+  }
+
+  // What is missing is checked on the device itself; the form is asked only about the limits.
+  private get deviceTooLong(): boolean {
+    return Object.keys(this.deviceForm.controls).some(name => this.deviceForm.get(name).hasError('maxlength'));
   }
 
   removeDeviceList(item){
@@ -739,7 +874,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
         if(this.createAsked){
           this.createAsked = false;
           this.fillModal('add',{});
-          showModal(this.orderWindow());
+          this.showOrderWindow();
         }
       },error => {
         this.loadFailed = true;
@@ -751,6 +886,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   add(){
     // The customer, the type of request and the type of service are required (the form says so); the state is always set.
     if(this.ticketForm.invalid || this.service.validate(this.ticket.estado)){
+      this.ticketForm.markAllAsTouched();
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.completeMinimumOrderData,'warning');
       return false;
     }
@@ -1094,11 +1230,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       this.service.notify(this.service.messages.titleRequiredActivities,this.service.messages.activityRequired,'warning');
       this.ticket.estado = "NOCHANGEPLEASE";
       this.putTicket('ESTADO');
-      document.getElementById("li_activity").classList.remove('active');
-      document.getElementById("li_timeline").classList.add('active');
-      
-      document.getElementById("activity").classList.remove('active');
-      document.getElementById("timeline").classList.add('active');
+      this.goToSection('timeline');
     } else if(this.ticket.estado.toUpperCase() == this.service.ticketStatuses.completed.toUpperCase()){
       this.afterAsking(['estado'], this.dialogs.choose<'yes' | 'no' | 'cancel'>({
         title: this.service.messages.usedPartsQuestion,
@@ -1113,13 +1245,7 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
       }), answer => {
         // Only "No, ya está completo" completes the order; "Sí" goes to the parts, and anything else leaves it as it was.
         if(answer !== 'no') this.ticket.estado = "NOCHANGEPLEASE";
-        if(answer === 'yes'){
-          document.getElementById("li_activity").classList.remove('active')
-          document.getElementById("li_settings").classList.add('active')
-
-          document.getElementById("activity").classList.remove('active')
-          document.getElementById("settings").classList.add('active')
-        }
+        if(answer === 'yes') this.goToSection('settings');
         this.putTicket('ESTADO');
       });
     }else{
@@ -1252,11 +1378,13 @@ export class WaitingComponent implements OnInit, OnDestroy, DoCheck {
   addDeviceOne(item){
     if(this.service.validateTrim(item.marca) || this.service.validateTrim(item.fallaReportada)
     ||this.service.validateTrim(item.modelo) ||this.service.validateTrim(item.noSerial)){
+      this.deviceForm.markAllAsTouched();
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataRequired,'info');
       return false;
     }
-    if(this.deviceForm.invalid){
+    if(this.deviceTooLong){
       this.service.notify(this.service.messages.titleRequiredFields,this.service.messages.deviceDataTooLong,'info');
+      this.deviceForm.markAllAsTouched();
       return false;
     }
     item.id = 0;

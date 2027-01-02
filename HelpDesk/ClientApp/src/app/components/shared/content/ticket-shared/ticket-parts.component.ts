@@ -1,4 +1,4 @@
-import { Component, DoCheck, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DoCheck, ElementRef, EventEmitter, inject, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../../services/api.service';
 import { MirroredForm } from './mirrored-form';
@@ -10,7 +10,7 @@ import { NgFor, NgIf } from '@angular/common';
     selector: 'app-ticket-parts',
     templateUrl: './ticket-parts.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    styles: [':host { display: block; }'],
+    styleUrls: ['./ticket-parts.component.css'],
     imports: [FormsModule, ReactiveFormsModule, FieldHintsDirective, NgFor, NgIf]
 })
 export class TicketPartsComponent implements DoCheck {
@@ -35,6 +35,8 @@ export class TicketPartsComponent implements DoCheck {
   // The adding row: quantity, serial (up to 50, as the server) and description, kept equal to the part the screen gives.
   form: MirroredForm;
 
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+
   constructor(public service: ApiService, formBuilder: FormBuilder) {
     this.form = new MirroredForm(formBuilder.group({
       cantidad: [null, [Validators.required, Validators.min(1)]],
@@ -47,8 +49,23 @@ export class TicketPartsComponent implements DoCheck {
     this.form.sync();
   }
 
+  // The button pressed goes away with the row it shows or hides: the focus goes to what took its place.
+  start() {
+    this.startAdd.emit();
+    this.focusSoon('.parts-new input');
+  }
+
+  done() {
+    setTimeout(() => { if (!this.addPart) this.host.nativeElement.querySelector<HTMLElement>('.parts-add:not([hidden])')?.focus(); });
+  }
+
+  private focusSoon(selector: string) {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus());
+  }
+
   // The screen checks what is required; a serial that is too long is stopped here, before asking the server.
   onSave() {
+    this.form.group.markAllAsTouched();
     if (this.form.group.get('noSerial').hasError('maxlength')) {
       this.service.notify(this.service.messages.titleRequiredFields, this.service.messages.partSerialTooLong, 'warning');
       return;
