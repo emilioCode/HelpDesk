@@ -14,8 +14,10 @@ import { LeaveQuestion } from '../../../../services/leave-question.service';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
+import { BroughtInSightDirective } from '../../field-in-sight.directive';
+import { HdAlertComponent } from '../../../../ui/hd-alert.component';
 
-type SectionId = 'datos' | 'correo' | 'ordenes' | 'funciones' | 'logo';
+type SectionId = 'datos' | 'correo' | 'ordenes' | 'funciones' | 'logo' | 'estado';
 interface Section { id: SectionId; title: string; fields: string[]; }
 
 // The sections of the window, each with its fields in the order they are drawn.
@@ -24,7 +26,8 @@ const SECTIONS: Section[] = [
   { id: 'correo', title: 'Correo de salida', fields: ['correo', 'contrasena', 'host', 'port', 'url'] },
   { id: 'ordenes', title: 'Órdenes', fields: ['secuenciaticket', 'condicionesTaller', 'condicionesDomicilio'] },
   { id: 'funciones', title: 'Funciones', fields: ['asistenteHabilitado'] },
-  { id: 'logo', title: 'Logo', fields: [] }
+  { id: 'logo', title: 'Logo', fields: [] },
+  { id: 'estado', title: 'Estado', fields: ['habilitado'] }
 ];
 
 @Component({
@@ -32,7 +35,7 @@ const SECTIONS: Section[] = [
     templateUrl: './empresa.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './empresa.component.css',
-    imports: [HdButtonDirective, HdDialogComponent, HdIconComponent, HdLoadingComponent, HdPhotoFieldComponent, NgIf, NgFor, FormsModule, ReactiveFormsModule, FieldHintsDirective]
+    imports: [HdButtonDirective, HdDialogComponent, HdIconComponent, HdLoadingComponent, HdPhotoFieldComponent, NgIf, NgFor, FormsModule, ReactiveFormsModule, FieldHintsDirective, BroughtInSightDirective, HdAlertComponent]
 })
 export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
 
@@ -72,7 +75,8 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
       condicionesTaller: [''],
       condicionesDomicilio: [''],
       // Not nullable, so a new company starts with it on.
-      asistenteHabilitado: this.formBuilder.nonNullable.control(true)
+      asistenteHabilitado: this.formBuilder.nonNullable.control(true),
+      habilitado: [null]
     });
   }
 
@@ -82,8 +86,19 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   // The form holds what the person types; the rest of the company (id, image, limit...) stays in this.empresa.
+  // A switch that is not shown is disabled, so the stored value stays. The field always goes: the server takes a missing one as disabled.
   private payload() {
-    return Object.assign({}, this.empresa, this.form.value);
+    return Object.assign({ habilitado: null }, this.empresa, this.form.value);
+  }
+
+  // Only when editing, and only for root, as the switch of the table. An administrator opens this window too.
+  get showsStatus() {
+    return this.option == 'edit' && this.isRoot();
+  }
+
+  // Enabled as saved and switched off in the window: what that will do is said before saving.
+  get turningOff() {
+    return this.showsStatus && this.empresa?.habilitado === true && this.form.get('habilitado').value === false;
   }
 
   // What is typed and not saved is asked about before leaving the screen.
@@ -134,7 +149,9 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
   // The sections unfolded on the phone; on the desktop all of them are shown.
   private unfolded = signal<SectionId[]>(['datos']);
 
-  sections(): Section[] { return SECTIONS.filter(section => section.id !== 'funciones' || this.isRoot()); }
+  sections(): Section[] {
+    return SECTIONS.filter(section => section.id === 'funciones' ? this.isRoot() : section.id !== 'estado' || this.showsStatus);
+  }
 
   isOpen(id: SectionId): boolean { return this.unfolded().includes(id); }
 
@@ -144,6 +161,7 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   note(id: SectionId): string {
     if (id === 'funciones') return 'Asistente: ' + (this.form.get('asistenteHabilitado').value ? 'activado' : 'desactivado');
+    if (id === 'estado') return this.form.get('habilitado').value ? 'Empresa habilitada' : 'Empresa deshabilitada';
     if (id === 'logo') return this.service.hasImage(this.empresa.image) ? 'Con logo' : 'Sin logo';
     return { datos: 'Nombre, RNC y teléfono', correo: 'Desde dónde se envían los avisos', ordenes: 'Secuencia y condiciones' }[id];
   }
@@ -269,6 +287,7 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.form.reset();
     this.form.patchValue(object);
     option == 'delete' ? this.form.disable() : this.form.enable();
+    if (!this.showsStatus) this.form.get('habilitado').disable();
 
     // A notice can fill the window again while it is in use: it stays where the person is.
     const body = this.find('.hd-dialog-body');
@@ -305,7 +324,7 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.pending.saving<any>(this.service.post('Business/' + this.service.getUser().id, this.payload()))
+     this.pending.saving<any>(this.service.post('Business/' + this.service.getUser().id, { ...this.payload(), habilitado: true }))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -332,7 +351,6 @@ export class EmpresaComponent implements OnInit, AfterViewInit, OnDestroy {
 
   edit(){
     this.service.isLoading = true;
-    this.empresa.habilitado = true;
      this.pending.saving<any>(this.service.post('Business/Put/'+this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);

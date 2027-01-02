@@ -16,7 +16,8 @@ import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
-import { FieldInSightDirective } from '../../field-in-sight.directive';
+import { HdAlertComponent } from '../../../../ui/hd-alert.component';
+import { BroughtInSightDirective, FieldInSightDirective } from '../../field-in-sight.directive';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 @Component({
     selector: 'app-user',
@@ -27,11 +28,12 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       '.hd-window-form { display: contents; }',
       // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
       '.hd-field { position: relative; }',
+      '.hd-switch:disabled + label { cursor: not-allowed; }',
       '.hd-account.text-success { color: var(--done-fg); }',
       '.hd-account.text-warning { color: var(--prog-fg); }',
       '.hd-account .form-control-feedback { position: static; display: inline-block; width: auto; height: auto; line-height: inherit; color: inherit; }'
     ],
-    imports: [HdDialogComponent, HdPhotoFieldComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, FilterPipe]
+    imports: [HdDialogComponent, HdPhotoFieldComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, BroughtInSightDirective, HdAlertComponent, FilterPipe]
 })
 export class UserComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -66,13 +68,33 @@ export class UserComponent implements OnInit, OnDestroy {
       contrasena: ['', Validators.minLength(6)],
       correo: ['', [Validators.maxLength(50), Validators.email]],
       idEmpresa: [null, Validators.required],
-      acceso: ['', [Validators.required, Validators.maxLength(20)]]
+      acceso: ['', [Validators.required, Validators.maxLength(20)]],
+      habilitado: [null]
     });
   }
 
-  // The form holds what the person types; the rest of the user (id, photo, status) stays in this.user.
+  // The form holds what the person types; the rest of the user (id, photo) stays in this.user.
+  // A switch that is not shown or is locked is disabled, so the stored value stays. The field always goes: the server takes a missing
+  // one as disabled.
   private payload() {
-    return Object.assign({}, this.user, this.form.value);
+    return Object.assign({ habilitado: null }, this.user, this.form.value);
+  }
+
+  // Only when editing, and for the same people as the switch of the table.
+  get showsStatus() {
+    return this.option == 'edit' && this.service.getLevel(this.service.getUser().acceso) >= 3;
+  }
+
+  // Pending the owner's decision: the server ignores an administrator's change of their own status (and still reports success), so
+  // anybody but root finds their own switch locked. This is the only place of that rule.
+  get ownStatusLocked() {
+    const me = this.service.getUser();
+    return me.acceso !== this.service.roles.root && this.user?.id == me.id;
+  }
+
+  // Enabled as saved and switched off in the window: what that will do is said before saving.
+  get turningOff() {
+    return this.showsStatus && this.user?.habilitado === true && this.form.get('habilitado').value === false;
   }
 
   // What is typed and not saved is asked about before leaving the screen.
@@ -220,6 +242,7 @@ export class UserComponent implements OnInit, OnDestroy {
     // The account name can be changed only by root once the user exists; nothing is edited when disabling.
     option == 'delete' ? this.form.disable() : this.form.enable();
     if(this.service.getUser().acceso != this.service.roles.root && option != 'add') this.form.get('cuentaUsuario').disable();
+    if(!this.showsStatus || this.ownStatusLocked) this.form.get('habilitado').disable();
     this.rewind();
     this.getBusiness(this.service.getUser().id);
     // From the role with the least access to the one with the most, as in the design.
@@ -263,7 +286,7 @@ export class UserComponent implements OnInit, OnDestroy {
 
   add(){
     this.service.isLoading = true;
-     this.pending.saving<any>(this.service.post('User', this.payload()))
+     this.pending.saving<any>(this.service.post('User', { ...this.payload(), habilitado: true }))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
       if(res.code=="1") {
@@ -290,7 +313,7 @@ export class UserComponent implements OnInit, OnDestroy {
 
   edit(){
     this.service.isLoading = true;
-    this.user.habilitado = true;
+    const wasEnabled = !!this.user.habilitado;
     const body = this.payload();
      this.pending.saving<any>(this.service.post('User/Put/'+this.service.getUser().id, body))
       .subscribe(res=>{
@@ -299,6 +322,8 @@ export class UserComponent implements OnInit, OnDestroy {
         // this.getUsers(this.service.getUser().id,"*");
         sendNotice(this.hubConnection, 'users',this.user.idEmpresa,this.user.id,0)
         // When the role or the company changed, the server itself tells that user to sign in again.
+        // A changed status is told as the switch of the table does.
+        if(!!body.habilitado !== wasEnabled) sendNotice(this.hubConnection, 'session',this.user.idEmpresa,this.user.id,body.habilitado ? 1 : 0)
       }
       this.closeSaved();
       this.service.isLoading =false;

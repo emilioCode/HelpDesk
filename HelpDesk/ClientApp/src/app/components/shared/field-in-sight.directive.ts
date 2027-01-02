@@ -1,4 +1,4 @@
-import { Directive, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
 
 // Room for the outline of the focus.
 const MARGIN = 4;
@@ -20,6 +20,22 @@ export function keepInSight(control: Element | null): void {
   // Below the foot it comes up only as far as its start stays in sight.
   const by = above < 0 ? above : below > 0 ? Math.min(below, above) : 0;
   if (by) body.scrollTop += by;
+}
+
+// On something that appears in a window as a field is changed (a notice under it): if it came up below the foot, it is brought up.
+@Directive({ selector: '[hdBroughtInSight]' })
+export class BroughtInSightDirective implements AfterViewInit {
+  private element: HTMLElement = inject(ElementRef).nativeElement;
+
+  ngAfterViewInit(): void {
+    // Once it has its height.
+    setTimeout(() => {
+      const body = this.element.closest<HTMLElement>('.hd-dialog-body');
+      if (!body) return;
+      const below = this.element.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + MARGIN;
+      if (below > MARGIN) body.scrollTop += below;
+    });
+  }
 }
 
 // On the form of a window. A browser that takes the focus somewhere only makes sure of the control, or of part of it, and a press moves

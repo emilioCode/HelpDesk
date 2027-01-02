@@ -15,7 +15,8 @@ import { followQuery } from '../../../../services/follow-query';
 import * as signalR from '@microsoft/signalr';
 import { NgIf, NgFor } from '@angular/common';
 import { FieldHintsDirective } from '../../field-hints.directive';
-import { FieldInSightDirective } from '../../field-in-sight.directive';
+import { HdAlertComponent } from '../../../../ui/hd-alert.component';
+import { BroughtInSightDirective, FieldInSightDirective } from '../../field-in-sight.directive';
 import { FilterPipe } from '../../../../pipes/filter.pipe';
 
 @Component({
@@ -29,7 +30,7 @@ import { FilterPipe } from '../../../../pipes/filter.pipe';
       // Keeps the hidden word of a required field inside the scrolling body: outside it, a jump to a field shifts the whole window.
       '.hd-field { position: relative; }'
     ],
-    imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, FilterPipe]
+    imports: [HdDialogComponent, HdButtonDirective, HdLoadingComponent, NgIf, FormsModule, NgFor, ReactiveFormsModule, FieldHintsDirective, FieldInSightDirective, BroughtInSightDirective, HdAlertComponent, FilterPipe]
 })
 export class CostumerComponent implements OnInit, OnDestroy {
   search: any = "";
@@ -63,13 +64,25 @@ export class CostumerComponent implements OnInit, OnDestroy {
       correo: ['', Validators.maxLength(50)],
       departamento: ['', Validators.maxLength(60)],
       idEmpresa: [null],
-      direccion: ['']
+      direccion: [''],
+      habilitado: [null]
     });
   }
 
   // The form holds what the person types; the rest of the customer (id, status...) stays in this.costumer.
+  // A switch that is not shown is disabled, so the stored value stays. The field always goes: the server takes a missing one as disabled.
   private payload() {
-    return Object.assign({}, this.costumer, this.form.value);
+    return Object.assign({ habilitado: null }, this.costumer, this.form.value);
+  }
+
+  // Only when editing, and for the same people as the switch of the table.
+  get showsStatus() {
+    return this.option == 'edit' && this.service.getLevel(this.service.getUser().acceso) > 2;
+  }
+
+  // Enabled as saved and switched off in the window: what that will do is said before saving.
+  get turningOff() {
+    return this.showsStatus && this.costumer?.habilitado === true && this.form.get('habilitado').value === false;
   }
 
   // What is typed and not saved is asked about before leaving the screen.
@@ -191,6 +204,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
     const level = this.service.getLevel(this.service.getUser().acceso);
     option == 'delete' || level <= 1 ? this.form.disable() : this.form.enable();
     if(level != 4) this.form.get('idEmpresa').disable();
+    if(!this.showsStatus) this.form.get('habilitado').disable();
     this.rewind();
     this.getBusiness(this.service.getUser().id);
   }
@@ -213,7 +227,7 @@ export class CostumerComponent implements OnInit, OnDestroy {
       return false;
     }
     this.service.isLoading = true;
-     this.pending.saving<any>(this.service.post('Costumer', this.payload()))
+     this.pending.saving<any>(this.service.post('Costumer', { ...this.payload(), habilitado: true }))
       .subscribe(res=>{
       console.log( res )
       this.service.notify(res.title,res.message,res.icon);
@@ -234,7 +248,6 @@ export class CostumerComponent implements OnInit, OnDestroy {
       return false;
     }
     this.service.isLoading = true;
-    this.costumer.habilitado = true;
      this.pending.saving<any>(this.service.post('Costumer/Put/'+ this.service.getUser().id, this.payload()))
       .subscribe(res=>{
       this.service.notify(res.title,res.message,res.icon);
