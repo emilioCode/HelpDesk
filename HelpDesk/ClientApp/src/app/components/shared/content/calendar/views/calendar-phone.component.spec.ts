@@ -40,13 +40,14 @@ describe('CalendarPhoneComponent', () => {
       expect(texts('.hd-cp-title')).toEqual(['Diciembre 2026']);
     });
 
-    it('marks the days that have orders, by the start or else by the end', () => {
+    it('marks every day an order covers, and only the end day of one without start', () => {
       const { days } = open([
-        order({ start: '2027-01-11T08:00:00', end: '2027-01-15T08:00:00' }),
+        order({ start: '2027-01-11T08:00:00', end: '2027-01-11T18:00:00' }),
         order({ start: null, end: '2027-01-14T08:00:00' }),
-        order({ start: null, end: null })
+        order({ start: null, end: null }),
+        order({ start: '2027-01-15T17:00:00', end: '2027-01-17T08:00:00' })
       ]);
-      expect(days().map(d => !!d.querySelector('.hd-cp-has'))).toEqual([true, false, false, true, false, false, false]);
+      expect(days().map(d => !!d.querySelector('.hd-cp-has'))).toEqual([true, false, false, true, true, true, true]);
       expect(days()[0].getAttribute('aria-label')).toBe('Lunes 11 de enero, 1 orden');
       expect(days()[1].getAttribute('aria-label')).toBe('Martes 12 de enero, hoy, sin órdenes');
     });
@@ -84,6 +85,30 @@ describe('CalendarPhoneComponent', () => {
       s.detect();
       set({ events: [order({ start: '2027-01-14T08:00:00' })] });
       expect(agenda()).toEqual(['No.5 · Clínica Norte']);
+    });
+  });
+
+  describe('orders of several days', () => {
+    const subOn = (screen: ReturnType<typeof open>, day: number) => {
+      screen.days()[day].click();
+      screen.s.detect();
+      return screen.texts('.hd-cp-agenda .hd-cp-sub');
+    };
+
+    it('are on each of their days, saying which one it is', () => {
+      const screen = open([order({ start: '2027-01-13T17:00:00', end: '2027-01-15T08:00:00' })]);
+      const text = 'Abierta · Taller · Carlos Ramírez · Día ';
+      expect(subOn(screen, 1)).toEqual([]);
+      expect(subOn(screen, 2)).toEqual([text + '1 de 3']);
+      expect(subOn(screen, 4)).toEqual([text + '3 de 3']);
+      expect(subOn(screen, 5)).toEqual([]);
+    });
+
+    it('count up to today while unfinished', () => {
+      const screen = open([order({ start: '2027-01-11T08:00:00', end: null })]);
+      expect(screen.days().map(d => !!d.querySelector('.hd-cp-has'))).toEqual([true, true, false, false, false, false, false]);
+      expect(subOn(screen, 1)).toEqual(['Abierta · Taller · Carlos Ramírez · Día 2 de 2 (sin terminar)']);
+      expect(subOn(screen, 2)).toEqual([]);
     });
   });
 

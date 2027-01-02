@@ -24,6 +24,8 @@ const INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const mondayOf = (date: Date) => addDays(date, -((date.getDay() + 6) % 7));
+// Rounded: a day with a clock change does not last 24 hours.
+const daysBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
 const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime();
 // The server sends the dates as text, whatever the interface says. Without a start, the order sits on its end day.
 const momentOf = (e: CalendarEvent) => new Date(e.start ?? e.end!);
@@ -131,11 +133,16 @@ export class CalendarPhoneComponent implements OnChanges {
 
   private refresh() {
     const dated = this.events.filter(e => e.start || e.end)
-      .map(event => ({ event, time: momentOf(event).getTime(), day: startOfDay(momentOf(event)) }))
+      .map(event => ({ event, time: momentOf(event).getTime(), ...this.spanOf(event) }))
       .sort((a, b) => a.time - b.time);
+    // Which day of the order that date is, counting from 1; 0 when the order does not cover it.
+    const dayOf = (d: { first: Date, days: number }, date: Date) => {
+      const k = daysBetween(d.first, date) + 1;
+      return k >= 1 && k <= d.days ? k : 0;
+    };
     this.days = DAYS.map((name, i) => {
       const date = addDays(this.weekStart, i);
-      const orders = dated.filter(d => sameDay(d.day, date)).length;
+      const orders = dated.filter(d => dayOf(d, date)).length;
       const today = sameDay(date, this.today);
       const count = orders === 0 ? 'sin órdenes' : orders === 1 ? '1 orden' : orders + ' órdenes';
       const label = [name + ' ' + date.getDate() + ' de ' + MONTHS[date.getMonth()], ...(today ? ['hoy'] : []), count].join(', ');
@@ -143,11 +150,22 @@ export class CalendarPhoneComponent implements OnChanges {
     });
     const chosen = this.days.find(d => d.selected) ?? this.days[0];
     this.dayTitle = DAYS[(chosen.date.getDay() + 6) % 7] + ' ' + chosen.number + (chosen.today ? ' · hoy' : '');
-    this.agenda = dated.filter(d => sameDay(d.day, chosen.date)).map(d => this.card(d.event, !d.event.end));
-    this.undated = this.events.filter(e => !e.start && !e.end).map(e => this.card(e, false));
+    this.agenda = dated.filter(d => dayOf(d, chosen.date)).map(d => {
+      const open = !d.event.end;
+      if (d.days === 1) return this.card(d.event, open ? ['sin terminar'] : []);
+      return this.card(d.event, ['Día ' + dayOf(d, chosen.date) + ' de ' + d.days + (open ? ' (sin terminar)' : '')]);
+    });
+    this.undated = this.events.filter(e => !e.start && !e.end).map(e => this.card(e));
   }
 
-  private card(event: CalendarEvent, unfinished: boolean): PhoneCard {
+  /** The days an order covers, from its start to its end; an unfinished one reaches today. */
+  private spanOf(event: CalendarEvent): { first: Date, days: number } {
+    const first = startOfDay(momentOf(event));
+    const last = event.end ? startOfDay(new Date(event.end)) : this.today;
+    return { first, days: Math.max(1, daysBetween(first, last) + 1) };
+  }
+
+  private card(event: CalendarEvent, progress: string[] = []): PhoneCard {
     const ticket: any = event.ticket;
     const status = this.statusOf(ticket);
     const type = TYPES[ticket.tipoSolicitud === this.service.requestTypes.workshop ? 0 : 1].label;
@@ -156,7 +174,7 @@ export class CalendarPhoneComponent implements OnChanges {
       event,
       status,
       title: event.customer?.nombre ? 'No.' + ticket.noSecuencia + ' · ' + event.customer.nombre : event.title,
-      sub: [STATUSES.find(s => s.key === status)!.label, type, technician, ...(unfinished ? ['sin terminar'] : [])].join(' · ')
+      sub: [STATUSES.find(s => s.key === status)!.label, type, technician, ...progress].join(' · ')
     };
   }
 
