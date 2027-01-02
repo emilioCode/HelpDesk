@@ -1,0 +1,85 @@
+/* The window of an order. What is inside hd-dialog's own head and foot is reached with ::ng-deep, only under this screen. */
+:host ::ng-deep #modal-default .hd-dialog-head { flex-wrap: wrap; }
+:host ::ng-deep #modal-default .hd-dialog-heading { flex: 1 1 0; min-width: 0; }
+:host ::ng-deep #modal-default .hd-dialog-foot { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+
+.ord-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.ord-client { white-space: pre-wrap; }
+.ord-word { white-space: pre; }
+.ord-actions { position: relative; }
+.ord-menu { display: flex; flex-wrap: wrap; gap: 8px; }
+.ord-menu > .hd-btn { min-height: 44px; margin: 0; font-size: 14px; }
+.ord-more { align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); font-size: 22px; }
+.ord-more:focus-visible, .ord-link:focus-visible, .ord-add:focus-visible, .ord-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ord-nav, .ord-panels { min-width: 0; }
+.ord-nav { display: flex; flex-direction: column; gap: 18px; }
+.ord .hd-index { position: static; }
+.ord-progress { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--radius-sm); background: var(--head); }
+.ord-progress strong { font-size: 20px; }
+/* The figure is already above the bar. */
+.ord-progress ::ng-deep .hd-progress-row { display: none; }
+
+.ord-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.ord-column { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.ord-created { margin: -12px 0 0; font-size: 13px; }
+.ord-schedule, .ord-assign { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ord-assign > :last-child { grid-column: 1 / -1; }
+.ord-link { align-self: flex-start; min-height: 44px; padding: 0; }
+
+/* The devices are cards at every width; the table stays for what it is, and its last head holds the button to add. */
+.ord .hd-devices { display: flex; flex-direction: column; margin: 0; border: 0; }
+/* The sheet for the phone makes every table of the window a block: these two stay a column, with the button to add after the cards. */
+:host ::ng-deep #modal-default .ord .hd-devices { display: flex; }
+.ord .hd-devices thead { display: block; order: 2; }
+.ord .hd-devices thead tr { display: block; }
+.ord .hd-devices thead th { display: none; }
+.ord .hd-devices thead th:nth-child(n+6):not([hidden]) { display: block; padding: 0; border: 0; background: transparent; }
+.ord .hd-devices .ord-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--accent); font-weight: 600; font-size: 14px; }
+.ord .hd-devices .ord-add[hidden] { display: none; }
+.ord .hd-devices tbody { display: block; border: 0; }
+.ord .hd-devices tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.ord .hd-devices tbody tr[hidden] { display: none; }
+.ord .hd-devices tbody tr > td { display: block; width: auto; min-width: 0; padding: 0 !important; border: 0 !important; overflow-wrap: anywhere; }
+.ord .hd-devices tbody tr > td[hidden] { display: none; }
+.ord .hd-devices .ord-card > td:nth-child(1), .ord .hd-devices .ord-card > td:nth-child(3), .ord .hd-devices .ord-card > td:nth-child(4) { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ord .hd-devices .ord-card > td:nth-child(3)::before { content: "· "; }
+.ord .hd-devices .ord-card::after { content: ""; flex: 0 0 100%; order: 1; }
+.ord .hd-devices .ord-card > td:nth-child(2), .ord .hd-devices .ord-card > td:nth-child(5), .ord .hd-devices .ord-card > td:nth-child(6) { order: 2; font-size: 13px; color: var(--muted); }
+.ord .hd-devices .ord-card > td:nth-child(5) { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ord .hd-devices .ord-serial::before { content: "· "; }
+.ord .hd-devices .ord-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ord .hd-devices .ord-act { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; }
+/* The row to add one is laid out as the window of a device: brand beside model, the rest the whole width. */
+.ord .hd-devices tbody tr.ord-new:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ord .hd-devices tbody tr.ord-new > td { grid-column: 1 / -1; }
+.ord .hd-devices tbody tr.ord-new > td:nth-child(3), .ord .hd-devices tbody tr.ord-new > td:nth-child(4) { grid-column: span 1; }
+.ord .hd-devices tbody tr.ord-new > td[hidden] { display: none; }
+.ord .hd-devices .ord-new textarea.form-control { min-height: 72px; }
+.ord-mark { color: var(--danger); }
+/* A field is positioned so the hidden word of a required field stays inside the scrolling body: outside it, a jump to a field shifts the whole window. */
+.hd-field { position: relative; }
+
+.ord-unsaved { margin: 0 auto 0 0; font-size: 13px; color: var(--muted); }
+.ord-unsaved:empty { margin: 0 auto 0 0; }
+
+@media (max-width: 767px) {
+  .ord-nav { position: sticky; top: -20px; z-index: 2; margin: -20px 0 0; padding-top: 8px; background: var(--surface); }
+  /* The tabs stay over the top of what scrolls: a control that takes the focus is brought below them. The tabs themselves are already in place. */
+  :host ::ng-deep #modal-default .hd-dialog-body { scroll-padding-top: 60px; }
+  .ord .hd-index > button { scroll-margin-top: -60px; }
+  .ord-menu { display: none; position: absolute; top: 100%; right: 0; z-index: 10; flex-direction: column; min-width: 220px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 12px 32px #0A101C33; }
+  .ord-menu.open { display: flex; }
+  .ord-unsaved:not(:empty) { flex: 1 0 100%; }
+}
+@media (min-width: 768px) {
+  .ord { grid-template-columns: 190px minmax(0, 1fr); }
+  .ord-nav { position: sticky; top: 0; }
+}
+@media (min-width: 992px) {
+  .ord-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+}
+/* With the assistant open the window is narrower: one column. */
+@media (min-width: 992px) and (max-width: 1500px) {
+  :host-context(body:has(.hd-chat)) .ord-columns { grid-template-columns: minmax(0, 1fr); }
+}

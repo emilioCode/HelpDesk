@@ -41,6 +41,14 @@ export const done = { code: '1', title: 'Listo', message: 'ok', icon: 'success' 
 export const inWindow = '#modal-default';
 export const posted = (s: Orders, end: string) => s.http.expectOne(r => r.method === 'POST' && r.url.endsWith(end));
 
+/** Presses the option of the type of request, found by its text: they are radios, and Angular keeps their values to itself. */
+export function chooseType(s: { element: HTMLElement; detect: () => void }, type: string, within = inWindow) {
+  const option = Array.from(s.element.querySelectorAll<HTMLElement>(within + ' .hd-option')).find(o => o.textContent!.trim() === type);
+  if (!option) { throw new Error('No type of request ' + type); }
+  option.querySelector('input')!.click();
+  s.detect();
+}
+
 /** Opens the list and presses the pencil of the row of the order, as a person does. */
 export function opened(over: any = {}, user: any = USERS.admin, mode = 'all', answers: Record<string, unknown> = {}): Orders {
   const s = openOrders({ mode }, user);

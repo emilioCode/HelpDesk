@@ -14,7 +14,7 @@ test.describe('Buzón as a technician', () => {
 
   test('the start and end dates and times stay after closing the order and after a reload', async () => {
     const expected: [string, string][] = [
-      ['Fecha inicio:', dayOf(order)], ['Hora inicio:', '08:30'], ['Fecha fin:', dayOf(order, 1)], ['Hora fin:', '16:45']
+      ['Fecha inicio', dayOf(order)], ['Hora inicio', '08:30'], ['Fecha fin', dayOf(order, 1)], ['Hora fin', '16:45']
     ];
     // A time comes back with its seconds.
     const check = async () => {
@@ -40,7 +40,7 @@ test.describe('Buzón as a technician', () => {
     await inbox.reloadAndOpen(order);
     let sent = 0;
     page.on('request', r => { if (r.url().includes('/api/Ticket/EDIT/')) sent++; });
-    const start = inbox.field('Fecha inicio:');
+    const start = inbox.field('Fecha inicio');
     await start.focus();
     await page.keyboard.type(`0303${year}`, { delay: 50 });
     await expect(start).toHaveValue(`${year}-03-03`);
@@ -48,7 +48,7 @@ test.describe('Buzón as a technician', () => {
     await inbox.saved(() => page.keyboard.press('Enter'));
 
     await inbox.reloadAndOpen(order);
-    await expect(inbox.field('Fecha inicio:')).toHaveValue(`${year}-03-03`);
+    await expect(inbox.field('Fecha inicio')).toHaveValue(`${year}-03-03`);
     expect(sent).toBe(1);
   });
 
@@ -60,7 +60,7 @@ test.describe('Buzón as a technician', () => {
     const adding = inbox.general.locator('.hd-devices tbody tr').first();
     for (const [i, value] of device(serial).entries()) await adding.getByRole('textbox').nth(i).fill(value);
     const save = inbox.page.waitForResponse(r => r.url().endsWith('/api/Device/PostOne'));
-    await adding.locator('a:has(.fa-check)').click();
+    await adding.locator('button:has(.fa-check)').click();
     expect((await save).ok()).toBe(true);
   }
 
@@ -97,7 +97,7 @@ test.describe('Buzón as a technician', () => {
     await inbox.addingPart.getByRole('spinbutton').fill('3');
     await inbox.addingPart.getByRole('textbox').nth(0).fill(serial);
     await inbox.addingPart.getByRole('textbox').nth(1).fill('Rodillo inventado');
-    await inbox.addingPart.locator('a:has(.fa-check)').click();
+    await inbox.addingPart.locator('button:has(.fa-check)').click();
     await expect(inbox.partRow(serial)).toBeVisible();
 
     await inbox.reloadAndOpen(order);
@@ -157,12 +157,12 @@ test.describe('Buzón as an administrator', () => {
     await edit.getByRole('spinbutton').fill('7');
     await edit.getByRole('textbox').nth(0).fill(after);
     await edit.getByRole('textbox').nth(1).fill('Descripcion editada');
-    await edit.getByRole('button', { name: 'Editar' }).click();
+    await edit.getByRole('button', { name: 'Guardar parte' }).click();
     await expect(page.locator('.hd-toast').filter({ hasText: 'Se modificó correctamente.' })).toBeVisible();
 
     await inbox.reloadAndOpen(order);
     await inbox.tab('Partes utilizadas');
-    await expect(inbox.partRow(after).getByRole('cell')).toHaveText(['7', after, /^Descripcion editada\s*$/]);
+    await expect(inbox.partRow(after).getByRole('cell')).toHaveText(['7', after, 'Descripcion editada', /Editar\s+Eliminar/]);
     await expect(inbox.partRow(before)).toHaveCount(0);
 
     await inbox.partRow(after).getByTitle('eliminar').click();

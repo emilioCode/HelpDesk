@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { installPageBehaviors } from '../ui/page-behaviors';
 import { App, openApp, openOrder } from '../testing/app-testing';
 import { page, press, typeIn, USERS, reply, shownDialog } from '../testing/screen-testing';
+import { chooseType } from '../testing/orders-testing';
 
 // Nothing half done is lost: leaving by the chat, by the menu or by the browser asks first.
 
@@ -30,7 +31,7 @@ const typing = (selector: string, text: string) => {
   const field = app.element.querySelector<HTMLInputElement>(selector)!;
   field.value = text; field.dispatchEvent(new Event('input', { bubbles: true })); app.detect();
 };
-const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + table + ' th:not([hidden]) a.btn-link')!.click(); app.detect(); };
+const plus = (table: string) => { app.element.querySelector<HTMLElement>(W + table + ' th:not([hidden]) button.btn-link')!.click(); app.detect(); };
 
 // Each test starts the whole application: on a busy machine the usual 5 seconds are not enough.
 describe('work in progress', { timeout: 30000 }, () => {
@@ -182,7 +183,7 @@ describe('work in progress', { timeout: 30000 }, () => {
       await app.go('/ticket?q=Bufete&orden=5');
       expect(dialog()).toBeNull();
       expect(value(ACTIVITY)).toBe('a medias');
-      press(app, 'Cerrar', W + '.modal-footer');
+      press(app, 'Cerrar', W + '.hd-dialog-foot');
       await app.pause();
       expect(dialog()).toBeNull();
       expect(app.router.url).toBe('/ticket?q=Bufete');
@@ -511,9 +512,9 @@ describe('work in progress', { timeout: 30000 }, () => {
     });
     const fill = () => {
       typeIn(app, W + '[formcontrolname=idCliente]', '2');
-      typeIn(app, W + '[formcontrolname=tipoSolicitud]', 'Servicio a Domicilio');
+      chooseType(app, 'Servicio a Domicilio', 'app-waiting #modal-default');
       typeIn(app, W + '[formcontrolname=tipoServicio]', 'Renta');
-      typeIn(app, W + 'input[placeholder="Falla Reportada"]', 'No enciende');
+      typeIn(app, W + '[placeholder="Falla Reportada"]', 'No enciende');
     };
 
     it('empty has nothing to lose', async () => {
@@ -545,7 +546,7 @@ describe('work in progress', { timeout: 30000 }, () => {
 
     it('of the workshop goes with its devices, and leaves only when they are saved too', async () => {
       typeIn(app, W + '[formcontrolname=idCliente]', '2');
-      typeIn(app, W + '[formcontrolname=tipoSolicitud]', 'Servicio Taller');
+      chooseType(app, 'Servicio Taller', 'app-waiting #modal-default');
       typeIn(app, W + '[formcontrolname=tipoServicio]', 'Renta');
       plus('.hd-devices');
       for (const name of ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial']) { typeIn(app, W + `.hd-devices [formcontrolname=${name}]`, 'x'); }

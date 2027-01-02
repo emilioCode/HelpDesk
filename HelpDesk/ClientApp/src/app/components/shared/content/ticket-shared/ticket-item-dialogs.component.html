@@ -1,66 +1,67 @@
 <!-- Edit a part used -->
-<hd-dialog dialogId="modalclient3" title="Registro de parte utilizada" (dismissed)="closeParts.emit()">
-  <div [formGroup]="partEdit.group">
-    <div class="row">
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Cantidad:</label>
-        <input type="number" class="form-control" [min]="1" placeholder="(Requerido)" formControlName="cantidad">
+<hd-dialog dialogId="modalclient3" format="sheet" title="Editar parte" (dismissed)="closeParts.emit()">
+  <div [formGroup]="partEdit.group" style="display: contents">
+    <div class="hd-row hd-row-1-2">
+      <div class="form-group hd-field">
+        <label for="parte-cantidad">Cantidad</label>
+        <input id="parte-cantidad" type="number" class="form-control" [min]="1" inputmode="numeric" autocomplete="off" data-autofocus formControlName="cantidad">
       </div>
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Serial No.:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="noSerial">
+      <div class="form-group hd-field">
+        <label for="parte-serial">Serial No.</label>
+        <input id="parte-serial" type="text" class="form-control" autocomplete="off" formControlName="noSerial">
       </div>
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Descripción:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="descripcion">
-      </div>
+    </div>
+    <div class="form-group hd-field">
+      <label for="parte-descripcion">Descripción</label>
+      <input id="parte-descripcion" type="text" class="form-control" autocomplete="off" formControlName="descripcion">
     </div>
   </div>
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeParts.emit()">Cerrar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editPart.emit(parToEdit)" [disabled]="partEdit.group.invalid">Editar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeParts.emit()">Cancelar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editPart.emit(parToEdit)" [disabled]="partEdit.group.invalid">Guardar parte</button>
 </hd-dialog>
 
 <!-- Remove a part used -->
-<hd-dialog dialogId="modalclient4" role="alertdialog" tone="danger" [cross]="false"
+<hd-dialog dialogId="modalclient4" format="sheet" role="alertdialog" tone="danger" [cross]="false"
   [title]="'¿Eliminar la parte ' + (parToEdit?.descripcion ?? '') + '?'" [text]="summary(parToEdit?.cantidad && 'Cantidad: ' + parToEdit.cantidad, parToEdit?.noSerial)">
   <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" data-autofocus>Cancelar</button>
   <button hdDialogActions type="button" class="hd-btn hd-btn-danger" data-dismiss="modal" (click)="deletePart.emit(parToEdit)">Eliminar parte</button>
 </hd-dialog>
 
 <!-- Edit a device -->
-<hd-dialog dialogId="modalclient5" title="Registro del equipo" (dismissed)="closeDevices.emit()">
-  <div [formGroup]="deviceEdit.group">
-    <div class="row">
-      <div class="form-group col-xs-6 col-sm-6">
-        <label>Descripción:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="descripcion">
+<hd-dialog dialogId="modalclient5" format="sheet" title="Editar equipo" (dismissed)="closeDevices.emit()">
+  <div [formGroup]="deviceEdit.group" style="display: contents">
+    <div class="form-group hd-field">
+      <label for="equipo-descripcion">Descripción</label>
+      <input id="equipo-descripcion" type="text" class="form-control" autocomplete="off" data-autofocus formControlName="descripcion">
+    </div>
+    <div class="form-group hd-field">
+      <label for="equipo-falla">Falla reportada</label>
+      <textarea id="equipo-falla" class="form-control" rows="3" autocomplete="off" formControlName="fallaReportada"></textarea>
+      <small class="hd-help">{{ (deviceEdit.group.get('fallaReportada').value ?? '').length }}/80 caracteres</small>
+    </div>
+    <div class="hd-row">
+      <div class="form-group hd-field">
+        <label for="equipo-marca">Marca</label>
+        <input id="equipo-marca" type="text" class="form-control" autocomplete="off" formControlName="marca">
       </div>
-      <div class="form-group col-xs-6 col-sm-6">
-        <label>Falla reportada:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="fallaReportada">
+      <div class="form-group hd-field">
+        <label for="equipo-modelo">Modelo</label>
+        <input id="equipo-modelo" type="text" class="form-control" autocomplete="off" formControlName="modelo">
       </div>
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Marca:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="marca">
-      </div>
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Modelo</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="modelo">
-      </div>
-      <div class="form-group col-xs-4 col-sm-4">
-        <label>Serial No.:</label>
-        <input type="text" class="form-control" placeholder="(Requerido)" formControlName="noSerial">
-      </div>
+    </div>
+    <div class="form-group hd-field">
+      <label for="equipo-serial">Serial No.</label>
+      <input id="equipo-serial" type="text" class="form-control" autocomplete="off" formControlName="noSerial">
     </div>
   </div>
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeDevices.emit()">Cerrar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editDevice.emit(deviceToEdit)" [disabled]="deviceEdit.group.invalid">Editar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeDevices.emit()">Cancelar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editDevice.emit(deviceToEdit)" [disabled]="deviceEdit.group.invalid">Guardar equipo</button>
 </hd-dialog>
 
 <!-- Remove a device -->
-<hd-dialog dialogId="modalclient6" role="alertdialog" tone="danger" [cross]="false"
+<hd-dialog dialogId="modalclient6" format="sheet" role="alertdialog" tone="danger" [cross]="false"
   [title]="'¿Eliminar el equipo ' + (deviceToEdit?.descripcion ?? '') + '?'" [text]="summary(deviceToEdit?.marca, deviceToEdit?.modelo, deviceToEdit?.noSerial)">
   <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" data-autofocus>Cancelar</button>
   <button hdDialogActions type="button" class="hd-btn hd-btn-danger" data-dismiss="modal" (click)="deleteDevice.emit(deviceToEdit)">Eliminar equipo</button>

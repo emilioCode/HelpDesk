@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOrders, order, customers, done, inWindow, opened, Orders, posted, traces, part, device } from '../../../../testing/orders-testing';
+import { chooseType, openOrders, order, customers, done, inWindow, opened, Orders, posted, traces, part, device } from '../../../../testing/orders-testing';
 import { press, typeIn, USERS, reply } from '../../../../testing/screen-testing';
 
 // The buttons of the screen pressed one by one, as a person would, instead of calling the methods.
@@ -13,7 +13,7 @@ describe('WaitingComponent, pressing the buttons', () => {
       const s = opened();
       expect(s.component.option).toBe('edit');
       expect(s.component.ticket.id).toBe(1);
-      expect(s.element.querySelector(inWindow + ' .modal-title')!.textContent).toContain('5');
+      expect(s.element.querySelector(inWindow + ' .hd-dialog-title')!.textContent).toContain('5');
     });
 
     it('the card of the phone opens the order too', () => {
@@ -23,15 +23,15 @@ describe('WaitingComponent, pressing the buttons', () => {
       s.settle();
     });
 
-    it('"Crear orden" opens an empty window, and "Crear" sends what was chosen and typed', () => {
+    it('"Crear orden" opens an empty window, and "Crear orden" sends what was chosen and typed', () => {
       const s = openOrders({ mode: 'all' });
       press(s, 'Crear orden'); s.settle({ 'Costumer/2/*': customers }); s.detect();
       expect(s.component.option).toBe('add');
       typeIn(s, inWindow + ' [formcontrolname=idCliente]', '2');
-      typeIn(s, inWindow + ' [formcontrolname=tipoSolicitud]', 'Servicio a Domicilio');
+      chooseType(s, 'Servicio a Domicilio');
       typeIn(s, inWindow + ' [formcontrolname=tipoServicio]', 'Renta');
-      typeIn(s, inWindow + ' input[placeholder="Falla Reportada"]', 'No enciende');
-      press(s, 'Crear', inWindow + ' .modal-footer');
+      typeIn(s, inWindow + ' [placeholder="Falla Reportada"]', 'No enciende');
+      press(s, 'Crear orden', inWindow + ' .hd-dialog-foot');
       const req = posted(s, 'api/Ticket');
       expect(req.request.body).toMatchObject({ idCliente: '2', tipoSolicitud: 'Servicio a Domicilio', tipoServicio: 'Renta', descripcion: 'No enciende' });
       req.flush({ ...done, data: { id: 50, noSecuencia: 13 } });
@@ -40,7 +40,7 @@ describe('WaitingComponent, pressing the buttons', () => {
 
     it('"Cerrar" of the window loads the list again', () => {
       const s = opened();
-      press(s, 'Cerrar', inWindow + ' .modal-footer');
+      press(s, 'Cerrar', inWindow + ' .hd-dialog-foot');
       s.http.match(r => r.url.includes('api/Ticket/')).forEach(r => r.flush([]));
     });
   });
@@ -98,19 +98,19 @@ describe('WaitingComponent, pressing the buttons', () => {
   });
 
   describe('the devices of the order', () => {
-    const fill = (s: Orders) => ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'].forEach((n, i) => typeIn(s, inWindow + ' tr[ng-reflect-form] [formcontrolname=' + n + '], ' + inWindow + ' [formcontrolname=' + n + '][placeholder="(Requerido)"]', ['Laptop', 'No enciende', 'Lenovo', 'E14', 'SN1'][i]));
+    const fill = (s: Orders) => ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'].forEach((n, i) => typeIn(s, inWindow + ' .ord-new [formcontrolname=' + n + ']', ['Laptop', 'No enciende', 'Lenovo', 'E14', 'SN1'][i]));
 
     it('the plus opens the row, the check sends the device and the cross closes the row', () => {
       const s = opened({ tipoSolicitud: 'Servicio a Domicilio' });
-      s.element.querySelector<HTMLElement>(inWindow + ' table th a.btn-link')!.click(); s.detect();
+      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices th button.ord-add')!.click(); s.detect();
       expect(s.component.addDevice).toBe(true);
       fill(s);
-      s.element.querySelector<HTMLElement>(inWindow + ' td a.btn-link .fa-check')!.parentElement!.click(); s.detect();
+      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices td button .fa-check')!.parentElement!.click(); s.detect();
       const req = posted(s, 'Device/PostOne');
       expect(req.request.body).toMatchObject({ marca: 'Lenovo', idSolicitud: 1 });
       req.flush(done);
       s.settle({ 'Trace/1/1': { data: traces } });
-      s.element.querySelector<HTMLElement>(inWindow + ' td a.btn-link .fa-remove')!.parentElement!.click(); s.detect();
+      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices td button .fa-remove')!.parentElement!.click(); s.detect();
       expect(s.component.addDevice).toBe(false);
     });
   });
@@ -154,7 +154,7 @@ describe('WaitingComponent, pressing the buttons', () => {
 
     it('the plus opens the row, the check sends the part and the cross closes the row', () => {
       const s = withParts();
-      tab(s).querySelector<HTMLElement>('th a.btn-link')!.click(); s.detect();
+      tab(s).querySelector<HTMLElement>('th button.parts-add')!.click(); s.detect();
       expect(s.component.addPart).toBe(true);
       typeIn(s, inWindow + ' .hd-parts [formcontrolname=cantidad]', '3');
       typeIn(s, inWindow + ' .hd-parts [formcontrolname=noSerial]', 'RAM-1');
@@ -167,10 +167,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       expect(s.component.addPart).toBe(false);
     });
 
-    it('the pencil of a part opens its window and "Editar" sends the change', () => {
+    it('the pencil of a part opens its window and "Guardar parte" sends the change', () => {
       const s = withParts();
-      tab(s).querySelector<HTMLElement>('span[title="editar"]')!.click(); s.detect();
-      press(s, /Editar/, '#modalclient3');
+      tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
+      press(s, 'Guardar parte', '#modalclient3');
       posted(s, 'Part/Put').flush(done);
     });
 
@@ -181,10 +181,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       posted(s, 'Part/Delete/7').flush(done);
     });
 
-    it('"Cerrar" of the edit window reloads the parts', () => {
+    it('"Cancelar" of the edit window reloads the parts', () => {
       const s = withParts();
-      tab(s).querySelector<HTMLElement>('span[title="editar"]')!.click(); s.detect();
-      press(s, 'Cerrar', '#modalclient3');
+      tab(s).querySelector<HTMLElement>('button[title="editar"]')!.click(); s.detect();
+      press(s, 'Cancelar', '#modalclient3');
       s.http.match(r => r.url.includes('Part/')).forEach(r => r.flush([part]));
     });
   });
@@ -192,27 +192,27 @@ describe('WaitingComponent, pressing the buttons', () => {
   describe('the devices already saved', () => {
     const withDevice = () => opened({ tipoSolicitud: 'Servicio Taller' }, USERS.admin, 'pending', { 'Device/1': [device] });
 
-    it('the pencil opens the window of the device and "Editar" sends the change', () => {
+    it('the pencil opens the window of the device and "Guardar equipo" sends the change', () => {
       const s = withDevice();
-      s.element.querySelector<HTMLElement>(inWindow + ' span[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
-      press(s, /Editar/, '#modalclient5');
+      s.element.querySelector<HTMLElement>(inWindow + ' button[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
+      press(s, 'Guardar equipo', '#modalclient5');
       posted(s, 'Device/Put').flush(done);
     });
 
     it('the trash opens the window of the device and "Eliminar" removes it', () => {
       const s = withDevice();
-      s.element.querySelector<HTMLElement>(inWindow + ' span[data-target="#modalclient6"]')!.click(); s.detect();
+      s.element.querySelector<HTMLElement>(inWindow + ' button[data-target="#modalclient6"]')!.click(); s.detect();
       press(s, /Eliminar/, '#modalclient6');
       posted(s, 'Device/Delete/5').flush(done);
     });
 
     // What each field of a window shows, by its label.
     const fields = (s: Orders, window: string) => Object.fromEntries(Array.from(s.element.querySelectorAll(window + ' .form-group'))
-      .map(g => [g.querySelector('label')!.textContent!.replace(':', '').trim(), g.querySelector('input')!.value]));
+      .map(g => [g.querySelector('label')!.textContent!.replace(/\s*\*\s*obligatorio$/, '').trim(), g.querySelector<HTMLInputElement>('input, textarea')!.value]));
 
     it('the window to edit a device shows each value next to its name, and the one to remove it says which one it is', () => {
       const s = withDevice();
-      s.element.querySelector<HTMLElement>(inWindow + ' span[data-target="#modalclient6"]')!.click(); s.detect();
+      s.element.querySelector<HTMLElement>(inWindow + ' button[data-target="#modalclient6"]')!.click(); s.detect();
       const shownValues = { 'Descripción': 'Laptop', 'Falla reportada': 'No enciende', 'Marca': 'Lenovo', 'Modelo': 'E14', 'Serial No.': 'SN1' };
       expect(fields(s, '#modalclient5')).toEqual(shownValues);
       const remove = s.element.querySelector('#modalclient6')!;
@@ -222,10 +222,10 @@ describe('WaitingComponent, pressing the buttons', () => {
       expect(remove.querySelector('.hd-btn-danger')!.textContent).toBe('Eliminar equipo');
     });
 
-    it('"Cerrar" of the window reloads the devices', () => {
+    it('"Cancelar" of the window reloads the devices', () => {
       const s = withDevice();
-      s.element.querySelector<HTMLElement>(inWindow + ' span[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
-      press(s, 'Cerrar', '#modalclient5');
+      s.element.querySelector<HTMLElement>(inWindow + ' button[title="editar"][data-target="#modalclient5"]')!.click(); s.detect();
+      press(s, 'Cancelar', '#modalclient5');
       s.http.match(r => r.url.includes('Device/')).forEach(r => r.flush([device]));
     });
   });
