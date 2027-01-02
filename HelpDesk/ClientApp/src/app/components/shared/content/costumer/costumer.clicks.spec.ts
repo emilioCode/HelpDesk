@@ -22,6 +22,17 @@ describe('CostumerComponent, pressing the buttons', () => {
   installPageBehaviors();
   afterEach(() => vi.restoreAllMocks());
 
+  it('names the address by the title of its section, without writing it twice', () => {
+    const s = open();
+    press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();
+    const address = s.element.querySelector<HTMLTextAreaElement>('#modal-default [formcontrolname=direccion]')!;
+    const title = document.getElementById(address.getAttribute('aria-labelledby')!)!;
+    expect(title.tagName).toBe('H3');
+    expect(title.textContent).toBe('Dirección');
+    expect(address.id).toBe('customer-address');
+    expect(address.closest('section')!.querySelector('label')).toBeNull();
+  });
+
   it('"Crear cliente" opens an empty form and "Crear" sends what was typed', () => {
     const s = open();
     press(s, 'Crear cliente'); s.answer('Business/2', []); s.detect();

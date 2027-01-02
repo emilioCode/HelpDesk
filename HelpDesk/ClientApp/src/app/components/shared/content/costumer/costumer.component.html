@@ -122,10 +122,10 @@
       </div>
     </section>
     <section class="hd-section">
-      <h3>Dirección</h3>
+      <h3 id="customer-address-title">Dirección</h3>
       <div class="form-group hd-field">
-        <label>Dirección</label>
-        <textarea class="form-control" rows="3" placeholder="Calle, número, sector, ciudad" formControlName="direccion"></textarea>
+        <!-- One field with the name of its section: the title names it, so no label repeats it. -->
+        <textarea id="customer-address" aria-labelledby="customer-address-title" class="form-control" rows="3" placeholder="Calle, número, sector, ciudad" formControlName="direccion"></textarea>
       </div>
     </section>
   </form>
