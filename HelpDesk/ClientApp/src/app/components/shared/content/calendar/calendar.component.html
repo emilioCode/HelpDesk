@@ -78,6 +78,10 @@
                   [showTechnicianFilter]="!isTechnician" (eventSelected)="openDetail($event)" (weekChange)="setWeek($event)"
                   (filterChange)="setFilter($event.name, $event.value)" (filtersClear)="clearFilters()" />
               }
+              @case ('technicians') {
+                <app-calendar-technicians [events]="events" [weekStart]="weekStart" [today]="today" [technicians]="activeTechnicians" [failed]="techniciansFailed"
+                  [technician]="technicianFilter" [filtered]="filters.status !== 'all' || filters.type !== 'all'" (eventSelected)="openDetail($event)" />
+              }
               @default { <div id="calendar"></div> }
             }
           </div>

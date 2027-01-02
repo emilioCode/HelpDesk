@@ -1,8 +1,5 @@
 :host { display: block; min-width: 0; }
-.hd-tech-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.hd-tech-nav .hd-btn { min-height: 44px; min-width: 44px; }
-.hd-tech-nav h3 { margin: 0 0 0 8px; font-size: 18px; font-weight: 600; color: var(--ink); }
-
+.hd-tech-failed { margin: 0 0 12px; }
 .hd-tech-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .hd-tech-table { width: 100%; min-width: 820px; table-layout: fixed; border-collapse: collapse; }
 .hd-tech-table th, .hd-tech-table td { padding: 6px; vertical-align: top; text-align: left; border-left: 1px solid var(--line); }
@@ -17,23 +14,11 @@
 .hd-tech-pending th.hd-tech-name { background: var(--prog-bg); }
 .hd-tech-pending .hd-tech-count { color: var(--prog-fg); font-weight: 700; }
 
-.hd-tech-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); color: var(--ink); font: 400 12px/1.35 var(--font-primary); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hd-tech-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: var(--ev-bg); color: var(--ink); font: 400 12px/1.35 var(--font-primary); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .hd-tech-card + .hd-tech-card { margin-top: 6px; }
 .hd-tech-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hd-tech-label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.hd-tech-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
-
-/* The states in the colors of the approved design: blue, orange, green and purple. The global hd-ev-* rules only apply inside FullCalendar. */
-:host { --tech-purple-fg: #5B3FB5; --tech-purple-bg: #EFEBFA; }
-:host-context([data-theme="dark"]) { --tech-purple-fg: #C0AEFF; --tech-purple-bg: #261F45; }
-.hd-ev-open { background: var(--appr-bg); }
-.hd-ev-progress { background: var(--prog-bg); }
-.hd-ev-done { background: var(--done-bg); }
-.hd-ev-approved { background: var(--tech-purple-bg); }
-.hd-ev-open .hd-tech-dot { background: var(--appr-fg); }
-.hd-ev-progress .hd-tech-dot { background: var(--prog-fg); }
-.hd-ev-done .hd-tech-dot { background: var(--done-fg); }
-.hd-ev-approved .hd-tech-dot { background: var(--tech-purple-fg); }
+.hd-tech-label { display: flex; align-items: center; font-weight: 600; }
+/* The colors and the dot of each status are those of the calendar (ui.css). */
 
 .hd-tech-outside { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .hd-tech-outside h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }

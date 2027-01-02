@@ -8,15 +8,16 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import esLocale from '@fullcalendar/core/locales/es';
 import { ApiService } from '../../../../services/api.service';
-import { CalendarEvent, CalendarViewName } from './calendar-view.model';
+import { CalendarEvent, CalendarTechnician, CalendarViewName } from './calendar-view.model';
 import { CalendarFilters, loadFilters, noFilters, saveFilters, StatusKey, STATUSES, TYPES } from './calendar-filters';
 import { addDays, capitalized, daysBetween, mondayOf, MONTHS, spanOf, startOfDay, statusKeyOf, typeKeyOf } from './calendar-helpers';
 import { CalendarPhoneComponent } from './views/calendar-phone.component';
+import { CalendarTechniciansComponent } from './views/calendar-technicians.component';
 
 const firstOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 
 @Component({
-    imports: [HdLoadingComponent, HdDialogComponent, HdButtonDirective, CalendarPhoneComponent],
+    imports: [HdLoadingComponent, HdDialogComponent, HdButtonDirective, CalendarPhoneComponent, CalendarTechniciansComponent],
     selector: 'app-calendar',
     templateUrl: './calendar.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -28,7 +29,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
 
   readonly statuses = STATUSES;
   readonly types = TYPES;
-  // Only the views that exist; PR D and E add theirs.
+  // The views of the buttons; some roles get one more (see ngOnInit). The phone view has no button.
   readonly views: { name: CalendarViewName, label: string }[] = [
     { name: 'month', label: 'Mes' },
     { name: 'week', label: 'Semana' },
@@ -56,6 +57,11 @@ export class CalendarComponent implements OnInit, OnDestroy {
   technicians: { id: string, name: string }[] = [];
   phone = false;
 
+  /** The rows of the view by technician: null until they are loaded. */
+  activeTechnicians: CalendarTechnician[] | null = null;
+  techniciansFailed = false;
+  private loadingTechnicians = false;
+
   calendar: Calendar | null = null;
   // The view to return to when the window is wide again.
   private wideView: CalendarViewName = 'month';
@@ -63,6 +69,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const user = this.service.getUser();
     this.filters = loadFilters(user.id);
+    if (this.seesTechnicians) this.views.push({ name: 'technicians', label: 'Por técnico' });
     this.phone = this.isPhone();
     if (this.phone) this.view = 'phone';
     this.getEvents(user.id);
@@ -88,6 +95,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
     return this.service.getUser()?.acceso === this.service.roles.technician;
   }
 
+  // A list of the roles that may, not "everyone but technicians": an unknown role gets nothing.
+  get seesTechnicians(): boolean {
+    const { moderator, admin, root } = this.service.roles;
+    return [moderator, admin, root].includes(this.service.getUser()?.acceso);
+  }
+
   get hasFilters(): boolean {
     return (!this.isTechnician && this.technicianFilter !== 'all') || this.filters.status !== 'all' || this.filters.type !== 'all';
   }
@@ -111,8 +124,27 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   setView(view: CalendarViewName) {
+    if (view === 'technicians' && !this.seesTechnicians) return;
     this.view = view;
     this.redraw();
+    if (view === 'technicians') this.loadTechnicians();
+  }
+
+  // Asked for the first time the view is opened, and again on the next one if it failed.
+  private loadTechnicians() {
+    if (this.activeTechnicians || this.loadingTechnicians) return;
+    this.loadingTechnicians = true;
+    this.techniciansFailed = false;
+    this.service.get('Event/Technicians').subscribe((res: any) => {
+      this.activeTechnicians = res.data;
+      this.loadingTechnicians = false;
+      this.cd.markForCheck();
+    }, () => {
+      // The view says so and shows the technicians of the orders.
+      this.techniciansFailed = true;
+      this.loadingTechnicians = false;
+      this.cd.markForCheck();
+    });
   }
 
   /** Shows the week of that day. */

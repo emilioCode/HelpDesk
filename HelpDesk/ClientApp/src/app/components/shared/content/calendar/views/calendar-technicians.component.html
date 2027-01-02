@@ -1,9 +1,6 @@
-<div class="hd-tech-nav">
-  <button hdButton type="button" aria-label="Semana anterior" (click)="move(-1)">‹</button>
-  <button hdButton type="button" aria-label="Semana siguiente" (click)="move(1)">›</button>
-  <button hdButton type="button" class="hd-tech-today" (click)="goToday()">Hoy</button>
-  <h3 aria-live="polite">{{ title }}</h3>
-</div>
+@if (failed) {
+  <p class="hd-alert hd-alert-warn hd-tech-failed" role="alert">No se pudo cargar la lista de técnicos: solo se ven los que tienen órdenes.</p>
+}
 
 <!-- Only this area moves sideways, never the page. -->
 <div class="hd-tech-scroll">
@@ -21,14 +18,15 @@
         <tr [class.hd-tech-pending]="row.highlight">
           <th scope="row" class="hd-tech-name">
             <span class="hd-tech-who">{{ row.name }}</span>
-            <span class="hd-tech-count">{{ row.count }} {{ row.count === 1 ? 'orden' : 'órdenes' }} esta semana</span>
+            <span class="hd-tech-count">{{ row.count }} {{ row.count === 1 ? 'orden' : 'órdenes' }} esta semana{{ filtered ? ' con estos filtros' : '' }}</span>
+            @if (row.unlisted) { <span class="hd-tech-count">No está entre los técnicos activos</span> }
             @if (row.highlight) { <span class="sr-only">, con órdenes pendientes</span> }
           </th>
           @for (cell of row.cells; track $index) {
             <td>
               @for (card of cell; track card) {
                 <button type="button" [class]="'hd-tech-card ' + card.tone" (click)="eventSelected.emit(card.event)">
-                  <span class="hd-tech-label"><span class="hd-tech-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
+                  <span class="hd-tech-label"><span class="hd-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
                   <span>{{ card.sub }}</span>
                   @if (card.sub !== card.status) { <span class="sr-only">, {{ card.status }}</span> }
                 </button>
@@ -47,7 +45,7 @@
     <div class="hd-tech-list">
       @for (card of outside; track card) {
         <button type="button" [class]="'hd-tech-card ' + card.tone" (click)="eventSelected.emit(card.event)">
-          <span class="hd-tech-label"><span class="hd-tech-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
+          <span class="hd-tech-label"><span class="hd-dot" aria-hidden="true"></span>{{ card.label }}</span>&ngsp;
           <span>{{ card.sub }}</span>
         </button>
       }

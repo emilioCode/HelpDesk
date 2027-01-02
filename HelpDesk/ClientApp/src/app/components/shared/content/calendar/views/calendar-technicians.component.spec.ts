@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openScreen, press } from '../../../../../testing/screen-testing';
 import { CalendarEvent } from '../calendar-view.model';
 import { CalendarTechniciansComponent } from './calendar-technicians.component';
@@ -11,13 +11,16 @@ const MARIA = { id: 5, nombre: 'María Santos', acceso: 'TECNICO' };
 let sequence = 0;
 const order = (start: any, end: any, user: any = CARLOS, ticket: any = {}): CalendarEvent => {
   sequence++;
-  return { title: 'Orden', start, end, user, ticket: { noSecuencia: sequence, estado: 'Abierto', aprobadoPor: null, ...ticket } } as any;
+  const at = (date: any) => typeof date === 'string' && !date.includes('T') ? date + 'T00:00:00' : date;
+  return { title: 'Orden', start: at(start), end: at(end), user, ticket: { noSecuencia: sequence, estado: 'Abierto', aprobadoPor: null, ...ticket } } as any;
 };
 
-function open(events: CalendarEvent[], weekStart = MONDAY) {
+function open(events: CalendarEvent[], weekStart = MONDAY, inputs: Record<string, unknown> = {}) {
   const s = openScreen(CalendarTechniciansComponent);
   s.fixture.componentRef.setInput('events', events);
   s.fixture.componentRef.setInput('weekStart', weekStart);
+  s.fixture.componentRef.setInput('today', new Date(2027, 0, 13));
+  Object.entries(inputs).forEach(([name, value]) => s.fixture.componentRef.setInput(name, value));
   s.detect();
   return s;
 }
@@ -35,22 +38,14 @@ const highlighted = (s: any) => rowOf(s, 'Sin asignar').classList.contains('hd-t
 describe('CalendarTechniciansComponent', () => {
   beforeEach(() => {
     sequence = 0;
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2027, 0, 13, 15));
   });
-  afterEach(() => vi.useRealTimers());
 
-  it('shows Monday to Friday of the week and marks today', () => {
+  it('shows Monday to Friday of the week and marks today, with no toolbar of its own', () => {
     const s = open([]);
     expect(Array.from(s.element.querySelectorAll('thead th'), text)).toEqual(['Técnico', 'Lun 11', 'Mar 12', 'Mié 13', 'Jue 14', 'Vie 15']);
     expect(text(s.element.querySelector('[aria-current="date"]')!)).toBe('Mié 13');
-    expect(text(s.element.querySelector('h3')!)).toBe('11 – 15 de enero 2027');
-  });
-
-  it('names both months, and both years, when the week crosses them', () => {
-    expect(text(open([], new Date(2027, 1, 1)).element.querySelector('h3')!)).toBe('1 – 5 de febrero 2027');
-    expect(text(open([], new Date(2027, 2, 29)).element.querySelector('h3')!)).toBe('29 de marzo – 2 de abril 2027');
-    expect(text(open([], new Date(2026, 11, 28)).element.querySelector('h3')!)).toBe('28 de diciembre de 2026 – 1 de enero 2027');
+    expect(s.element.querySelector('h3')).toBeNull();
+    expect(s.element.querySelector('button')).toBeNull();
   });
 
   describe('the rows', () => {
@@ -76,6 +71,42 @@ describe('CalendarTechniciansComponent', () => {
       const s = open([order('2027-01-04', '2027-01-04')]);
       expect(count(s, 'Carlos Ramírez')).toBe('0 órdenes esta semana');
     });
+
+    const LIST = [{ id: 5, nombre: 'María Santos' }, { id: 4, nombre: 'Carlos Ramírez' }, { id: 8, nombre: 'Pedro Díaz' }];
+
+    it('are there for every active technician, also with no orders', () => {
+      const s = open([order('2027-01-11', '2027-01-11')], MONDAY, { technicians: LIST });
+      expect(names(s)).toEqual(['Carlos Ramírez', 'María Santos', 'Pedro Díaz', 'Sin asignar']);
+      expect(count(s, 'Pedro Díaz')).toBe('0 órdenes esta semana');
+      expect(s.element.textContent).not.toContain('No está entre los técnicos activos');
+    });
+
+    it('keep the orders of somebody who is not an active technician, and say so', () => {
+      const disabled = { id: 9, nombre: 'Juan Baja' };
+      const s = open([order('2027-01-11', '2027-01-11', disabled)], MONDAY, { technicians: LIST });
+      expect(week(s, 'Juan Baja')).toEqual([1, 0, 0, 0, 0]);
+      expect(text(rowOf(s, 'Juan Baja'))).toContain('No está entre los técnicos activos');
+      expect(text(rowOf(s, 'Carlos Ramírez'))).not.toContain('No está entre');
+    });
+
+    it('are those of the orders, with a warning, when the list could not be loaded', () => {
+      const s = open([order('2027-01-11', '2027-01-11')], MONDAY, { failed: true });
+      expect(names(s)).toEqual(['Carlos Ramírez', 'Sin asignar']);
+      expect(text(s.element.querySelector('[role="alert"]')!)).toContain('No se pudo cargar la lista de técnicos');
+      expect(s.element.textContent).not.toContain('No está entre los técnicos activos');
+    });
+
+    it('are only the one of the technician filter, also without orders', () => {
+      expect(names(open([], MONDAY, { technicians: LIST, technician: '8' }))).toEqual(['Pedro Díaz']);
+      expect(names(open([order('2027-01-04', '2027-01-04')], MONDAY, { technicians: LIST, technician: '4' }))).toEqual(['Carlos Ramírez']);
+      expect(names(open([order('2027-01-11', '2027-01-11', null)], MONDAY, { technicians: LIST, technician: 'none' }))).toEqual(['Sin asignar']);
+    });
+
+    it('say that the count is of the filtered orders', () => {
+      const s = open([], MONDAY, { technicians: LIST, filtered: true });
+      expect(names(s).length).toBe(4);
+      expect(count(s, 'Pedro Díaz')).toBe('0 órdenes esta semana con estos filtros');
+    });
   });
 
   describe('the week', () => {
@@ -97,14 +128,30 @@ describe('CalendarTechniciansComponent', () => {
       expect(outside(s)).toEqual([]);
     });
 
-    it('leaves an unfinished order on its start day only', () => {
-      const s = open([order('2027-01-12T10:00:00', null, CARLOS, { estado: 'en Proceso' }), order('2027-01-08', null)]);
-      expect(week(s, 'Carlos Ramírez')).toEqual([0, 1, 0, 0, 0]);
+    it('shows an unfinished order on each day from its start to today', () => {
+      const s = open([order('2027-01-12T10:00:00', null, CARLOS, { estado: 'en Proceso' })]);
+      expect(week(s, 'Carlos Ramírez')).toEqual([0, 1, 1, 0, 0]);
+      expect(count(s, 'Carlos Ramírez')).toBe('1 orden esta semana');
       expect(text(rowOf(s, 'Carlos Ramírez').querySelector('td button')!)).toBe('No.1 Sin terminar, En proceso');
     });
 
+    it('brings an unfinished order of an earlier week, up to today', () => {
+      const s = open([order('2027-01-06', null)]);
+      expect(week(s, 'Carlos Ramírez')).toEqual([1, 1, 1, 0, 0]);
+    });
+
+    it('leaves an unfinished order that is still to come on its start day', () => {
+      expect(week(open([order('2027-01-14', null)]), 'Carlos Ramírez')).toEqual([0, 0, 0, 1, 0]);
+    });
+
+    it('puts an order that only has an end on that day', () => {
+      const s = open([order(null, '2027-01-12T10:00:00')]);
+      expect(week(s, 'Carlos Ramírez')).toEqual([0, 1, 0, 0, 0]);
+      expect(outside(s)).toEqual([]);
+    });
+
     it('lists under the grid the orders with no date and those of the weekend, so none is lost', () => {
-      const s = open([order(null, null), order('2027-01-16T08:00:00', '2027-01-17T08:00:00', MARIA), order(null, '2027-01-12', null)]);
+      const s = open([order(null, null), order('2027-01-16T08:00:00', '2027-01-17T08:00:00', MARIA), order(null, null, null)]);
       expect(outside(s)).toEqual([
         'No.1 Sin fecha · Carlos Ramírez · Abierta',
         'No.2 Sáb 16 · María Santos · Abierta',
@@ -163,17 +210,6 @@ describe('CalendarTechniciansComponent', () => {
       press(s, /No\.1 Clínica Norte/);
       press(s, /No\.2/);
       expect(selected.mock.calls.map(c => c[0])).toEqual([inGrid, undated]);
-    });
-
-    it('is the Monday of the week that was asked for', () => {
-      const s = open([]);
-      const asked = vi.fn();
-      s.component.weekChange.subscribe(asked);
-      press(s, '[aria-label="Semana anterior"]');
-      press(s, '[aria-label="Semana siguiente"]');
-      vi.setSystemTime(new Date(2027, 1, 7, 10));
-      press(s, 'Hoy');
-      expect(asked.mock.calls.map(c => c[0])).toEqual([new Date(2027, 0, 4), new Date(2027, 0, 18), new Date(2027, 1, 1)]);
     });
   });
 });

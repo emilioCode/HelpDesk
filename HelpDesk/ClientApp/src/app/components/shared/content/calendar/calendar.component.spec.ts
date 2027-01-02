@@ -63,9 +63,8 @@ describe('CalendarComponent', () => {
   });
 
   describe('the views', () => {
-    it('switch between month, week and agenda, and offer no other', () => {
+    it('switch between month, week and agenda', () => {
       const { s, c } = open();
-      expect(Array.from(s.element.querySelectorAll('.hd-cal-views button'), text)).toEqual(['Mes', 'Semana', 'Agenda']);
       press(s, 'Semana');
       expect(option(c, 'initialView')).toBe('dayGridWeek');
       expect(text(s.element.querySelector('.hd-cal-title'))).toBe('11 – 17 de enero 2027');
@@ -133,6 +132,98 @@ describe('CalendarComponent', () => {
       resize(1200);
       window.dispatchEvent(new globalThis.Event('resize'));
       expect(c.view).toBe('week');
+    });
+  });
+
+  describe('the view by technician', () => {
+    const offered = (s: any) => Array.from(s.element.querySelectorAll('.hd-cal-views button') as NodeListOf<Element>, text);
+    const rows = (s: any) => Array.from(s.element.querySelectorAll('.hd-tech-who') as NodeListOf<Element>, text);
+    const LIST = [{ id: 4, nombre: 'Carlos Ramírez' }, { id: 7, nombre: 'María Santos' }];
+
+    it.each([['a moderator', USERS.moderator], ['an admin', USERS.admin], ['root', USERS.root]])('is offered to %s', (_, user) => {
+      const { s } = open([event()], user);
+      expect(offered(s)).toEqual(['Mes', 'Semana', 'Agenda', 'Por técnico']);
+    });
+
+    it.each([['a technician', USERS.technician], ['an unknown role', { ...USERS.admin, acceso: 'OTRO' }]])('is not for %s, who asks for no technicians', (_, user) => {
+      const { s, c } = open([event()], user);
+      expect(offered(s)).toEqual(['Mes', 'Semana', 'Agenda']);
+      c.setView('technicians');
+      s.detect();
+      expect(c.view).toBe('month');
+      expect(s.element.querySelector('app-calendar-technicians')).toBeNull();
+      s.http.expectNone('http://app/api/Event/Technicians');
+    });
+
+    it('asks for the technicians when it is opened, once, and gives each one a row', () => {
+      const { s, c } = open();
+      s.http.expectNone('http://app/api/Event/Technicians');
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', { data: LIST });
+      s.detect();
+      expect(s.element.querySelector('#calendar')).toBeNull();
+      expect(s.element.querySelector('.hd-cal-undated')).toBeNull();
+      expect(rows(s)).toEqual(['Carlos Ramírez', 'María Santos', 'Sin asignar']);
+      press(s, 'Mes');
+      press(s, 'Por técnico');
+      s.http.expectNone('http://app/api/Event/Technicians');
+      expect(c.activeTechnicians).toEqual(LIST);
+    });
+
+    it('moves with the toolbar of the screen and opens the detail', () => {
+      const { s, c } = open();
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', { data: LIST });
+      s.detect();
+      expect(text(s.element.querySelector('.hd-cal-title'))).toBe('11 – 17 de enero 2027');
+      press(s, '›');
+      expect(c.weekStart).toEqual(new Date(2027, 0, 18));
+      expect(s.element.querySelector('thead')!.textContent).toContain('Lun 18');
+      press(s, 'Hoy');
+      press(s, /No\.5/, '.hd-tech-scroll');
+      expect(detail()).toContain('Laptop dañada');
+    });
+
+    it('follows the filters of the screen', () => {
+      const { s } = open([event(), other()]);
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', { data: LIST });
+      s.detect();
+      choose(s, 'technician', '7');
+      expect(rows(s)).toEqual(['María Santos']);
+      choose(s, 'technician', 'all');
+      choose(s, 'status', 'done');
+      expect(rows(s).length).toBe(3);
+      expect(text(s.element.querySelector('.hd-tech-count'))).toBe('0 órdenes esta semana con estos filtros');
+    });
+
+    it('still shows the orders when the technicians cannot be loaded, and asks again the next time', () => {
+      const { s } = open();
+      press(s, 'Por técnico');
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', {}, { status: 500 });
+      s.detect();
+      expect(s.element.querySelector('[role="alert"]')).not.toBeNull();
+      expect(rows(s)).toEqual(['Carlos Ramírez', 'Sin asignar']);
+      press(s, 'Semana');
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', { data: LIST });
+      s.detect();
+      expect(s.element.querySelector('[role="alert"]')).toBeNull();
+      expect(rows(s).length).toBe(3);
+    });
+
+    it('gives way to the phone view on a phone, and returns', () => {
+      const { s, c } = open();
+      press(s, 'Por técnico');
+      s.answer('Event/Technicians', { data: LIST });
+      resize(400);
+      window.dispatchEvent(new globalThis.Event('resize'));
+      expect(c.view).toBe('phone');
+      expect(s.element.querySelector('app-calendar-technicians')).toBeNull();
+      resize(1200);
+      window.dispatchEvent(new globalThis.Event('resize'));
+      expect(c.view).toBe('technicians');
     });
   });
 
