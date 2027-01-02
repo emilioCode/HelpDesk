@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { openDialog } from '../../../../ui/native-dialog';
 import { escape, openScreen, press, reply, shownDialog, typeIn, USERS, Screen } from '../../../../testing/screen-testing';
+import { installPageBehaviors } from '../../../../ui/page-behaviors';
 import { TicketItemDialogsComponent } from './ticket-item-dialogs.component';
 
 // The four windows of a ticket that edit or remove a part used or a device. Each is opened by the button of a list; here the test opens it
@@ -31,6 +32,8 @@ describe('The windows of parts and devices (ticket-item-dialogs)', () => {
     return opener;
   }
 
+  // "Cancelar" closes through data-dismiss, as in the application.
+  beforeAll(() => installPageBehaviors());
   afterEach(() => {
     s?.fixture.destroy();
     s?.element.remove();
@@ -169,6 +172,110 @@ describe('The windows of parts and devices (ticket-item-dialogs)', () => {
       show('modalclient5');
       typeIn(s, '#modalclient5 [formcontrolname=noSerial]', '');
       expect(s.element.querySelector<HTMLButtonElement>('#modalclient5 .hd-btn-primary')!.disabled).toBe(true);
+    });
+  });
+
+  describe('adding a device', () => {
+    const dialog = '#modalclient5';
+    const fields = ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'];
+    const field = (name: string) => s.element.querySelector<HTMLInputElement>(dialog + ` [formcontrolname=${name}]`)!;
+    const fill = (over: Record<string, string> = {}) => fields.forEach(name => typeIn(s, dialog + ` [formcontrolname=${name}]`, over[name] ?? 'ZZ'));
+    const main = () => s.element.querySelector<HTMLButtonElement>(dialog + ' .hd-btn-primary')!;
+    const message = (name: string) => field(name).closest('.form-group')!.querySelector('.field-error')?.textContent ?? '';
+    const later = () => new Promise(resolve => setTimeout(resolve));
+    const isOpen = () => s.element.querySelector(dialog)!.hasAttribute('open');
+
+    function adding() {
+      open();
+      s.component.addingDevice = true;
+      s.component.deviceToEdit = {};
+      s.detect();
+      show('modalclient5');
+    }
+
+    it('is the same window, named to add, with its fields empty and the description focused', () => {
+      adding();
+      expect(shownDialog()!.title).toBe('Agregar equipo');
+      expect(shownDialog()!.buttons).toEqual(['Cancelar', 'Agregar equipo']);
+      expect(fields.map(name => field(name).value)).toEqual(['', '', '', '', '']);
+      expect(document.activeElement).toBe(field('descripcion'));
+      expect(main().disabled).toBe(true);
+    });
+
+    it('sends the new device with "Agregar equipo", and stays open until the screen closes it', () => {
+      adding();
+      const added = vi.fn(), edited = vi.fn();
+      s.component.addDevice.subscribe(added);
+      s.component.editDevice.subscribe(edited);
+      fill();
+      press(s, 'Agregar equipo', dialog);
+      expect(added).toHaveBeenCalledWith(expect.objectContaining({ descripcion: 'ZZ', noSerial: 'ZZ' }));
+      expect(edited).not.toHaveBeenCalled();
+      expect(isOpen()).toBe(true);
+    });
+
+    it.each(['marca', 'modelo', 'noSerial'])('says under %s that it is too long, and cannot add it', name => {
+      adding();
+      fill({ [name]: 'x'.repeat(51) });
+      expect(message(name)).toBe('Máximo 50 caracteres (lleva 51)');
+      expect(main().disabled).toBe(true);
+    });
+
+    it.each([['adding', true], ['editing', false]])('when %s, every field is required and a value of only spaces is empty', (_, isNew) => {
+      isNew ? adding() : (open(), show('modalclient5'));
+      for (const name of fields) {
+        expect(field(name).closest('.form-group')!.querySelector('label')!.textContent, name).toContain('* obligatorio');
+        fill();
+        typeIn(s, dialog + ` [formcontrolname=${name}]`, '   ');
+        expect(message(name), name).toBe('Este campo es obligatorio');
+        expect(field(name).getAttribute('aria-invalid'), name).toBe('true');
+        expect(main().disabled, name).toBe(true);
+      }
+    });
+
+    it.each(['Cancelar', 'cross', 'Escape'])('with nothing typed, %s closes it without asking', async way => {
+      adding();
+      const closed = vi.fn();
+      s.component.closeDevices.subscribe(closed);
+      if (way === 'Escape') await escape();
+      else if (way === 'cross') press(s, dialog + ' .hd-dialog-cross');
+      else press(s, 'Cancelar', dialog);
+      expect(isOpen()).toBe(false);
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+
+    describe.each([['adding', true], ['editing', false]])('with something changed when %s', (_, isNew) => {
+      async function leave(way: string) {
+        isNew ? adding() : (open(), show('modalclient5'));
+        typeIn(s, dialog + ' [formcontrolname=marca]', 'Otra');
+        if (way === 'Escape') await escape();
+        else if (way === 'cross') press(s, dialog + ' .hd-dialog-cross');
+        else press(s, 'Cancelar', dialog);
+        await later(); s.detect();
+      }
+
+      it.each(['Cancelar', 'cross', 'Escape'])('%s asks first', async way => {
+        await leave(way);
+        expect(shownDialog()).toMatchObject({ title: 'Cambios sin guardar', buttons: ['Quedarme', 'Seguir sin guardar'] });
+        expect(isOpen()).toBe(true);
+        await reply('Quedarme');
+        expect(isOpen()).toBe(true);
+        expect(field('marca').value).toBe('Otra');
+      });
+
+      it('"Seguir sin guardar" closes it', async () => {
+        await leave('Cancelar');
+        await reply('Seguir sin guardar');
+        expect(isOpen()).toBe(false);
+        expect(shownDialog()).toBeNull();
+      });
+
+      it('Escape on the question keeps the window', async () => {
+        await leave('Cancelar');
+        await escape();
+        expect(isOpen()).toBe(true);
+        expect(shownDialog()!.title).not.toBe('Cambios sin guardar');
+      });
     });
   });
 

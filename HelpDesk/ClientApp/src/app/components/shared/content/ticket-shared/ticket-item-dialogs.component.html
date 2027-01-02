@@ -28,8 +28,8 @@
   <button hdDialogActions type="button" class="hd-btn hd-btn-danger" data-dismiss="modal" (click)="deletePart.emit(parToEdit)">Eliminar parte</button>
 </hd-dialog>
 
-<!-- Edit a device -->
-<hd-dialog dialogId="modalclient5" format="sheet" title="Editar equipo" (dismissed)="closeDevices.emit()">
+<!-- Add or edit a device. Its buttons that keep what was typed do not close it: the screen does, once the device is taken. -->
+<hd-dialog dialogId="modalclient5" format="sheet" [title]="addingDevice ? 'Agregar equipo' : 'Editar equipo'" [canClose]="canCloseDevice" (hdhidden)="closeDevices.emit()">
   <div [formGroup]="deviceEdit.group" style="display: contents">
     <div class="form-group hd-field">
       <label for="equipo-descripcion">Descripción</label>
@@ -56,8 +56,8 @@
     </div>
   </div>
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal" (click)="closeDevices.emit()">Cancelar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" data-dismiss="modal" (click)="editDevice.emit(deviceToEdit)" [disabled]="deviceEdit.group.invalid">Guardar equipo</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" data-dismiss="modal">Cancelar</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" (click)="saveDevice()" [disabled]="deviceEdit.group.invalid">{{ addingDevice ? 'Agregar equipo' : 'Guardar equipo' }}</button>
 </hd-dialog>
 
 <!-- Remove a device -->

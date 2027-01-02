@@ -5,7 +5,7 @@ import { press, typeIn, USERS, reply, shownDialog } from '../../../../testing/sc
 const rows = (s: Orders) => Array.from(s.element.querySelectorAll('#example2 tbody tr')).map(r => r.querySelector('td')!.textContent!.trim());
 const completed = { estado: 'Completado', fechaTermino: '2026-10-06T00:00:00', horaTermino: '17:00:00' };
 const deviceFields = { descripcion: 'Impresora', fallaReportada: 'Atasca el papel', marca: 'HP', modelo: 'M404', noSerial: 'SN2' };
-const fillDevice = (s: Orders) => Object.entries(deviceFields).forEach(([name, value]) => typeIn(s, inWindow + ' .hd-devices tbody [formcontrolname=' + name + ']', value));
+const fillDevice = (s: Orders) => Object.entries(deviceFields).forEach(([name, value]) => typeIn(s, '#modalclient5 [formcontrolname=' + name + ']', value));
 // The inbox draws two plus buttons (one for orders at home, one for the other types); a person only sees one of them.
 const plus = (s: Orders) => Array.from(s.element.querySelectorAll<HTMLElement>(inWindow + ' .hd-devices th button.ord-add')).filter(shown);
 const inbox = (over: any = {}, user: any = USERS.technician, answers: Record<string, unknown> = {}) => opened({ idUsuario: user.id, ...over }, user, 'inbox', answers);
@@ -66,17 +66,16 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       expect(s.hub.invoke).toHaveBeenCalledWith('refresh', 'ticket', 1, 4, 1);
     });
 
-    it('adds a device to an order at home with the plus and the check', () => {
+    it('adds a device to an order at home with the plus and "Agregar equipo"', () => {
       const s = inbox({ tipoSolicitud: 'Servicio a Domicilio' });
       expect(plus(s).length).toBe(1);
       plus(s)[0].click(); s.detect();
-      expect(s.component.addDevice).toBe(true);
+      expect(s.component.deviceAdding).toBe(true);
       fillDevice(s);
-      press(s, inWindow + ' .hd-devices .fa-check');
+      press(s, 'Agregar equipo', '#modalclient5');
       const req = posted(s, 'Device/PostOne');
       expect(req.request.body).toMatchObject({ ...deviceFields, idSolicitud: 1 });
       req.flush(done);
-      expect(s.component.addDevice).toBe(false);
     });
 
     it('has no plus for a device of the workshop, nor buttons to change the saved ones or the parts', () => {
@@ -119,16 +118,16 @@ describe('The inbox (Buzón), pressing the buttons', () => {
       req.flush({ code: '1', data: order({ idUsuario: 4 }) });
     });
 
-    it('adds a device to an order of the workshop with the second plus, and the cross closes the row', () => {
+    it('adds a device to an order of the workshop with the second plus, and "Cancelar" leaves without sending', () => {
       const s = managed();
       expect(plus(s).length).toBe(1);
       plus(s)[0].click(); s.detect();
-      expect(s.component.addDevice).toBe(true);
-      press(s, inWindow + ' .hd-devices .fa-remove');
-      expect(s.component.addDevice).toBe(false);
+      expect(s.component.deviceAdding).toBe(true);
+      press(s, 'Cancelar', '#modalclient5');
+      s.http.expectNone(r => r.url.endsWith('Device/PostOne'));
       plus(s)[0].click(); s.detect();
       fillDevice(s);
-      press(s, inWindow + ' .hd-devices .fa-check');
+      press(s, 'Agregar equipo', '#modalclient5');
       posted(s, 'Device/PostOne').flush(done);
     });
 

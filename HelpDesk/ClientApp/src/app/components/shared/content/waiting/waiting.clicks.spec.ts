@@ -98,20 +98,21 @@ describe('WaitingComponent, pressing the buttons', () => {
   });
 
   describe('the devices of the order', () => {
-    const fill = (s: Orders) => ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'].forEach((n, i) => typeIn(s, inWindow + ' .ord-new [formcontrolname=' + n + ']', ['Laptop', 'No enciende', 'Lenovo', 'E14', 'SN1'][i]));
+    const fill = (s: Orders) => ['descripcion', 'fallaReportada', 'marca', 'modelo', 'noSerial'].forEach((n, i) => typeIn(s, '#modalclient5 [formcontrolname=' + n + ']', ['Laptop', 'No enciende', 'Lenovo', 'E14', 'SN1'][i]));
 
-    it('the plus opens the row, the check sends the device and the cross closes the row', () => {
+    it('the plus opens the window, "Agregar equipo" sends the device and "Cancelar" leaves without sending', () => {
       const s = opened({ tipoSolicitud: 'Servicio a Domicilio' });
       s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices th button.ord-add')!.click(); s.detect();
-      expect(s.component.addDevice).toBe(true);
+      expect(s.component.deviceAdding).toBe(true);
       fill(s);
-      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices td button .fa-check')!.parentElement!.click(); s.detect();
+      press(s, 'Agregar equipo', '#modalclient5');
       const req = posted(s, 'Device/PostOne');
       expect(req.request.body).toMatchObject({ marca: 'Lenovo', idSolicitud: 1 });
       req.flush(done);
       s.settle({ 'Trace/1/1': { data: traces } });
-      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices td button .fa-remove')!.parentElement!.click(); s.detect();
-      expect(s.component.addDevice).toBe(false);
+      s.element.querySelector<HTMLElement>(inWindow + ' .hd-devices th button.ord-add')!.click(); s.detect();
+      press(s, 'Cancelar', '#modalclient5');
+      s.http.expectNone(r => r.url.endsWith('Device/PostOne'));
     });
   });
 

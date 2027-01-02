@@ -194,17 +194,15 @@ describe('WaitingComponent, the order', () => {
 
     it('does not take a device with a value too long', () => {
       const s = workshop();
-      s.component.deviceForm.patchValue({ marca: 'x'.repeat(51) });
       expect(s.component.addDeviceList(device({ marca: 'x'.repeat(51) }))).toBe(false);
       expect(s.notify).toHaveBeenCalledWith(s.service.messages.titleRequiredFields, s.service.messages.deviceDataTooLong, 'info');
     });
 
-    it('lists the device, with the company, and closes the adding row', () => {
-      const s = workshop(); s.component.addDevice = true;
+    it('lists the device, with the company', () => {
+      const s = workshop();
       s.component.addDeviceList(device());
       expect(s.component.devices.length).toBe(1);
       expect(s.component.devices[0]).toMatchObject({ idEmpresa: 1, idSolicitud: 0 });
-      expect(s.component.addDevice).toBe(false);
     });
 
     it('gives each listed device its own number, and takes one out', () => {
@@ -321,18 +319,19 @@ describe('WaitingComponent, the order', () => {
 
     it('edits a device and asks for what is missing', () => {
       const s = withOrder();
-      expect(s.component.editDevice({ marca: '', fallaReportada: 'x', modelo: 'y', noSerial: 'z' })).toBe(false);
-      s.component.editDevice({ id: 3, marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
+      expect(s.component.editDevice({ descripcion: 'd', marca: '', fallaReportada: 'x', modelo: 'y', noSerial: 'z' })).toBe(false);
+      expect(s.component.editDevice({ descripcion: '  ', marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' })).toBe(false);
+      s.component.editDevice({ id: 3, descripcion: 'd', marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
       s.http.expectOne(r => r.url.endsWith('Device/Put')).flush(done);
       expect(s.hub.invoke).toHaveBeenCalled();
-      s.component.editDevice({ id: 3, marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
+      s.component.editDevice({ id: 3, descripcion: 'd', marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
       s.http.expectOne(r => r.url.endsWith('Device/Put')).flush({ code: '0', title: 'No', message: 'x', icon: 'warning' });
       s.answer('Part/1/1', []);
     });
 
     it('edits a device with the address of the inbox in the inbox', () => {
       const s = withOrder({}, USERS.technician, 'inbox');
-      s.component.editDevice({ id: 3, marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
+      s.component.editDevice({ id: 3, descripcion: 'd', marca: 'M', fallaReportada: 'x', modelo: 'y', noSerial: 'z' });
       s.http.expectOne(r => r.url.endsWith('Device/Put/')).flush({}, { status: 500, statusText: 'Error' });
     });
   });

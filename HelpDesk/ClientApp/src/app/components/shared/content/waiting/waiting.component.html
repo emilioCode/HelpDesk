@@ -251,43 +251,18 @@
                     <th scope="col">Modelo</th>
                     <th scope="col">Serial No.</th>
 <ng-container *ngIf="mode == 'pending'">
-                    <th scope="col" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || ticket.estado == service.ticketStatuses.completed || addDevice || devices.length >= 4 "><button type="button" class="btn-link ord-add" (click)="startDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+                    <th scope="col" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || ticket.estado == service.ticketStatuses.completed || devices.length >= 4"><button type="button" class="btn-link ord-add" data-toggle="modal" data-target="#modalclient5" (click)="newDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
 </ng-container>
 <ng-container *ngIf="mode == 'inbox'">
-                    <th scope="col" [hidden]="ticket.tipoSolicitud !=service.requestTypes.onSite || devices.length >= 4 || ticket.estado ==service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
-                    <th scope="col" *ngIf="ticket.tipoSolicitud !=service.requestTypes.onSite && 4>= devices.length && ticket.estado !=service.ticketStatuses.completed && service.getLevel(service.getUser().acceso)>1"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+                    <th scope="col" [hidden]="ticket.tipoSolicitud !=service.requestTypes.onSite || devices.length >= 4 || ticket.estado ==service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" data-toggle="modal" data-target="#modalclient5" (click)="newDevice()" [hidden]="devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+                    <th scope="col" *ngIf="ticket.tipoSolicitud !=service.requestTypes.onSite && 4>= devices.length && ticket.estado !=service.ticketStatuses.completed && service.getLevel(service.getUser().acceso)>1"><button type="button" class="btn-link ord-add" data-toggle="modal" data-target="#modalclient5" (click)="newDevice()" [hidden]="devices.length >= 4"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
 </ng-container>
 <ng-container *ngIf="mode == 'all'">
-                    <th scope="col" [hidden]="devices.length >= 4 || ticket.estado == service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" (click)="startDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                    <th scope="col" [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite || option=='edit' || ticket.estado != service.ticketStatuses.open"><button type="button" class="btn-link ord-add" (click)="startDevice()" [hidden]="addDevice || devices.length >= 4 || option !='add'"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
+                    <th scope="col" [hidden]="devices.length >= 4 || ticket.estado == service.ticketStatuses.completed"><button type="button" class="btn-link ord-add" data-toggle="modal" data-target="#modalclient5" (click)="newDevice()"><i class="fa fa-plus" aria-hidden="true"></i> Agregar equipo</button></th>
 </ng-container>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="ord-new" [hidden]="!addDevice" [formGroup]="deviceForm">
-                    <td><div class="form-group hd-field"><label>Descripción<span class="ord-mark" aria-hidden="true"> *</span><span class="sr-only"> obligatorio</span></label><input type="text" formControlName="descripcion" autocomplete="off" class="form-control"></div></td>
-                    <td><div class="form-group hd-field"><label>Falla reportada</label><textarea formControlName="fallaReportada" rows="2" autocomplete="off" class="form-control"></textarea><small class="hd-help">{{ (deviceForm.get('fallaReportada').value ?? '').length }} de 80 caracteres</small></div></td>
-                    <td><div class="form-group hd-field"><label>Marca</label><input type="text" formControlName="marca" autocomplete="off" class="form-control"></div></td>
-                    <td><div class="form-group hd-field"><label>Modelo</label><input type="text" formControlName="modelo" autocomplete="off" class="form-control"></div></td>
-                    <td><div class="form-group hd-field"><label>Serial No.</label><input type="text" formControlName="noSerial" autocomplete="off" class="form-control"></div></td>
-<ng-container *ngIf="mode != 'finished'">
-                    <td>
-                      <button type="button" class="btn-link ord-act" *ngIf="option == 'add'" (click)="addDeviceList(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
-                      <button type="button" class="btn-link ord-act" *ngIf="option == 'add'" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
-
-                      <button type="button" class="btn-link ord-act" *ngIf="option != 'add'" (click)="addDeviceOne(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
-                      <button type="button" class="btn-link ord-act" *ngIf="option != 'add'" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
-                    </td>
-</ng-container>
-<ng-container *ngIf="mode == 'finished'">
-                    <td [hidden]="ticket.tipoSolicitud ==service.requestTypes.onSite">
-                      <button type="button" class="btn-link ord-act" (click)="addDeviceList(device); deviceRowDone()"><i class="fa fa-check" aria-hidden="true"></i> Agregar</button>
-                      <button type="button" class="btn-link ord-act" (click)="addDevice=false;device={}; deviceRowDone()"><i class="fa fa-remove" aria-hidden="true"></i> Cancelar</button>
-                    </td>
-</ng-container>
-                  </tr>
                   <tr class="ord-card" *ngFor="let e of devices">
                     <td>{{e.descripcion}}</td>
                     <td>{{e.fallaReportada}}</td>
@@ -295,7 +270,7 @@
                     <td>{{e.modelo}}</td>
                     <td><span class="ord-serial">{{e.noSerial}}</span>
                       <span class="ord-tools" *ngIf="deviceActions && ticket.estado != service.ticketStatuses.completed">
-                        <button type="button" class="btn-link ord-act" data-toggle="modal" data-target="#modalclient5" title="editar" [attr.aria-label]="'Editar equipo ' + e.descripcion" (click)="deviceChoosen(e)"><i class="fa fa-edit" aria-hidden="true"></i> Editar</button>
+                        <button type="button" class="btn-link ord-act" data-toggle="modal" data-target="#modalclient5" title="editar" [attr.aria-label]="'Editar equipo ' + e.descripcion" (click)="startDeviceEdit(e)"><i class="fa fa-edit" aria-hidden="true"></i> Editar</button>
                         <button type="button" class="btn-link ord-act" data-toggle="modal" data-target="#modalclient6" title="eliminar" [attr.aria-label]="'Eliminar equipo ' + e.descripcion" (click)="deviceChoosen(e)"><i class="fa fa-remove" aria-hidden="true"></i> Eliminar</button>
                       </span>
                     </td>
@@ -325,7 +300,7 @@
   <hd-loading hdDialogActions [active]="service.isLoading"></hd-loading>
   <p hdDialogActions class="ord-unsaved" role="status">{{ unsavedCount ? 'Cambios sin guardar: ' + unsavedCount : '' }}</p>
   <button hdDialogActions type="button" class="hd-btn hd-btn-secondary" id="btnClose" (click)="closeWindow()">Cerrar</button>
-  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add'" [disabled]="mode == 'inbox' ? addDevice : (addDevice || ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()">Crear orden</button>
+  <button hdDialogActions type="button" class="hd-btn hd-btn-primary" *ngIf="option=='add'" [disabled]="mode != 'inbox' && (ticket.tipoSolicitud === '' || (ticket.tipoSolicitud === service.requestTypes.workshop && devices.length == 0))" (click)="add()">Crear orden</button>
 </hd-dialog>
 
 <ng-container *ngIf="mode == 'all'">
@@ -468,6 +443,6 @@
   </div>
 </ng-container>
 
-<app-ticket-item-dialogs *ngIf="mode != 'finished'" [parToEdit]="parToEdit" [deviceToEdit]="deviceToEdit"
+<app-ticket-item-dialogs *ngIf="mode != 'finished'" [parToEdit]="parToEdit" [deviceToEdit]="deviceToEdit" [addingDevice]="deviceAdding"
   (editPart)="editPartUsed($event)" (deletePart)="deletePartUsed($event)" (closeParts)="getParts(ticket.id,service.getUser().idEmpresa)"
-  (editDevice)="editDevice($event)" (deleteDevice)="deleteDevice($event)" (closeDevices)="getDevices(ticket.id)"></app-ticket-item-dialogs>
+  (addDevice)="addNewDevice($event)" (editDevice)="editDevice($event)" (deleteDevice)="deleteDevice($event)" (closeDevices)="deviceWindowClosed()"></app-ticket-item-dialogs>
