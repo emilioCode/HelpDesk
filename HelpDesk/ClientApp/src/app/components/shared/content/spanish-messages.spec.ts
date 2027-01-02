@@ -28,7 +28,7 @@ function pressRow(open: () => Screen<any>, button: number): Screen<any> {
 describe('The notices are in Spanish', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  describe.each(screens)('$name', ({ open, put, save = 'Guardar', foot = '.modal-footer' }) => {
+  describe.each(screens)('$name', ({ open, put, save = 'Guardar', foot = '.modal-footer, .hd-dialog-foot' }) => {
     it('"Guardar" without an answer from the server says it was not completed', () => {
       const s = pressRow(open, 0); s.settle(); s.detect();
       press(s, save, foot);
